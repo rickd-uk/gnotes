@@ -1,0 +1,80 @@
+package dev.rickd.gnotes
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import dev.rickd.gnotes.data.NotebookDatabase
+import dev.rickd.gnotes.data.RoomNotesRepository
+import dev.rickd.gnotes.security.DeviceDatabaseKey
+import dev.rickd.gnotes.ui.GNotesApp
+import dev.rickd.gnotes.ui.NotebookViewModel
+import dev.rickd.gnotes.online.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private val online by viewModels<OnlineViewModel> {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val context = applicationContext
+                return OnlineViewModel {
+                    withContext(Dispatchers.IO) {
+                        val secret = DeviceDatabaseKey(context).loadOrCreate()
+                        try {
+                            val database = OnlineDatabase.open(context, secret)
+                            try {
+                                database.openHelper.writableDatabase
+                                RoomOnlineStore(database)
+                            } catch (failure: Exception) { database.close(); throw failure }
+                        } finally { secret.fill(0) }
+                    }
+                } as T
+            }
+        }
+    }
+    private val notebook by viewModels<NotebookViewModel> {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val context = applicationContext
+                return NotebookViewModel {
+                    withContext(Dispatchers.IO) {
+                        val secret = DeviceDatabaseKey(context).loadOrCreate()
+                        try {
+                            val database = NotebookDatabase.open(context, secret)
+                            try {
+                                // Verify key/schema before presenting an editable notebook.
+                                database.openHelper.writableDatabase
+                                RoomNotesRepository(database)
+                            } catch (failure: Exception) {
+                                database.close()
+                                throw failure
+                            }
+                        } finally {
+                            secret.fill(0)
+                        }
+                    }
+                } as T
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        enableEdgeToEdge()
+        setContent {
+            var showOnline by rememberSaveable { mutableStateOf(false) }
+            if (showOnline) OnlineScreen(online) { showOnline = false }
+            else GNotesApp(notebook) { showOnline = true }
+        }
+    }
+}

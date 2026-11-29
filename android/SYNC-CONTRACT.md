@@ -1,9 +1,10 @@
 # Mobile synchronization contract v1
 
 Status: implementation specification, November 29, 2026. Session and single-note
-read, snapshot, change and create/edit operation endpoints are implemented locally.
-Restore handling is implemented locally; the Android app remains future work.
-Nothing has been deployed.
+read, snapshot, change and create/edit operation endpoints and restore handling
+are implemented in server rc.24. The Android 0.2.0 preview uses session, reads,
+snapshots and catch-up for a read-only online reader. Client upload/outbox,
+two-way sync and dirty-data recovery remain future work.
 Existing browser endpoints remain supported. See
 [SYNC-TEST-PLAN.md](SYNC-TEST-PLAN.md) for implementation acceptance cases.
 

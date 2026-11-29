@@ -1,0 +1,108 @@
+package dev.rickd.gnotes.online
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.ViewModelStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class OnlineScreenTest {
+    @get:Rule val compose = createComposeRule()
+    private val models = ViewModelStore()
+    @After fun cleanup() { compose.runOnIdle { models.clear() } }
+
+    @Test fun nativeMfaFormSendsProofAndClearsSecretFieldsWithoutAuthorizing() {
+        val gateway = Gateway().apply { authenticated = false }
+        show(gateway)
+        signIn()
+        compose.waitUntil { gateway.calls == 1 }
+        compose.onNodeWithTag("online-password").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        compose.onNodeWithTag("online-code").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        compose.onNodeWithText("Two-step verification is required.", substring = true).assertExists()
+        assertEquals("synthetic", gateway.username)
+        assertEquals("Synthetic password", gateway.password)
+        assertEquals("123456", gateway.code)
+    }
+
+    @Test fun nativeReaderRechecksPrivacyAndSignOutReturnsToSignIn() {
+        val gateway = Gateway()
+        show(gateway)
+        signIn()
+        compose.onNodeWithText("Synthetic title").assertExists().performClick()
+        compose.onNodeWithText("This note is private.", substring = true).assertExists()
+        compose.onNodeWithText("Synthetic title").assertDoesNotExist()
+        compose.onNodeWithText("Private note").assertExists()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithTag("online-username").assertExists()
+    }
+
+    @Test fun visibleReaderReceivesAutomaticEditsAndPrivacyChanges() {
+        val gateway = Gateway()
+        show(gateway, pollMillis = 100)
+        signIn()
+        compose.onNodeWithText("Synthetic title").assertExists()
+        compose.runOnIdle {
+            gateway.nextRecords = listOf(OnlineFixtures.note.copy(version = 10, title = "Updated on server"))
+        }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("Updated on server").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Last checked ", substring = true).assertExists()
+        compose.runOnIdle {
+            gateway.nextRecords = listOf(OnlineFixtures.note.copy(version = 11, kind = "private", title = null, markdown = null, tags = emptyList()))
+        }
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("Private note").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Updated on server").assertDoesNotExist()
+    }
+
+    private fun show(gateway: Gateway, pollMillis: Long = 15000) {
+        lateinit var model: OnlineViewModel
+        compose.runOnUiThread {
+            model = OnlineViewModel(gateway, Dispatchers.Main.immediate, pollIntervalMillis = pollMillis) { Store() }
+            models.put("online", model)
+        }
+        compose.setContent { OnlineScreen(model) {} }
+    }
+    private fun signIn() {
+        compose.onNodeWithTag("online-username").performTextInput("synthetic")
+        compose.onNodeWithTag("online-password").performTextInput("Synthetic password")
+        compose.onNodeWithTag("online-code").performTextInput("123456")
+        compose.onNodeWithTag("online-submit").performScrollTo().performClick()
+    }
+    private class Store : OnlineStore {
+        val rows = MutableStateFlow<List<OnlineNote>>(emptyList())
+        override suspend fun clear() { rows.value = emptyList() }
+        override suspend fun replace(session: OnlineSession, notes: List<OnlineNote>) { rows.value = notes }
+        override fun observe(session: OnlineSession): Flow<List<OnlineNote>> = rows
+    }
+    private class Gateway : OnlineGateway {
+        var authenticated = true
+        var calls = 0
+        var username = ""
+        var password = ""
+        var code = ""
+        var changeCount = 0
+        var nextRecords = emptyList<OnlineNote>()
+        override fun forgetSession() {}
+        override fun login(username: String, password: CharArray, code: CharArray): Boolean {
+            this.username = username; this.password = String(password); this.code = String(code)
+            calls++
+            return authenticated
+        }
+        override fun session() = OnlineFixtures.session
+        override fun download(session: OnlineSession, progress: (Int) -> Unit) = listOf(OnlineFixtures.note)
+        override fun snapshot(session: OnlineSession) = OnlineSnapshot(listOf(OnlineFixtures.note), "cursor-start")
+        override fun changes(session: OnlineSession, cursor: String) = OnlineChanges(nextRecords, "cursor-${++changeCount}", false)
+        override fun readNote(session: OnlineSession, id: String) = OnlineFixtures.note.copy(version = 10,
+            kind = "private", title = null, markdown = null, tags = emptyList())
+        override fun logout(session: OnlineSession) {}
+    }
+}
