@@ -55,7 +55,7 @@ class MobileProtocolTest {
     }
 
     @Test fun invalidCookiesAndServerTextNeverBecomeCredentialsOrUserMessages() {
-        for (cookie in listOf("gnotes_session=synthetic_session_123456789; Path=/", 
+        for (cookie in listOf("gnotes_session=synthetic_session_123456789; Path=/",
             "gnotes_session=synthetic_session_123456789; Path=/; Secure; Domain=elsewhere.example",
             "gnotes_session=synthetic_session_123456789; Path=/; Secure; Max-Age=0")) {
             val api = MobileApi(MobileTransport { _, _, _, _, _ -> reply("{}", cookie = cookie) })
