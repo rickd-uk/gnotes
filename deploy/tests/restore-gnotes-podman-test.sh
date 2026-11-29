@@ -72,6 +72,7 @@ run_restorer() {
     TEST_DATABASE_PATH="$database_path" \
     DATABASE_PATH="$database_path" \
     GNOTES_HEALTH_URL=http://health \
+    GNOTES_STORAGE_TOOL="${TEST_STORAGE_TOOL:-$test_directory/missing-storage-tool}" \
         "$restorer" "$@"
 }
 note_title() {
@@ -85,6 +86,23 @@ PY
 run_restorer --verify "$test_directory/good.db.gz" >/dev/null
 [ ! -s "$test_directory/systemctl.log" ] || fail "verification touched the service"
 if run_restorer --verify "$test_directory/corrupt.db.gz" >/dev/null 2>&1; then fail "accepted corrupt backup"; fi
+cp "$test_directory/good.db" "$test_directory/mobile.db"
+python3 - "$test_directory/mobile.db" <<'PY'
+import sqlite3
+import sys
+with sqlite3.connect(sys.argv[1]) as database:
+    database.execute('CREATE TABLE mobile_sync_state(id INTEGER PRIMARY KEY,epoch TEXT,sequence INTEGER)')
+    database.execute("INSERT INTO mobile_sync_state VALUES(1,'00000000-0000-4000-8000-000000000001',0)")
+PY
+if run_restorer --restore "$test_directory/mobile.db" >/dev/null 2>&1; then fail "restored sync database without matching preparation tool"; fi
+cat > "$mock_directory/storage-fail" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+chmod 0755 "$mock_directory/storage-fail"
+if TEST_STORAGE_TOOL="$mock_directory/storage-fail" run_restorer --restore "$test_directory/mobile.db" >/dev/null 2>&1; then fail "ignored preparation failure"; fi
+[ ! -s "$test_directory/systemctl.log" ] || fail "preparation failure stopped current service"
+[ "$(note_title)" = original ] || fail "preparation failure changed current database"
 run_restorer --restore "$test_directory/good.db" >/dev/null
 [ "$(note_title)" = restored ] || fail "raw backup did not restore"
 saved_database="$(find "$test_directory/live" -name 'gnotes-before-restore-*.db' -print -quit)"

@@ -28,6 +28,10 @@ func InitDBWithKey(filepath string, key []byte) error {
 		return err
 	}
 	initSchema(filepath)
+	if err := migrateMobileSync(DB); err != nil {
+		DB.Close()
+		return fmt.Errorf("initialize mobile sync storage: %w", err)
+	}
 	return nil
 }
 

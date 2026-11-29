@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"gnotes/internal/db"
 	"gnotes/internal/storage"
 )
 
@@ -103,6 +104,13 @@ func testDatabaseRecovery(ctx context.Context, source string, key []byte, output
 	if err != nil {
 		return err
 	}
+	// Exercise the same sync reset as installation, only on the disposable copy.
+	// The source archive/key and all application note/account rows stay untouched.
+	epoch, err := db.PrepareMobileRestore(ctx, database)
+	if err != nil {
+		database.Close()
+		return fmt.Errorf("restored mobile sync reset failed: %w", err)
+	}
 	// Exercise committed writes, close and reopen as on a replacement host.
 	probeTable := "gnotes_recovery_probe_" + hex.EncodeToString(wrong[:8])
 	_, err = database.ExecContext(ctx, `CREATE TABLE `+probeTable+`(value TEXT NOT NULL); INSERT INTO `+probeTable+` VALUES('recovery verified')`)
@@ -137,6 +145,9 @@ func testDatabaseRecovery(ctx context.Context, source string, key []byte, output
 	}
 	fmt.Fprintf(output, "Recovery test passed: %d accounts, %d notes.\n", users, notes)
 	fmt.Fprintln(output, "Missing/wrong keys rejected; encrypted restore, all stored rows, integrity, committed writes and reopening verified.")
+	if epoch != "" {
+		fmt.Fprintln(output, "Mobile sync identity renewed only on the disposable restored copy; clients would resynchronize.")
+	}
 	fmt.Fprintln(output, "Source backup and key unchanged. Temporary encrypted recovery files removed on exit. No running service was changed.")
 	return nil
 }

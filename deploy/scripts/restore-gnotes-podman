@@ -79,7 +79,7 @@ finish() {
             fi
         fi
     fi
-    if [ -n "$staged_database" ]; then rm -f "$staged_database"; fi
+    if [ -n "$staged_database" ]; then rm -f "$staged_database" "$staged_database-wal" "$staged_database-shm"; fi
     rm -rf "$temporary_directory"
     exit "$status"
 }
@@ -132,11 +132,30 @@ fi
 echo "Backup integrity and schema verified: $archive"
 [ "$mode" = --restore ] || exit 0
 
+prepare_mobile_restore=true
+if [ -z "${GNOTES_DATABASE_KEY_FILE:-}" ]; then
+    prepare_mobile_restore="$(python3 - "$candidate" <<'PY'
+import sqlite3
+import sys
+with sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True) as database:
+    found = database.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mobile_sync_state'").fetchone()
+    print('true' if found else 'false')
+PY
+)"
+fi
+case "$prepare_mobile_restore" in true|false) ;; *) fail "unexpected mobile restore metadata result" ;; esac
+if [ "$prepare_mobile_restore" = true ]; then
+    [ -x "$storage_tool" ] || fail "matching storage tool is required to prepare mobile sync restoration"
+fi
+
 database_directory="${database_path%/*}"
 staged_database="$(mktemp "$database_directory/.gnotes-restore.XXXXXX")"
 saved_database="$(mktemp "$database_directory/gnotes-before-restore-$(date -u +%Y%m%dT%H%M%SZ).XXXXXX.db")"
 rm -f "$staged_database" "$saved_database"
 install -m 0600 "$candidate" "$staged_database"
+if [ "$prepare_mobile_restore" = true ]; then
+    DATABASE_PATH="$database_path" "$storage_tool" db prepare-restore --source "$staged_database" || fail "could not prepare staged restore; current service and database are unchanged"
+fi
 service_stopped=true
 systemctl --user stop "$service_name"
 

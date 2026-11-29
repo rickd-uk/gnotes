@@ -69,6 +69,7 @@ run_restorer() {
     GNOTES_HEALTH_URL=http://health \
     GNOTES_DATABASE_USER="$(id -un)" \
     GNOTES_DATABASE_GROUP="$(id -gn)" \
+    GNOTES_STORAGE_TOOL="${TEST_STORAGE_TOOL:-$test_directory/missing-storage-tool}" \
         "$restorer" "$@"
 }
 
@@ -88,6 +89,21 @@ run_restorer --verify "$test_directory/good.db.gz" >/dev/null
 [ ! -s "$test_directory/systemctl.log" ] || fail "verification touched the service"
 if run_restorer --verify "$test_directory/corrupt.db.gz" >/dev/null 2>&1; then fail "accepted corrupt gzip"; fi
 if run_restorer --verify "$test_directory/incomplete.db.gz" >/dev/null 2>&1; then fail "accepted incomplete schema"; fi
+
+# A mobile-era backup must never be installed by an absent/older preparation
+# tool. Both failures occur before stopping the existing service.
+cp "$test_directory/good.db" "$test_directory/mobile.db"
+sqlite3 "$test_directory/mobile.db" "CREATE TABLE mobile_sync_state(id INTEGER PRIMARY KEY,epoch TEXT,sequence INTEGER); INSERT INTO mobile_sync_state VALUES(1,'00000000-0000-4000-8000-000000000001',0);"
+gzip -c "$test_directory/mobile.db" > "$test_directory/mobile.db.gz"
+if run_restorer --restore "$test_directory/mobile.db.gz" >/dev/null 2>&1; then fail "restored sync database without matching preparation tool"; fi
+cat > "$mock_directory/storage-fail" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+chmod 0755 "$mock_directory/storage-fail"
+if TEST_STORAGE_TOOL="$mock_directory/storage-fail" run_restorer --restore "$test_directory/mobile.db.gz" >/dev/null 2>&1; then fail "ignored preparation failure"; fi
+[ ! -s "$test_directory/systemctl.log" ] || fail "preparation failure stopped current service"
+[ "$(sqlite3 -noheader -cmd '.mode list' "$database_path" 'SELECT title FROM notes LIMIT 1;')" = original ] || fail "preparation failure changed current database"
 
 run_restorer --restore "$test_directory/good.db.gz" >/dev/null
 [ "$(sqlite3 -noheader -cmd '.mode list' "$database_path" 'SELECT title FROM notes LIMIT 1;')" = restored ] || fail "restore did not install backup"

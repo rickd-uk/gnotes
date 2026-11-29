@@ -132,6 +132,7 @@ func run() error {
 
 	// Authentication is public; all note and administration routes are protected.
 	mux := http.NewServeMux()
+	registerMobileRoutes(mux)
 	mux.HandleFunc("/api/auth/register", registerHandler)
 	mux.HandleFunc("/api/auth/login", loginHandler)
 	registerMFARoutes(mux)

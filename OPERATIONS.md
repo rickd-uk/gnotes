@@ -117,6 +117,22 @@ ssh KAG '~/apps/gnotes/bin/restore-gnotes-podman --restore ~/apps/gnotes/backups
 
 The command can run when the service is already down. A healthy current database is saved as a consistent SQLite backup; a damaged one is preserved with its WAL file. Keep the saved `gnotes-before-restore-*.db` copy until the restored notes and settings have been inspected.
 
+For mobile-era backups, both restore scripts prepare a private staged copy before
+stopping the current service. Preparation gives the restored dataset a new sync
+epoch, removes old mobile snapshots/operation receipts and renews the receipt
+digest key. Notes, account/note UUIDs and note versions are preserved. Old mobile
+cursors and queued uploads fail with `epoch_mismatch`; clients must retain their
+local copies for recovery instead of automatically replaying them into the older
+dataset. `--verify`, normal restarts, RAM-key recovery and application updates do
+not reset the epoch. A failed restore rolls back to the exact saved prior dataset.
+
+Use the matching release's restore script and storage binary. Mobile-era plaintext
+backups and all encrypted backups require the storage tool's `db prepare-restore`
+command; a missing/older tool fails before service interruption. For an offline
+replacement-host installation, run that command on a private staged copy before
+installing it, as described in [ENCRYPTION.md](ENCRYPTION.md). Arbitrary manual
+database-file replacement cannot be detected reliably by the restored file alone.
+
 Rehearse restores with an isolated database and service. `deploy/tests/restore-gnotes-podman-test.sh` covers verification, replacement, and rollback; `deploy/tests/restore-gnotes-rehearsal.sh` exercises the real server on a temporary database and port.
 
 ## Daily backups

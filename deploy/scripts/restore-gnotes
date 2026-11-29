@@ -102,7 +102,7 @@ finish() {
         fi
     fi
     if [ -n "$staged_database" ]; then
-        rm -f "$staged_database"
+        rm -f "$staged_database" "$staged_database-wal" "$staged_database-shm"
     fi
     rm -rf "$staging_directory"
     exit "$status"
@@ -135,12 +135,28 @@ if [ "$mode" = --verify ]; then
     exit 0
 fi
 
+prepare_mobile_restore=true
+if [ -z "${GNOTES_DATABASE_KEY_FILE:-}" ]; then
+    mobile_tables="$(sqlite3 -readonly -batch -noheader -cmd '.mode list' "$candidate" "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='mobile_sync_state';")" || fail "could not inspect mobile restore metadata"
+    case "$mobile_tables" in
+        0) prepare_mobile_restore=false ;;
+        1) prepare_mobile_restore=true ;;
+        *) fail "unexpected mobile restore metadata result" ;;
+    esac
+fi
+if [ "$prepare_mobile_restore" = true ]; then
+    [ -x "$storage_tool" ] || fail "matching storage tool is required to prepare mobile sync restoration"
+fi
+
 database_directory="$(dirname -- "$database_path")"
 staged_database="$(mktemp "$database_directory/.gnotes-restore.XXXXXX")"
 saved_database="$(mktemp "$database_directory/gnotes-before-restore-$(date -u +%Y%m%dT%H%M%SZ).XXXXXX.db")"
 rm -f "$staged_database" "$saved_database"
 
 install -o "${GNOTES_DATABASE_USER:-gnotes}" -g "${GNOTES_DATABASE_GROUP:-gnotes}" -m 0600 "$candidate" "$staged_database"
+if [ "$prepare_mobile_restore" = true ]; then
+    DATABASE_PATH="$database_path" "$storage_tool" db prepare-restore --source "$staged_database" || fail "could not prepare staged restore; current service and database are unchanged"
+fi
 service_stopped=true
 systemctl stop "$service_name"
 

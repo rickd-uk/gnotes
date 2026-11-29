@@ -143,6 +143,11 @@ over the live database, or change the source backup/key. Gzip checksums/truncati
 are validated before recovery. Use completed backups rather than a raw copy of
 a live database with uncheckpointed WAL transactions.
 
+For mobile-era backups, the command also exercises the sync-identity reset on its
+disposable recovered copy. This intentionally clears only that copy's mobile
+snapshots/receipts and renews its receipt key after the initial copy validation;
+the source backup/key and application note/account rows are unchanged.
+
 SQLCipher may log expected decryption errors while the wrong-key probe runs;
 only a final “Recovery test passed” and exit status zero indicate success.
 A successful test proves this backup and this key work together; it does not
@@ -259,8 +264,24 @@ permissions, configure the key file and start gnotes. On an existing installatio
 use the updated restore command, which verifies before stopping the service and
 retains encrypted rollback copies. A wrong key cannot replace the live database.
 For replacement-host recovery no old database is required: verify and install
-the backup directly instead of using the in-place restore script's current-file
-guard. Test recovery using the actual offline copy of the key.
+the backup through private staging instead of using the in-place restore script's
+current-file guard. Before installing the staged database, use the matching new
+binary to prepare its mobile sync identity:
+
+```sh
+DATABASE_PATH=/DATA/gnotes.db ./gnotes db prepare-restore --source /PRIVATE-STAGING/restored.db --key-file /OFFLINE-COPY/gnotes-database.key
+```
+
+This command modifies only the staged copy: it verifies the database, creates a
+fresh sync epoch, discards stale mobile snapshots/receipts, renews the receipt
+digest key and checkpoints the main file before publication. It rejects symlinks
+and any candidate aliasing `DATABASE_PATH`; it is not for a running database.
+A pre-mobile backup has no epoch to rotate, so normal startup creates its first
+one. The in-place restore scripts perform this preparation automatically before
+stopping the current service. Do not bypass it with an older restore tool or a
+direct file copy. Normal snapshots, encryption migration, verification and reboot
+recovery preserve the existing epoch. Test recovery using the actual offline copy
+of the key; the automated rehearsals use generated test keys only.
 
 Losing the database and all backups cannot be repaired with a key alone. Losing
 every copy of the database key makes encrypted databases unrecoverable. A login

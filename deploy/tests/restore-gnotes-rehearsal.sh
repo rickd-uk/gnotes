@@ -90,6 +90,7 @@ run_restorer() {
     GNOTES_HEALTH_URL="$health_url" \
     GNOTES_DATABASE_USER="$(id -un)" \
     GNOTES_DATABASE_GROUP="$(id -gn)" \
+    GNOTES_STORAGE_TOOL="$test_directory/gnotes" \
         "$project_directory/deploy/scripts/restore-gnotes" "$@"
 }
 
@@ -98,11 +99,16 @@ wait_for_health || fail "temporary server did not start"
 sqlite3 "$database_path" "INSERT INTO notes (title, content, created_at) VALUES ('rehearsal-backup', 'saved', CURRENT_TIMESTAMP);"
 sqlite3 -batch "$database_path" ".backup '$test_directory/backup.db'"
 gzip -c "$test_directory/backup.db" > "$test_directory/backup.db.gz"
+backup_epoch="$(sqlite3 -noheader -cmd '.mode list' "$database_path" 'SELECT epoch FROM mobile_sync_state WHERE id=1;')"
+backup_checksum="$(sha256sum "$test_directory/backup.db.gz")"
 sqlite3 "$database_path" "UPDATE notes SET title='newer' WHERE title='rehearsal-backup';"
 
 run_restorer --verify "$test_directory/backup.db.gz" >/dev/null
+[ "$(sqlite3 -noheader -cmd '.mode list' "$database_path" 'SELECT epoch FROM mobile_sync_state WHERE id=1;')" = "$backup_epoch" ] || fail "verification changed sync epoch"
 run_restorer --restore "$test_directory/backup.db.gz" >/dev/null
 wait_for_health || fail "restored server is not healthy"
 [ "$(sqlite3 -noheader -cmd '.mode list' "$database_path" "SELECT title FROM notes WHERE content='saved';")" = rehearsal-backup ] || fail "restored note is missing"
+[ "$(sqlite3 -noheader -cmd '.mode list' "$database_path" 'SELECT epoch FROM mobile_sync_state WHERE id=1;')" != "$backup_epoch" ] || fail "restore reused old sync epoch"
+[ "$(sha256sum "$test_directory/backup.db.gz")" = "$backup_checksum" ] || fail "restore modified source backup"
 
 echo "restore-gnotes real-server rehearsal passed"

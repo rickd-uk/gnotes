@@ -68,7 +68,7 @@ wait_for_health() {
 }
 
 cat > "$test_directory/account.py" <<'PY'
-import http.cookiejar, json, os, sys, urllib.request
+import http.cookiejar, json, os, sys, urllib.error, urllib.request, uuid
 base = os.environ['GNOTES_HEALTH_URL'].removesuffix('/api/health')
 client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 csrf = ''
@@ -90,6 +90,32 @@ if action == 'create':
     request('/api/notes/create', {'title': 'PrivateOrchidSignal', 'content': 'Encrypted snapshot rehearsal'})
 elif action == 'change':
     request('/api/notes/update?id=1', {'title': 'ChangedAfterBackup', 'content': 'later change', 'revision': request('/api/notes/get?id=1')['revision']}, 'PUT')
+elif action == 'capture-sync':
+    session = request('/api/mobile/v1/session')
+    snapshot = request('/api/mobile/v1/snapshots', {'epoch': session['epoch']})
+    state = {'epoch': session['epoch'], 'snapshot': snapshot,
+             'operation': {'epoch': session['epoch'], 'operation_id': str(uuid.uuid4()),
+                           'action': 'create', 'note_id': str(uuid.uuid4()),
+                           'title': 'Queued before restore', 'content': 'Must not replay automatically', 'tags': []}}
+    with open(os.environ['DATABASE_PATH'] + '.sync-test.json', 'w') as saved:
+        json.dump(state, saved)
+elif action == 'check-sync-restored':
+    with open(os.environ['DATABASE_PATH'] + '.sync-test.json') as saved:
+        state = json.load(saved)
+    session = request('/api/mobile/v1/session')
+    assert session['epoch'] != state['epoch'], 'restore reused sync epoch'
+    def rejected(path, body=None):
+        try:
+            request(path, body)
+        except urllib.error.HTTPError as error:
+            assert error.code == 409 and json.loads(error.read())['error']['code'] == 'epoch_mismatch'
+        else:
+            raise AssertionError('old sync state accepted after restore')
+    rejected('/api/mobile/v1/snapshots/page?token=' + state['snapshot']['page_token'])
+    rejected('/api/mobile/v1/changes?cursor=' + state['snapshot']['changes_cursor'])
+    rejected('/api/mobile/v1/operations', state['operation'])
+    fresh = dict(state['operation'], epoch=session['epoch'], operation_id=str(uuid.uuid4()), note_id=str(uuid.uuid4()))
+    assert request('/api/mobile/v1/operations', fresh)['outcome'] == 'committed'
 else:
     data = request('/api/notes/search-page?q=PrivateOrchidSignal')
     assert 'Encrypted snapshot rehearsal' in json.dumps(data), data
@@ -111,6 +137,7 @@ systemctl start gnotes.service
 wait_for_health || fail "encrypted server failed to start"
 python3 "$test_directory/account.py" check
 
+python3 "$test_directory/account.py" capture-sync
 "$project_directory/deploy/scripts/backup-gnotes-podman" >/dev/null
 archive="$(find "$BACKUP_DIRECTORY" -name 'gnotes-daily-*.db.gz' -print -quit)"
 [ -n "$archive" ] || fail "encrypted daily backup missing"
@@ -125,6 +152,7 @@ PY
 python3 "$test_directory/account.py" change
 "$GNOTES_RESTORER" --restore "$archive" >/dev/null
 python3 "$test_directory/account.py" check
+python3 "$test_directory/account.py" check-sync-restored
 
 "$TEST_BINARY" db keygen --output "$test_directory/wrong.key" >/dev/null
 if GNOTES_DATABASE_KEY_FILE="$test_directory/wrong.key" "$GNOTES_RESTORER" --restore "$archive" >/dev/null 2>&1; then
