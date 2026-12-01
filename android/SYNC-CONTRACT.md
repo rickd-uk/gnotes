@@ -3,8 +3,9 @@
 Status: implementation specification, November 29, 2026. Session and single-note
 read, snapshot, change and create/edit operation endpoints and restore handling
 are implemented in server rc.24. The Android 0.2.0 preview uses session, reads,
-snapshots and catch-up for a read-only online reader. Client upload/outbox,
-two-way sync and dirty-data recovery remain future work.
+snapshots and catch-up for a read-only online reader. Android 0.2.4–0.2.5 add internal upload-protocol, encrypted draft/outbox storage,
+a serialized uploader and explicit conflict decisions. The account editing/recovery
+UI, two-way orchestration and dirty-data recovery remain future work. See [OUTBOX-FOUNDATION.md](OUTBOX-FOUNDATION.md).
 Existing browser endpoints remain supported. See
 [SYNC-TEST-PLAN.md](SYNC-TEST-PLAN.md) for implementation acceptance cases.
 

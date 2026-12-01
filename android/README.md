@@ -5,16 +5,23 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.3-online-preview` includes HTTPS sign-in/MFA and a separate read-only online
+`0.2.5-uploader-foundation` includes HTTPS sign-in/MFA and a separate read-only online
 reader with an encrypted clean cache. See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
-and encrypted remembered sign-in. Version 0.2.2 is installed with ten device checks passed across two runs; owner
-sign-in/restart confirmation is pending.
+and encrypted remembered sign-in. Version 0.2.5 is installed with app data retained;
+Eleven storage checks passed, including encrypted migration and controller restart. Owner
+remembered-sign-in/restart confirmation remains pending.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
 
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take
 priority over early feature count.
+
+
+Versions 0.2.4–0.2.5 add encrypted account draft/outbox storage, a serialized
+uploader and guarded conflict-decision methods. It is not connected to the normal editing UI or a worker yet; online
+notes remain read-only. See [OUTBOX-FOUNDATION.md](OUTBOX-FOUNDATION.md) for storage
+invariants, verification and the remaining integration gates.
 
 ## Implementation sequence
 
@@ -104,5 +111,7 @@ account/epoch-scoped encrypted online storage, snapshot plus catch-up downloads,
 and native read-only viewing are implemented in 0.2.0. The real Kotlin client has
 passed isolated Go/TLS/MFA/download integration; current device results and reader
 limits are recorded in [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
-Client uploads/two-way synchronization, conflict recovery, and dirty-data
-restored-server reconciliation remain unimplemented.
+Client upload protocol and durable draft/outbox storage are implemented internally
+in 0.2.4. The serialized uploader and explicit conflict-decision methods are implemented
+internally in 0.2.5. The editing/recovery UI, encrypted account-draft export and
+dirty-data restored-server reconciliation remain unimplemented.

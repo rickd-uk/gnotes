@@ -1,4 +1,4 @@
-# Online reader preview: 0.2.3
+# Online reader preview: 0.2.5
 
 On the local note list, tap **View online notes →**. Enter your existing GNotes
 username and password. The eye button shows or hides the password; it starts
@@ -191,3 +191,20 @@ checks passed on the unlocked Pixel in 10.557s, including reveal/hide, remasking
 and credential clearing after submission. Normal MainActivity was reopened after
 testing. The owner's real sign-in succeeded; force-stop/reopen was performed,
 with owner confirmation of restored online access still pending.
+
+
+## Internal synchronization foundation, December 1
+
+0.2.4-sync-foundation (versionCode 7) retains this read-only reader and adds
+internal encrypted account-draft/outbox storage and create/edit protocol support.
+The normal app has no account-write editor or worker yet; no real account notes
+are uploaded by this build. Local notebook notes remain separate. See
+[OUTBOX-FOUNDATION.md](OUTBOX-FOUNDATION.md) for invariants, verification and the
+remaining integration/recovery gates before account editing is enabled.
+
+
+0.2.5-uploader-foundation (versionCode 8) adds an internal serialized uploader,
+persistent retry/auth holds, guarded conflict decisions and an encrypted 1-to-2
+work-store migration. These are tested internals; this reader still has no account
+editing/upload controls. Encrypted account-draft export and the editing/recovery
+interface remain the next gates. No production account writes run automatically.

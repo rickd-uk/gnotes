@@ -6,7 +6,7 @@ import kotlinx.serialization.json.*
 
 const val GNOTES_ORIGIN = "https://gnotes.rickd.dev"
 
-class OnlineFailure(val reason: String, val status: Int = 0, val retryAfterSeconds: Long? = null) : Exception(reason)
+class OnlineFailure(val reason: String, val status: Int = 0, val retryAfterSeconds: Long? = null, val code: String? = null) : Exception(reason)
 
 data class OnlineSnapshot(val notes: List<OnlineNote>, val cursor: String?)
 data class OnlineChanges(val records: List<OnlineNote>, val cursor: String, val hasMore: Boolean, val encodedBytes: Int = 0)
@@ -37,7 +37,8 @@ fun orderedOnlineNotes(notes: List<OnlineNote>, filter: String): List<OnlineNote
         .thenByDescending { date(it) }.thenByDescending { it.id })
 }
 
-data class OnlineSession(val accountId: String, val epoch: String, val username: String, val csrf: String) {
+data class OnlineSession(val accountId: String, val epoch: String, val username: String, val csrf: String,
+    val capabilities: Set<String> = setOf("read", "snapshot", "changes")) {
     // Do not include session material in diagnostic output.
     override fun toString() = "OnlineSession(redacted)"
 }
@@ -59,7 +60,7 @@ object MobileProtocol {
         val capabilities = json.getValue("capabilities").jsonArray.map { it.jsonPrimitive.content }.toSet()
         require(capabilities.containsAll(setOf("read", "snapshot", "changes")))
         return OnlineSession(uuid(json.string("account_id")), uuid(json.string("epoch")),
-            json.string("username"), json.string("csrf_token").also { require(it.matches(Regex("[A-Za-z0-9_-]{16,512}"))) })
+            json.string("username"), json.string("csrf_token").also { require(it.matches(Regex("[A-Za-z0-9_-]{16,512}"))) }, capabilities)
     }
 
     fun note(json: JsonObject): OnlineNote {

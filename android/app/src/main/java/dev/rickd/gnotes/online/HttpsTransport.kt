@@ -28,7 +28,7 @@ class HttpsTransport : MobileTransport {
             if (cookie != null) connection.setRequestProperty("Cookie", "gnotes_session=$cookie")
             if (csrf != null) connection.setRequestProperty("X-CSRF-Token", csrf)
             if (body != null) {
-                require(body.size <= 16 * 1024)
+                require(body.size <= if (method == "POST" && path == "/api/mobile/v1/operations") 2 * 1024 * 1024 else 16 * 1024)
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.setFixedLengthStreamingMode(body.size)

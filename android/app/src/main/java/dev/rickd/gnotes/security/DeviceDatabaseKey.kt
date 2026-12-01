@@ -33,7 +33,7 @@ class DeviceDatabaseKey(private val context: Context) {
             cipher.updateAAD(AAD)
             return cipher.doFinal(encoded.copyOfRange(13, encoded.size)).also { check(it.size == KEY_BYTES) }
         }
-        val paths = listOf(NotebookDatabase.NAME, "online-cache.db").flatMap {
+        val paths = listOf(NotebookDatabase.NAME, "online-cache.db", "account-work.db").flatMap {
             val db = context.getDatabasePath(it)
             listOf(db, File(db.path + "-wal"), File(db.path + "-shm"))
         }

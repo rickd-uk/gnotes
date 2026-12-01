@@ -1,5 +1,104 @@
 # gnotes status
 
+Session saved at owner sign-off — 2026-12-01: owner requested “save progress &
+future progress. bye!” Saving both Android foundation stages as a local Git
+checkpoint and stopping. Installed Android 0.2.5-uploader-foundation/versionCode 8
+APK SHA-256 c56b3c2054c66a9c7fd886d3c1500f06a1b1213ff3be5a48d781fb7c19160c10.
+Local notebook/recovery and read-only online reader still work as their prior
+previews; durable account drafts, serialized uploader, retry/auth controls and
+conflict-decision methods are tested internals, not enabled account editing.
+Validation: 64 regular JVM tests plus separate real Kotlin/Go/TLS integration,
+eleven distinct Pixel storage checks and a final three-check device rerun, both
+APKs, zero-error lint, native alignment and whitespace checks passed. App data
+was preserved and normal MainActivity reopened. No production account writes
+were made by the new internals. No new remote push, tag or server deployment is
+requested at this sign-off. Web production remains verified v0.8.0-rc.25; GitHub
+and Forgejo are synchronized through the earlier deployment-doc commit 4772213,
+with this new Android checkpoint local until explicitly pushed.
+
+Resume from ROADMAP.md's Android sequence and android/OUTBOX-FOUNDATION.md:
+1. Add deliberate encrypted account-draft recovery/export, preserving account,
+   epoch, base/local/remote versions and frozen operations. Local notebook Backup
+   does not cover account-work.db. Gate restricted recovery by fresh same-account
+   authorization and privacy access; retain quarantined epochs until reconciliation.
+2. Wire verified account/session lifecycle, pending-work disclosure and sign-out
+   preservation/export, then the native account editor and explicit conflict/
+   restricted/epoch recovery interface. Keep local-only notes unassigned.
+3. Exercise integrated offline create/edit/restart, interrupted/lost responses,
+   concurrent website edits, private/read-only/trash/deletion transitions, auth and
+   restored-server epochs before enabling daily-use account writes. Finish process
+   kill/reboot/full-storage/migration and app-lock gates with synthetic data.
+4. Expand note actions, tags/pin/Favorites/Archive/Trash, sharing and quick capture;
+   rich editing/dictionary/Vim/attachments/reminders require later separate scope.
+Owner confirmation that remembered sign-in survives reopening remains pending;
+real sign-in itself was confirmed. Stop at sign-off and await the next request.
+
+
+Android serialized uploader/recovery methods — 2026-12-01: owner requested next
+(`>`). Built/installed internal 0.2.5-uploader-foundation (versionCode 8). Added
+bounded serialized runs under a process-wide mutex, verified account/epoch and
+capability gating, persisted network/408/429/5xx retry deadlines/backoff/Retry-After,
+auth/access pause and explicit same-account resume, one identical-request CSRF
+retry, disk-ack/cancellation replay safety, post-receipt visibility revalidation,
+content-free recovery counts, sign-out pause without deleting drafts, fresh
+base/local/remote conflict review and generation/version-guarded Use local/remote
+methods. Definite conflicts replace rejected operations only through an explicit
+choice; new local choices receive new UUIDs/current bases. Pending uncertain
+receipts are settled before replacement. Paused notes do not starve eligible work.
+MobileApi credential changes and write identity+POST now share a monitor to prevent
+account-cookie races; JVM concurrency regression passed. Observation guards now
+respect the maximum of acknowledged/observed versions. Schema 2 adds persisted
+upload controls with an explicit encrypted 1-to-2 migration retaining v1 work.
+64 regular JVM tests pass (one opt-in integration skipped), both APKs build, lint
+zero errors and native alignment pass. Real Kotlin/Go/TLS integration passed
+controller lost-response/backoff/recreation, idempotent ACK and explicit conflict
+resolution plus previous API/MFA/download coverage, using only synthetic data.
+All eleven direct Pixel storage checks passed in 12.254s; final three
+migration/controller checks passed again on the final installed build in 4.941s.
+Normal MainActivity reopened successfully. Status/code-pair regression confirms
+an uncertain 503 cannot be treated as a definitive conflict or replace its UUID. Installed via adb install -r,
+preserving notes and remembered sign-in. Final app SHA-256:
+c56b3c2054c66a9c7fd886d3c1500f06a1b1213ff3be5a48d781fb7c19160c10.
+Normal UI still reads online notes only: no account editor/worker invokes these
+internals, and normal reader startup does not create/open account-work.db.
+Next: encrypted account-draft recovery/export, lifecycle wiring and editing/
+conflict/epoch/restricted-recovery UI before enabling account writes. Explicit
+pending-work disclosure/export is required before any intentional discard.
+Process-kill/reboot/full-storage and broader lifecycle gates remain open.
+Details: android/OUTBOX-FOUNDATION.md. No production writes, server deployment,
+commit, tag or remote push for this Android slice. Web remains verified rc.25.
+
+
+Android account draft/outbox foundation — 2026-12-01: owner requested next (`>`)
+after completed rc.25 deployment. Implemented internal 0.2.4-sync-foundation
+(versionCode 7): independent account-work.db Room/SQLCipher v1 schema, existing
+Keystore-wrapped device secret with account-work/WAL/SHM missing-envelope guard,
+FULL synchronous/preserving-corruption/backup exclusions, origin/account/epoch
+partitions, atomic draft+immutable operation writes, generation-aware receipts,
+atomic next-generation queueing and retained conflict/privacy/deletion/lock drafts.
+Epoch activation quarantines older partitions and rejects automatic reactivation.
+Kotlin create/edit submission verifies fresh identity/epoch/capabilities/CSRF,
+2 MiB bounded operation requests, matching exact-version receipts and structured
+errors. Normal UI/worker does not invoke writes or open this work database;
+existing reader remains read-only and local notebook notes remain unassigned.
+50 regular JVM tests pass (one opt-in integration skipped), both APKs build,
+lint zero errors and native alignment pass. Actual Kotlin/Go/TLS integration
+passed synthetic create/edit, deliberately lost commit response/replay, no duplicate
+create, stale-edit conflict, immutable-ID rejection, historical receipt replay
+and reauthentication, plus existing login/MFA/download/privacy coverage.
+Installed app/test APKs via adb install -r, preserving data. App SHA-256:
+90b4016a3afdc1bcb68263c7c355ab3166e59a0cb691dfcb61f198cf020491f4.
+All eight direct Pixel storage tests passed in 7.731s (four new account-work tests,
+two existing local/key tests, encrypted session and online cache). Initial test
+assertion type corrected before successful rerun. Normal MainActivity reopened.
+Details/gates: android/OUTBOX-FOUNDATION.md.
+Next implementation: verified account lifecycle and serialized uploader with
+error/backoff/recovery, encrypted account-draft export/sign-out disclosure and
+explicit conflict/epoch/restricted recovery before enabling account editing UI.
+No production notes/writes, server deployment, tag, remote push or commit for this
+slice. Live web remains verified rc.25; both mirrors synchronized through 4772213.
+
+
 Web rc.25 deployed — 2026-12-01: release workflow 46625266050 passed all checks,
 including Go/race/vet, operations tests and restore/encryption rehearsals. Release
 archive SHA256SUMS verified; all 31 packaged browser files match tested source.

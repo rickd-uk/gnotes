@@ -1,5 +1,7 @@
 package dev.rickd.gnotes.online
 
+import dev.rickd.gnotes.sync.*
+import java.util.UUID
 import java.io.ByteArrayInputStream
 import java.net.URL
 import java.security.KeyStore
@@ -78,10 +80,78 @@ class LiveMobileIntegrationTest {
         assertEquals(3, updated.count { it.kind == "private" })
         assertTrue(updated.any { it.title == "New after foreground poll" && it.markdown == "Incremental update works" })
         assertTrue(api.changes(session, page.cursor).records.isEmpty())
+        val scope = AccountScope.from(session)
+        val create = UploadOperation(scope, UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, null,
+            DraftText("Android upload 東京", "Durable retry ".repeat(2000), listOf("android")))
+        var loseResponse = true
+        val lossy = MobileApi(MobileTransport { method, path, body, cookie, csrf ->
+            val response = transport.request(method, path, body, cookie, csrf)
+            if (path == "/api/mobile/v1/operations" && loseResponse) {
+                loseResponse = false
+                throw java.io.IOException("Synthetic lost committed response")
+            }
+            response
+        }, saved)
+        assertTrue(lossy.restoreSession())
+        assertThrows(java.io.IOException::class.java) { lossy.submit(session, create) }
+        val receipt = lossy.submit(session, create)
+        assertEquals(receipt, lossy.submit(session, create))
+        val created = lossy.readNote(session, create.noteId)
+        assertEquals(create.text.markdown, created.markdown)
+        val edit = UploadOperation(scope, UUID.randomUUID().toString(), create.noteId, 2, created.version,
+            DraftText("Android edited", "Edited on phone", listOf("updated")))
+        val editReceipt = lossy.submit(session, edit)
+        assertEquals(editReceipt, lossy.submit(session, edit))
+        assertEquals(receipt, lossy.submit(session, create)) // Receipt stays historical after a later edit.
+        val stale = edit.copy(operationId = UUID.randomUUID().toString(), text = DraftText("Stale", "Must not overwrite", emptyList()))
+        assertEquals("version_conflict", assertThrows(OnlineFailure::class.java) { lossy.submit(session, stale) }.code)
+        assertEquals("Edited on phone", lossy.readNote(session, create.noteId).markdown)
+        val reused = create.copy(text = DraftText("Changed payload", "Must not execute", emptyList()))
+        assertEquals("operation_id_reused", assertThrows(OnlineFailure::class.java) { lossy.submit(session, reused) }.code)
+        assertEquals(1, lossy.snapshot(session).notes.count { it.id == create.noteId })
+        kotlinx.coroutines.runBlocking {
+            var loseControllerResponse = true
+            val controllerApi = MobileApi(MobileTransport { method, path, body, cookie, csrf ->
+                val response = transport.request(method, path, body, cookie, csrf)
+                if (path == "/api/mobile/v1/operations" && loseControllerResponse) {
+                    loseControllerResponse = false
+                    throw java.io.IOException("Controller lost committed response")
+                }
+                response
+            }, saved)
+            assertTrue(controllerApi.restoreSession())
+            val work = MemoryWorkStore()
+            val remoteBase = controllerApi.readNote(session, create.noteId)
+            val controllerText = DraftText("Controller upload", "Recovered through uploader retry", emptyList())
+            work.seed(scope, AccountDraft(create.noteId, 1, 0, controllerText, remoteBase.version, DraftText.from(remoteBase)))
+            val frozen = work.pending(scope, create.noteId)
+            var clock = 100000L
+            assertEquals("retry", AccountUploader(work, MobileUploadClient(controllerApi), { clock }).synchronize(scope).state)
+            assertEquals(frozen, work.pending(scope, create.noteId))
+            clock += 5000
+            val controller = AccountUploader(work, MobileUploadClient(controllerApi), { clock })
+            assertEquals(1, controller.synchronize(scope).committed)
+            assertEquals(controllerText.markdown, controllerApi.readNote(session, create.noteId).markdown)
+            assertEquals(0, work.summary(scope).dirty)
+            val beforeConflict = controllerApi.readNote(session, create.noteId)
+            val mine = DraftText("My conflict choice", "Preserve the phone version", emptyList())
+            work.seed(scope, AccountDraft(create.noteId, 1, 0, mine, beforeConflict.version, DraftText.from(beforeConflict)))
+            controllerApi.submit(session, UploadOperation(scope, UUID.randomUUID().toString(), create.noteId, 1,
+                beforeConflict.version, DraftText("Concurrent remote edit", "Website equivalent update", emptyList())))
+            assertEquals(1, controller.synchronize(scope).paused)
+            val review = checkNotNull(controller.reviewConflict(scope, create.noteId))
+            assertEquals("Website equivalent update", review.remote.markdown)
+            assertEquals(mine, review.local)
+            assertEquals("resolved", controller.resolveConflict(review, ConflictChoice.USE_LOCAL))
+            assertEquals(1, controller.synchronize(scope).committed)
+            assertEquals(mine.markdown, controllerApi.readNote(session, create.noteId).markdown)
+        }
         api.logout(session)
         assertNull(saved.value)
         assertThrows(OnlineFailure::class.java) { api.session() }
         assertTrue(api.login("rick", password, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".toCharArray()))
-        api.logout(api.session())
+        val reauthenticated = api.session()
+        assertEquals(receipt, api.submit(reauthenticated, create))
+        api.logout(reauthenticated)
     }
 }

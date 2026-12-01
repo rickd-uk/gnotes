@@ -1,15 +1,46 @@
 # gnotes roadmap
 
-Last reviewed: 2026-11-08
+Last reviewed: 2026-12-01
 
-Current release: **v0.8.0-rc.17** is deployed with dark-mode contrast fixes,
-icon-only width presets, up to four quick actions, archived-search editing that
-keeps notes archived, favicon compatibility, stable reading-width Controls and
-signed-in password changes. Recovery commands and plain-language backup guides
-are available. See PROGRESS.md for release and encrypted-backup validation. These
-requested changes are complete; the future priorities below remain separate work.
+Current web release: **v0.8.0-rc.25**, deployed and verified on 2026-12-01,
+including password visibility controls. GitHub/Forgejo release and deployment
+documentation are synchronized. Native Android **0.2.5-uploader-foundation** is
+installed on the Pixel with app data preserved. Its account draft/outbox,
+serialized uploader and conflict-decision internals are tested; the normal online
+reader is still read-only. See PROGRESS.md for exact validation and checkpoint
+status. The owner intends the native app to become their primary notes client.
 
 Deployment checkpoint: priorities 1 and 2 from the 2026-10-31 project review are live in **v0.8.0-rc.13**: server-controlled note/draft revisions and conflict-copy recovery, serialized lifecycle saves, bounded keepalive requests, reconnect recovery, and quiet failed-close feedback with retained text and Retry. Page shutdown delivery remains best effort; unconfirmed text stays only in the current tab's memory. Browser/CI reliability and off-server backup automation/alerts follow. See [PROGRESS.md](PROGRESS.md) for validation and verified deployment/backup evidence. The v0.8.0-rc.14 UI follow-up is deployed: enabled note actions show directly in editors on screens at least 1024 px wide, smaller screens retain More, and Latest/tag pills have 2 px outer margins.
+
+## Native Android next steps — owner-directed track
+
+Session saved December 1, 2026. Preserve the installed notebooks and remembered
+session; use `adb install -r`, never uninstall or clear app data to update it.
+Current evidence and invariants: [OUTBOX-FOUNDATION.md](android/OUTBOX-FOUNDATION.md).
+The 0.2.4–0.2.5 work is a local Git checkpoint at sign-off; pushing/tagging is
+separate from saving progress. Resume this sequence on the owner's next request:
+
+1. Implement deliberate passphrase-encrypted account-work export/recovery,
+   including account/epoch, acknowledged bases, pending generations, conflict
+   states and immutable operation identities. The local notebook archive does
+   not cover account work. Fresh authorization/privacy checks must gate access
+   to restricted drafts; preserve old epoch partitions for explicit reconciliation.
+2. Connect verified account/session lifecycle and a native account editor to the
+   existing durable store/controller. Add pending-work counts, explicit conflict
+   decisions and safe sign-out disclosure/export. Introduce epoch/restricted
+   recovery UI before dirty-data synchronization can encounter those states.
+3. Validate integrated offline create/edit across restart, lost responses and
+   replay, typing during upload, website conflicts, privacy/read-only/Archive/
+   Trash/deletion, account changes, expired sessions and restored-server epochs.
+   Complete process-kill/reboot/full-storage/migration, portable recovery and
+   app-lock release gates with synthetic data before primary daily use.
+4. Add account note actions and metadata, tags/search, Favorites/pinning,
+   Archive/Trash, sharing and quick capture incrementally. Rich editing,
+   dictionary, Vim, attachments and reminders need separate planning.
+
+The owner confirmed real sign-in; remembered-sign-in/reopen confirmation remains
+pending. Stop at sign-off; do not start future work or schedule maintenance until
+requested. The older web candidates below remain separate backlog items.
 
 ## Next development sequence
 

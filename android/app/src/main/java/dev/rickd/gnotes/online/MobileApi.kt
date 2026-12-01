@@ -1,5 +1,6 @@
 package dev.rickd.gnotes.online
 
+import dev.rickd.gnotes.sync.*
 import java.net.HttpCookie
 import java.net.URLEncoder
 import kotlinx.serialization.json.*
@@ -29,6 +30,7 @@ class MobileApi(
     private var expectedAccount: String? = null
     private var needsSave = false
 
+    @Synchronized
     override fun restoreSession(): Boolean {
         val saved = sessions?.load() ?: return false
         try { saved.validate(now()) }
@@ -37,12 +39,14 @@ class MobileApi(
         return true
     }
 
+    @Synchronized
     override fun forgetSession() {
         cookie = null; expectedAccount = null; expiresAt = 0; needsSave = false
         sessions?.clear()
     }
 
     /** false means MFA is required; no session exists at that point. */
+    @Synchronized
     override fun login(username: String, password: CharArray, code: CharArray): Boolean {
         forgetSession()
         val body = buildJsonObject {
@@ -67,6 +71,7 @@ class MobileApi(
         } finally { body.fill(0) }
     }
 
+    @Synchronized
     override fun session(): OnlineSession {
         val verified = MobileProtocol.session(checked(call("GET", "/api/mobile/v1/session")))
         if (expectedAccount != null && verified.accountId != expectedAccount) {
@@ -151,6 +156,26 @@ class MobileApi(
             .also { require(it.id == id) }
     }
 
+    /** Foundation only: no production UI or worker invokes account writes yet. */
+    @Synchronized
+    fun submit(session: OnlineSession, operation: UploadOperation): UploadReceipt {
+        require(operation.scope == AccountScope.from(session))
+        val verified = session()
+        if (verified.accountId != operation.scope.accountId) {
+            throw OnlineFailure("Account changed. Sign in to the original account.", 403, code = "access_denied")
+        }
+        if (verified.epoch != operation.scope.epoch) {
+            throw OnlineFailure("Server dataset changed. Preserve this draft for recovery.", 409, code = "epoch_mismatch")
+        }
+        require(operation.action in verified.capabilities) { "Server does not support this operation" }
+        val body = operation.json().toString().toByteArray()
+        try {
+            require(body.size <= 2 * 1024 * 1024)
+            return UploadReceipt.parse(checked(call("POST", "/api/mobile/v1/operations", body, verified.csrf)), operation)
+        } finally { body.fill(0) }
+    }
+
+    @Synchronized
     override fun logout(session: OnlineSession) {
         val logoutCookie = cookie
         // Remove durable credentials before a network request that can stall or be interrupted.
@@ -160,13 +185,14 @@ class MobileApi(
     }
 
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
+    @Synchronized
     private fun call(method: String, path: String, body: ByteArray? = null, csrf: String? = null): HttpReply {
         if (cookie != null && now() >= expiresAt) {
             forgetSession()
             throw OnlineFailure("Session expired. Sign in again.", 401)
         }
         val reply = transport.request(method, path, body, cookie, csrf)
-        if (cookie != null && reply.status in listOf(401, 403)) forgetSession()
+        if (cookie != null && reply.status == 401) forgetSession()
         return reply
     }
 
@@ -182,7 +208,9 @@ class MobileApi(
                 else -> "The server is unavailable. Try again later."
             }
             val retry = reply.header("Retry-After").firstOrNull()?.toLongOrNull()?.coerceIn(1, 3600)
-            throw OnlineFailure(message, reply.status, retry)
+            val code = runCatching { MobileProtocol.objectFrom(reply.body).getValue("error").jsonObject.string("code") }
+                .getOrNull()?.takeIf { it.matches(Regex("[a-z_]{1,64}")) }
+            throw OnlineFailure(message, reply.status, retry, code)
         }
         require(reply.header("Content-Type").any { it.substringBefore(';').trim().equals("application/json", true) })
         return MobileProtocol.objectFrom(reply.body)
