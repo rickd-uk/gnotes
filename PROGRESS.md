@@ -1,5 +1,16 @@
 # gnotes status
 
+Web rc.25 release started — 2026-12-01: owner loaded deployment SSH key (`.`).
+KAG app/control/local-backup timer active, public-key authentication restored,
+RAM key present, swap inactive, local health passed. Running binary/page match
+staged rc.24 exactly (binary 1cd1a1146daf200f731a6d1f0ae02bbf61ea89614b33464f239800b60af3417e).
+Preparing rc.25 from tested source checkpoint f28c74f; full make check and focused
+password/recovery/MFA browser checks passed. rc.25 tag was absent on GitHub.
+Forgejo authentication still rejects its separate key: mirror synchronization
+remains pending and does not have evidence of completion. Release CI, encrypted
+pre-update backup and post-deploy asset/health audit remain required gates.
+
+
 Web password-eye release preparation — 2026-12-01: owner requested next (`>`)
 after Android checks. Preparing the established web release/deployment workflow;
 latest GitHub published release is v0.8.0-rc.24, candidate next is rc.25. Existing
