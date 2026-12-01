@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val context = applicationContext
-                return OnlineViewModel {
+                return OnlineViewModel(gateway = MobileApi(sessions = dev.rickd.gnotes.security.EncryptedSessionStore(context))) {
                     withContext(Dispatchers.IO) {
                         val secret = DeviceDatabaseKey(context).loadOrCreate()
                         try {

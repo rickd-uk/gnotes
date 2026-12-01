@@ -1,7 +1,8 @@
-# Online reader preview: 0.2.1
+# Online reader preview: 0.2.3
 
 On the local note list, tap **View online notes →**. Enter your existing GNotes
-username and password. If two-step verification is enabled, also enter your
+username and password. The eye button shows or hides the password; it starts
+hidden and returns to hidden after submission. If two-step verification is enabled, also enter your
 authenticator code or an unused recovery code, then tap **Sign in**. Notes load
 automatically; there is no separate download action after signing in.
 If you first submit without a required code, no session is created; enter the
@@ -34,12 +35,22 @@ those local notes; the online cache remains a disposable copy of server data.
   session cookies are kept out of preferences, database tables, saved activity
   state and logs. Credential arrays are cleared where practical; immutable JVM
   strings/library copies cannot be promised absent from process memory.
-- This first reader keeps the native cookie in memory. Ordinary rotation retains
-  the ViewModel/session; restarting the app process requires sign-in again.
-  Encrypted persistent session storage is a future usability milestone.
+- Version 0.2.2 remembers the expiring native cookie and verified stable account ID
+  in an atomic AES-256-GCM envelope under Android no-backup storage, protected by a
+  separate Android Keystore key and authenticated for the fixed production origin.
+  Passwords, MFA/recovery codes and CSRF tokens are never persisted. The expiry
+  comes from the login cookie, capped at seven days, and is never extended by reads.
+- After process restart, the reader hides/clears its old cache, verifies the saved
+  cookie/account with the server, obtains fresh CSRF/session metadata and downloads
+  a complete fresh snapshot before displaying notes. An offline restart offers
+  **Retry saved sign-in**, retaining the encrypted credential without showing old
+  notes. You can also sign in again. Ordinary rotation retains the ViewModel.
+  Expired/revoked credentials, account mismatch, damaged ciphertext or a missing
+  session key require sign-in again; local notebook keys/data are independent.
 - Sign-out hides online text immediately and clears the clean encrypted cache.
-  Server logout is attempted; a failed request is reported as unconfirmed while
-  the phone discards its cookie. An orphaned server session expires normally.
+  The saved credential key is invalidated and the envelope removed before server
+  logout is attempted. A failed request is reported as unconfirmed while the phone
+  discards its cookie. Session-cleanup failures are reported explicitly. An orphaned server session expires normally.
   Local editable notes and their recovery backups are kept.
 - Login/MFA/recovery-code submissions are never automatically retried. Read-only
   update checks retry with bounded backoff and honor Retry-After automatically.
@@ -94,7 +105,7 @@ this clean-cache reset policy for dirty local data.
 
 ## Verification and remaining work
 
-35 JVM regression/protocol/ViewModel tests pass; the opt-in live integration test
+41 JVM regression/protocol/ViewModel tests pass; the opt-in live integration test
 is skipped in an ordinary Gradle run. Run the actual Kotlin client against a
 temporary Go TLS server with synthetic accounts/notes/MFA:
 
@@ -126,9 +137,9 @@ holding notes, because it can uninstall the app afterward. The owner's real
 sign-in/reading confirmation was subsequently received: the latest notes are
 present. Enter credentials only on the phone.
 
-Persistent native sessions, two-way uploads, conflicts, writable offline account
-partitions, full lifecycle/storage failure checks and app locking remain future
-milestones. Existing local backup/restore has been confirmed by the owner.
+Persistent native sessions are implemented and device-tested in 0.2.2; owner
+account sign-in/restart confirmation is pending. Two-way uploads, conflicts, writable offline account partitions, full
+lifecycle/storage failure checks and app locking remain future milestones. Existing local backup/restore has been confirmed by the owner.
 
 ## Ordering and freshness fix, November 29
 
@@ -140,5 +151,43 @@ date ordering versus alphabetical titles, Archive/Trash dates, foreground pollin
 and stopping, updating an open note, privacy closing it, rate-limit backoff,
 stale-copy labeling and cursor handling after a failed commit. Version 0.2.1 is
 installed with app data retained and all nine phone checks above completed. The
-normal application was reopened after testing. Sign in again after the update;
-the session is still memory-only in this preview.
+normal application was reopened after testing. That version kept sessions in
+memory; 0.2.2 adds encrypted remembered sign-in as described below.
+
+## Session persistence verification, December 1
+
+0.2.2 (versionCode 5) builds successfully; all 41 regular JVM tests pass (the opt-in
+integration test is skipped normally), both APKs compile and lint reports zero
+errors. The separate real Kotlin/Go/TLS integration passes MFA login, saving a
+verified cookie/account, creating a new client instance, restoring/revalidating
+that session, paginated downloads/incremental changes and logout cleanup. JVM
+regressions cover expiry/revocation, account mismatch, failed remote logout,
+fresh-snapshot startup and offline explicit retry without cached-content exposure.
+
+A new isolated device test checks real Keystore encryption/reopen, plaintext
+absence, tamper rejection, missing-key recovery and old-ciphertext rejection after
+logout. This test passed on the unlocked Pixel 6a/Android 17. Both 0.2.2 APKs were
+installed with `adb install -r`, preserving app data. Direct instrumentation ran
+nine checks successfully in 25.001s, with the opt-in live probe skipped. The
+credential-free production HTTPS probe then passed explicitly in 0.617s, receiving
+the expected structured 401. Ten checks passed across both runs, including local
+storage/recovery/cache and all three native screen tests. Normal MainActivity was
+reopened afterward.
+
+Owner account verification remains: sign in, force-stop/reopen, verify automatic
+sign-in/fresh notes, then sign out and reopen to verify the sign-in form. Enter
+credentials only on the phone. Never uninstall or clear installed app data.
+
+
+## Password visibility, December 1
+
+0.2.3 (versionCode 6) adds a Show/Hide password eye button to the sign-in form.
+It defaults hidden, preserves entered text, resets to hidden after submission,
+and does not save visibility or credentials across process recreation. The form
+now correctly explains remembered sign-in. Both APKs build, all 41 regular JVM
+tests pass, and lint/alignment checks pass. Installed with app data preserved.
+The updated native test inspects rendered password text. All three native screen
+checks passed on the unlocked Pixel in 10.557s, including reveal/hide, remasking
+and credential clearing after submission. Normal MainActivity was reopened after
+testing. The owner's real sign-in succeeded; force-stop/reopen was performed,
+with owner confirmation of restored online access still pending.

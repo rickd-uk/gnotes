@@ -41,13 +41,23 @@ class LiveMobileIntegrationTest {
                 HttpReply(status, connection.headerFields.filterKeys { it != null }, input?.use { it.readBytes() } ?: byteArrayOf())
             } finally { connection.disconnect() }
         }
-        val api = MobileApi(transport)
+        val saved = object : SessionStore {
+            var value: SavedSession? = null
+            override fun load() = value
+            override fun save(session: SavedSession) { value = session }
+            override fun clear() { value = null }
+        }
+        var api = MobileApi(transport, saved)
         val password = "Synthetic Android password".toCharArray()
         assertFalse(api.login("rick", password, charArrayOf()))
         val code = MobileProtocol.objectFrom(transport.request("GET", "/__fixture/totp", null, null, null).body)
             .getValue("code").jsonPrimitive.content
         assertTrue(api.login("rick", password, code.toCharArray()))
         val session = api.session()
+        assertNotNull(saved.value)
+        api = MobileApi(transport, saved)
+        assertTrue(api.restoreSession())
+        assertEquals(session, api.session())
         val snapshot = api.snapshot(session)
         val notes = snapshot.notes
         assertEquals(205, notes.size)
@@ -69,6 +79,7 @@ class LiveMobileIntegrationTest {
         assertTrue(updated.any { it.title == "New after foreground poll" && it.markdown == "Incremental update works" })
         assertTrue(api.changes(session, page.cursor).records.isEmpty())
         api.logout(session)
+        assertNull(saved.value)
         assertThrows(OnlineFailure::class.java) { api.session() }
         assertTrue(api.login("rick", password, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".toCharArray()))
         api.logout(api.session())

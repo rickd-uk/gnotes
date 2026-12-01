@@ -5,9 +5,11 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.1-online-preview` includes HTTPS sign-in/MFA and a separate read-only online
+`0.2.3-online-preview` includes HTTPS sign-in/MFA and a separate read-only online
 reader with an encrypted clean cache. See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
-It adds foreground incremental updates, newest-first ordering and visible dates.
+It includes foreground incremental updates, newest-first ordering, visible dates
+and encrypted remembered sign-in. Version 0.2.2 is installed with ten device checks passed across two runs; owner
+sign-in/restart confirmation is pending.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
 
 The owner intends to use this as their primary notes app and expand it over time.

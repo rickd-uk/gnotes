@@ -1,5 +1,6 @@
 package dev.rickd.gnotes.online
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -20,8 +21,26 @@ class OnlineScreenTest {
     @Test fun nativeMfaFormSendsProofAndClearsSecretFieldsWithoutAuthorizing() {
         val gateway = Gateway().apply { authenticated = false }
         show(gateway)
-        signIn()
+        compose.onNodeWithTag("online-username").performTextInput("synthetic")
+        compose.onNodeWithTag("online-password").performTextInput("Synthetic password")
+        compose.onNodeWithTag("online-password").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+        compose.onNodeWithContentDescription("Show password").performClick()
+        compose.onNodeWithTag("online-password").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(getLayout(layouts))
+            assertEquals("Synthetic password", layouts.single().layoutInput.text.text)
+        }
+        compose.onNodeWithContentDescription("Hide password").performClick()
+        compose.onNodeWithTag("online-password").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(getLayout(layouts))
+            assertNotEquals("Synthetic password", layouts.single().layoutInput.text.text)
+        }
+        compose.onNodeWithContentDescription("Show password").performClick()
+        compose.onNodeWithTag("online-code").performTextInput("123456")
+        compose.onNodeWithTag("online-submit").performScrollTo().performClick()
         compose.waitUntil { gateway.calls == 1 }
+        compose.onNodeWithContentDescription("Show password").assertExists()
         compose.onNodeWithTag("online-password").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         compose.onNodeWithTag("online-code").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         compose.onNodeWithText("Two-step verification is required.", substring = true).assertExists()

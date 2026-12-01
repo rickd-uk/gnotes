@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.*
 
 data class OnlineState(
     val storageReady: Boolean = false,
+    val resumePending: Boolean = false,
     val busy: Boolean = true,
     val session: OnlineSession? = null,
     val notes: List<OnlineNote> = emptyList(),
@@ -57,7 +58,15 @@ class OnlineViewModel(
             try {
                 val loaded = withContext(dispatcher) { openStore().also { it.clear() } }
                 store = loaded
-                mutableState.update { it.copy(storageReady = true, busy = false, message = null) }
+                mutableState.update { it.copy(storageReady = true, message = null) }
+                try {
+                    if (withContext(dispatcher) { gateway.restoreSession() }) {
+                        mutableState.update { it.copy(resumePending = true) }
+                        resumeSavedSession()
+                    }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (failure: Exception) { failed(failure) }
+                finally { mutableState.update { it.copy(busy = false) } }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
                 mutableState.update { it.copy(busy = false, message = "Online storage could not open. Your local notebook is kept.") }
@@ -65,11 +74,29 @@ class OnlineViewModel(
         }
     }
 
+    fun retrySavedSession() {
+        if (!state.value.resumePending || state.value.busy) return
+        mutableState.update { it.copy(busy = true, message = "Verifying saved sign-in…") }
+        viewModelScope.launch {
+            try { resumeSavedSession() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { failed(failure) }
+            finally { mutableState.update { it.copy(busy = false) } }
+        }
+    }
+
+    private suspend fun resumeSavedSession() {
+        val session = withContext(dispatcher) { gateway.session() }
+        mutableState.update { it.copy(session = session) }
+        loadSnapshot(session)
+        mutableState.update { it.copy(resumePending = false) }
+    }
+
     fun login(username: String, password: CharArray, code: CharArray) {
         if (!state.value.storageReady || state.value.busy || state.value.session != null) {
             password.fill('\u0000'); code.fill('\u0000'); return
         }
-        mutableState.update { it.copy(busy = true, notes = emptyList(), selectedId = null, message = "Signing in…") }
+        mutableState.update { it.copy(busy = true, resumePending = false, notes = emptyList(), selectedId = null, message = "Signing in…") }
         viewModelScope.launch {
             try {
                 val authenticated = withContext(dispatcher) { gateway.login(username, password, code) }
@@ -209,7 +236,8 @@ class OnlineViewModel(
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message = "Signed out on this phone. Server logout could not be confirmed; its session will expire." }
             finally {
-                gateway.forgetSession()
+                try { withContext(NonCancellable + dispatcher) { gateway.forgetSession() } }
+                catch (_: Exception) { message = "Signed out for now. Session cleanup failed; retry sign-in and sign-out before closing the app." }
                 try { withContext(NonCancellable + dispatcher) { store?.clear() } }
                 catch (_: Exception) { message = "Signed out. Encrypted online cache cleanup failed; sign in again before viewing it." }
                 mutableState.update { OnlineState(storageReady = true, busy = false, message = message) }
@@ -224,16 +252,27 @@ class OnlineViewModel(
             ((failure as? OnlineFailure)?.retryAfterSeconds ?: 0) * 1000)
         nextAutomaticCheckAt = now() + nextPollDelay
         val transient = failure is IOException || status == 429 || (status != null && status >= 500)
+        if (transient && state.value.resumePending) {
+            mutableState.update { it.copy(notes = emptyList(), selectedId = null, session = null,
+                message = "Could not verify saved sign-in. Check your connection and retry, or sign in again.") }
+            return
+        }
+        mutableState.update { it.copy(resumePending = false) }
         if (transient && state.value.lastCheckedAt != null && state.value.session != null) {
             mutableState.update { it.copy(updateFailed = true,
                 message = "Could not check for changes. Showing the last checked copy; updates will retry while this screen is open.") }
             return
         }
         cursor = null; versioned = emptyMap()
-        if (authLost || state.value.session == null) gateway.forgetSession()
+        var cleanupFailed = false
+        if (authLost || state.value.session == null) {
+            try { withContext(NonCancellable + dispatcher) { gateway.forgetSession() } }
+            catch (_: Exception) { cleanupFailed = true }
+        }
         try { withContext(NonCancellable + dispatcher) { store?.clear() } } catch (_: Exception) { /* Hide it regardless. */ }
         mutableState.update { it.copy(notes = emptyList(), selectedId = null, lastCheckedAt = null, updateFailed = true,
             session = if (authLost) null else it.session,
-            message = (failure as? OnlineFailure)?.reason ?: "Could not load online notes. Check your connection and try again.") }
+            message = if (cleanupFailed) "Session cleanup failed. Retry sign-in and sign-out before closing the app."
+                else (failure as? OnlineFailure)?.reason ?: "Could not load online notes. Check your connection and try again.") }
     }
 }

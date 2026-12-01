@@ -4557,6 +4557,7 @@
       }
     </style>
   <link rel="stylesheet" href="/privacy.css" />
+  <link rel="stylesheet" href="/password-visibility.css" />
     </head>
   <body>
     <div class="note-edit-backdrop" id="note-edit-backdrop" hidden></div>
@@ -6637,6 +6638,7 @@
       }
 
       function switchAuthMode(mode) {
+        window.GnotesPasswordVisibility?.hideAll();
         authRequestVersion++;
         window.GnotesMFA?.resetLogin();
         authMode = mode;
@@ -11751,6 +11753,7 @@
     <script src="/mfa.js"></script>
     <script src="/password.js"></script>
     <script src="/privacy.js"></script>
+    <script src="/password-visibility.js"></script>
     <script src="/dictionary.js"></script>
     <script src="/shortcuts.js"></script>
     <script src="/offline-store.js"></script>

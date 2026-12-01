@@ -36,6 +36,43 @@ class OnlineViewModelTest {
         assertTrue(password.all { it == '\u0000' } && code.all { it == '\u0000' })
     }
 
+    @Test fun restoredSessionRevalidatesAndLoadsFreshSnapshotBeforeDisplayingNotes() = runTest {
+        val gateway = Gateway().apply { restore = true }
+        val store = Store().apply { rows.value = listOf(OnlineFixtures.note.copy(markdown = "Old cache")) }
+        val model = model(gateway, store)
+        assertTrue(model.state.value.notes.isEmpty())
+        advanceUntilIdle()
+        assertEquals(OnlineFixtures.session, model.state.value.session)
+        assertEquals("Synthetic body", model.state.value.notes.single().markdown)
+        assertEquals(1, gateway.downloads)
+    }
+
+    @Test fun offlineRestartKeepsSavedSignInForExplicitRetryAndShowsNoOldNotes() = runTest {
+        val gateway = Gateway().apply { restore = true; sessionFailure = IOException("Offline") }
+        val model = model(gateway, Store())
+        advanceUntilIdle()
+        assertTrue(model.state.value.resumePending)
+        assertNull(model.state.value.session)
+        assertTrue(model.state.value.notes.isEmpty())
+        assertEquals(0, gateway.forgotten)
+        gateway.sessionFailure = null
+        model.retrySavedSession(); advanceUntilIdle()
+        assertFalse(model.state.value.resumePending)
+        assertEquals(OnlineFixtures.session, model.state.value.session)
+        assertEquals(1, gateway.downloads)
+    }
+
+    @Test fun expiredRestoredSessionNeverPublishesCachedNotes() = runTest {
+        val gateway = Gateway().apply { restore = true; sessionFailure = OnlineFailure("Expired", 401) }
+        val store = Store().apply { rows.value = listOf(OnlineFixtures.note) }
+        val model = model(gateway, store)
+        advanceUntilIdle()
+        assertNull(model.state.value.session)
+        assertTrue(model.state.value.notes.isEmpty())
+        assertTrue(store.rows.value.isEmpty())
+        assertTrue(gateway.forgotten > 0)
+    }
+
     @Test fun mfaRequiredDoesNotCreateSessionOrDownloadNotes() = runTest {
         val gateway = Gateway().apply { authenticated = false }
         val model = model(gateway, Store())
@@ -192,6 +229,8 @@ class OnlineViewModelTest {
         override fun observe(session: OnlineSession): Flow<List<OnlineNote>> = rows
     }
     private class Gateway : OnlineGateway {
+        var restore = false
+        override fun restoreSession() = restore
         var authenticated = true
         var downloads = 0
         var forgotten = 0
@@ -203,7 +242,8 @@ class OnlineViewModelTest {
         var nextRecords = emptyList<OnlineNote>()
         override fun forgetSession() { forgotten++ }
         override fun login(username: String, password: CharArray, code: CharArray) = authenticated
-        override fun session() = OnlineFixtures.session
+        var sessionFailure: Exception? = null
+        override fun session(): OnlineSession { sessionFailure?.let { throw it }; return OnlineFixtures.session }
         override fun download(session: OnlineSession, progress: (Int) -> Unit): List<OnlineNote> {
             downloads++
             downloadFailure?.let { throw it }

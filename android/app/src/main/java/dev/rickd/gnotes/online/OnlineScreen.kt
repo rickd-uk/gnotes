@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.res.painterResource
+import dev.rickd.gnotes.R
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +69,12 @@ fun OnlineScreen(viewModel: OnlineViewModel, onBack: () -> Unit) {
                 state.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 when {
                     !state.storageReady -> if (!state.busy) Button(onClick = viewModel::open) { Text("Retry opening") }
-                    state.session == null -> SignInForm(state.busy, viewModel)
+                    state.session == null -> {
+                        if (state.resumePending) Button(enabled = !state.busy, onClick = viewModel::retrySavedSession) {
+                            Text("Retry saved sign-in")
+                        }
+                        SignInForm(state.busy, viewModel)
+                    }
                     state.selectedId != null -> {
                         val note = state.notes.firstOrNull { it.id == state.selectedId && it.kind == "note" }
                         if (note != null) SelectionContainer {
@@ -142,6 +150,7 @@ private fun status(note: OnlineNote) = buildList {
 private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Read your online notes", style = MaterialTheme.typography.headlineSmall)
@@ -151,7 +160,13 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
         OutlinedTextField(value = password, onValueChange = { if (it.length <= 1024) password = it },
             label = { Text("Password") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("online-password"),
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(enabled = !busy, onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(painterResource(if (passwordVisible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                        contentDescription = if (passwordVisible) "Hide password" else "Show password")
+                }
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
         OutlinedTextField(value = code, onValueChange = { if (it.length <= 128) code = it },
             label = { Text("Authenticator or recovery code") }, supportingText = { Text("Leave blank if two-step verification is off.") },
@@ -161,10 +176,10 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
         Button(modifier = Modifier.testTag("online-submit"), enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
             val secret = password.toCharArray()
             val factor = code.toCharArray()
-            password = ""; code = ""
+            password = ""; code = ""; passwordVisible = false
             viewModel.login(username, secret, factor)
         }) { Text("Sign in") }
-        Text("For this preview, sign in again after restarting the app. Passwords and codes are not saved.",
+        Text("Sign-in is remembered securely until it expires or you sign out. Passwords and codes are not saved.",
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 24.dp))
     }
 }

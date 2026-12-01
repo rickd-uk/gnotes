@@ -8,6 +8,7 @@ import dev.rickd.gnotes.online.MobileProtocol.string
 import dev.rickd.gnotes.online.MobileProtocol.nullableString
 
 interface OnlineGateway {
+    fun restoreSession(): Boolean = false
     fun forgetSession()
     fun login(username: String, password: CharArray, code: CharArray): Boolean
     fun session(): OnlineSession
@@ -18,10 +19,28 @@ interface OnlineGateway {
     fun logout(session: OnlineSession)
 }
 
-class MobileApi(private val transport: MobileTransport = HttpsTransport()) : OnlineGateway {
+class MobileApi(
+    private val transport: MobileTransport = HttpsTransport(),
+    private val sessions: SessionStore? = null,
+    private val now: () -> Long = System::currentTimeMillis,
+) : OnlineGateway {
     private var cookie: String? = null
+    private var expiresAt = 0L
+    private var expectedAccount: String? = null
+    private var needsSave = false
 
-    override fun forgetSession() { cookie = null }
+    override fun restoreSession(): Boolean {
+        val saved = sessions?.load() ?: return false
+        try { saved.validate(now()) }
+        catch (_: Exception) { forgetSession(); return false }
+        cookie = saved.cookie; expiresAt = saved.expiresAt; expectedAccount = saved.accountId
+        return true
+    }
+
+    override fun forgetSession() {
+        cookie = null; expectedAccount = null; expiresAt = 0; needsSave = false
+        sessions?.clear()
+    }
 
     /** false means MFA is required; no session exists at that point. */
     override fun login(username: String, password: CharArray, code: CharArray): Boolean {
@@ -40,12 +59,27 @@ class MobileApi(private val transport: MobileTransport = HttpsTransport()) : Onl
             require(session.secure && session.path == "/" && session.maxAge != 0L &&
                 (session.domain == null || session.domain.trimStart('.').equals("gnotes.rickd.dev", true)) &&
                 session.value.matches(Regex("[A-Za-z0-9_-]{16,256}")))
+            require(session.maxAge > 0)
+            expiresAt = now() + minOf(session.maxAge, SavedSession.MAX_LIFETIME / 1000) * 1000
             cookie = session.value
+            needsSave = true
             return true
         } finally { body.fill(0) }
     }
 
-    override fun session(): OnlineSession = MobileProtocol.session(checked(call("GET", "/api/mobile/v1/session")))
+    override fun session(): OnlineSession {
+        val verified = MobileProtocol.session(checked(call("GET", "/api/mobile/v1/session")))
+        if (expectedAccount != null && verified.accountId != expectedAccount) {
+            forgetSession()
+            throw OnlineFailure("Account changed. Sign in again.", 401)
+        }
+        if (needsSave) {
+            sessions?.save(SavedSession(checkNotNull(cookie), verified.accountId, expiresAt))
+            expectedAccount = verified.accountId
+            needsSave = false
+        }
+        return verified
+    }
 
     override fun download(session: OnlineSession, progress: (Int) -> Unit): List<OnlineNote> {
         return loadSnapshot(session, progress).notes
@@ -118,16 +152,23 @@ class MobileApi(private val transport: MobileTransport = HttpsTransport()) : Onl
     }
 
     override fun logout(session: OnlineSession) {
-        try {
-            val reply = call("POST", "/api/auth/logout", "{}".toByteArray(), session.csrf)
-            if (reply.status != 204) checked(reply)
-        }
-        finally { forgetSession() }
+        val logoutCookie = cookie
+        // Remove durable credentials before a network request that can stall or be interrupted.
+        forgetSession()
+        val reply = transport.request("POST", "/api/auth/logout", "{}".toByteArray(), logoutCookie, session.csrf)
+        if (reply.status != 204) checked(reply)
     }
 
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
-    private fun call(method: String, path: String, body: ByteArray? = null, csrf: String? = null): HttpReply =
-        transport.request(method, path, body, cookie, csrf)
+    private fun call(method: String, path: String, body: ByteArray? = null, csrf: String? = null): HttpReply {
+        if (cookie != null && now() >= expiresAt) {
+            forgetSession()
+            throw OnlineFailure("Session expired. Sign in again.", 401)
+        }
+        val reply = transport.request(method, path, body, cookie, csrf)
+        if (cookie != null && reply.status in listOf(401, 403)) forgetSession()
+        return reply
+    }
 
     private fun checked(reply: HttpReply): JsonObject {
         if (reply.status !in 200..299) {

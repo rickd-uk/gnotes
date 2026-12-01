@@ -44,17 +44,21 @@ func TestPasswordChangeBrowser(t *testing.T) {
 				b := newRecoveryBrowser(t)
 				b.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride", "params": map[string]any{"width": width, "height": 850, "deviceScaleFactor": 1, "mobile": false}})
 				b.navigate(server.URL)
-				b.wait(`window.GnotesPassword && !document.getElementById('auth-screen').hidden`)
+				b.wait(`window.GnotesPassword && window.GnotesPasswordVisibility && !document.getElementById('auth-screen').hidden`)
+				b.script(`const input=document.getElementById('auth-password');const eye=document.querySelector('[aria-controls="auth-password"]');if(input.type!=='password'||eye.type!=='button'||eye.getAttribute('aria-label')!=='Show password')throw new Error('Password visibility default');input.value='original password';input.focus();input.setSelectionRange(2,5);eye.click();if(input.type!=='text'||input.value!=='original password'||input.selectionStart!==2||input.selectionEnd!==5||eye.getAttribute('aria-label')!=='Hide password')throw new Error('Password reveal changed input');const r=eye.getBoundingClientRect();const field=input.getBoundingClientRect();if(r.width<44||r.height<44||r.right>field.right+1||r.left<field.left||field.right>innerWidth)throw new Error('Password eye layout');eye.click();if(input.type!=='password')throw new Error('Hide failed');eye.click();document.getElementById('register-tab').click();if(input.type!=='password')throw new Error('Auth mode retained visible password');document.getElementById('login-tab').click();eye.click();`)
+
 				b.script(`document.getElementById('auth-username').value='rick';document.getElementById('auth-password').value='original password';document.getElementById('auth-form').requestSubmit();`)
 				if enabled {
 					b.wait(`!document.getElementById('auth-mfa-label').hidden && !document.getElementById('auth-submit').disabled`)
 					b.script(`document.getElementById('auth-mfa-code').value='` + codes[0] + `';document.getElementById('auth-form').requestSubmit();`)
 				}
 				b.wait(`!document.getElementById('app-shell').hidden && !notesLoading && loadedNotes.size===1`)
+				b.script(`if(document.getElementById('auth-password').type!=='password')throw new Error('Submit retained visible password');`)
 				b.script(`openProfilePanel();`)
 				b.wait(`document.getElementById('profile-joined').textContent!=='Loading…'`)
 				b.script(`document.getElementById('password-open').click();`)
 				b.wait(`document.getElementById('password-dialog').open && !document.getElementById('password-submit').disabled`)
+				b.script(`const eye=document.querySelector('[aria-controls="password-current"]');eye.click();if(document.getElementById('password-current').type!=='text')throw new Error('Dialog eye missing');document.querySelector('[aria-controls="password-new"]').click();if(document.getElementById('password-confirm').type!=='password')throw new Error('Reveal affected another field');`)
 				b.script(fmt.Sprintf(`if(document.getElementById('password-code-label').hidden===%t)throw new Error('Wrong MFA field visibility');const r=document.getElementById('password-dialog').getBoundingClientRect();if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)throw new Error('Password dialog outside viewport');window.fillPassword=(current,next,confirm,code='')=>{document.getElementById('password-current').value=current;document.getElementById('password-new').value=next;document.getElementById('password-confirm').value=confirm;document.getElementById('password-code').value=code;};fillPassword('original password','changed inside gnotes','does not match','%s');document.getElementById('password-form').requestSubmit();`, enabled, codes[1]))
 				b.wait(`document.getElementById('password-status').textContent.includes('do not match')`)
 				b.script(`fillPassword('wrong password','changed inside gnotes','changed inside gnotes','` + codes[1] + `');document.getElementById('password-form').requestSubmit();`)

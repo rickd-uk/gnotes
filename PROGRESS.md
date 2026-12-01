@@ -1,5 +1,96 @@
 # gnotes status
 
+Web password-eye release preparation — 2026-12-01: owner requested next (`>`)
+after Android checks. Preparing the established web release/deployment workflow;
+latest GitHub published release is v0.8.0-rc.24, candidate next is rc.25. Existing
+web PasswordChangeBrowser (320/1024, MFA off/on), RecoveryBrowser and MFABrowser
+passed; inline/new JavaScript syntax and diff checks pass. Full make check passed, including all Go tests, server/storage race checks and
+go vet. Saving the tested Android/session and web/password-eye source as a local
+Git checkpoint; release publication/deployment waits for production SSH access. Production SSH audit could NOT run:
+KAG public-key authentication rejected both sandbox and host-side BatchMode
+connections, and ssh-add -l confirms no identities loaded. Requested owner load
+KG-OSK into SSH agent asynchronously. No server update, new tag/release or remote
+push yet. Do not mark prior rc.24 production/mirror audit complete without access.
+
+
+Android password-eye verification complete — 2026-12-01: owner unlocked Pixel
+(`.`). Direct OnlineScreenTest rerun passed all three tests in 10.557s, including
+rendered password reveal/hide, remasking/secret clearing after submission, native
+privacy/sign-out behavior and foreground reader updates. Normal MainActivity
+reopened successfully afterward. Installed 0.2.3 APK/data unchanged. Owner's real
+sign-in was confirmed earlier; owner confirmation of restored online access after
+force-stop/reopen is still pending. Web password-eye changes are browser-tested
+locally but not deployed; no commit/push/tag or server deployment this turn.
+
+
+Password visibility controls — 2026-12-01: owner confirmed real Android sign-in
+(“im in”) and requested password eye controls on Android and the website.
+Implemented/installed 0.2.3-online-preview (versionCode 6), preserving data and
+saved sign-in. Password eye has accessible Show/Hide labels, defaults hidden,
+resets after submit and uses nonpersistent Compose state. Fixed stale sign-in
+helper text to describe remembered sessions. Web helper adds independent 44px
+eye controls to account-password fields across sign-in/registration, recovery,
+password changes, MFA and account-password prompts; preserves input/selection,
+remasks on submit/reset/dialog close/auth-mode changes/backgrounding, without
+storing credentials. New web assets are included in normal release packaging.
+Web changes are local, NOT deployed. PasswordChangeBrowser passed 320/1024 widths
+with/without MFA, including reveal/hide/default/mode/submit/selection/layout checks;
+RecoveryBrowser and MFABrowser passed. JavaScript syntax/whitespace checks passed.
+Android 41 regular JVM tests, both APK builds, zero-error lint and native alignment
+passed. App APK SHA-256:
+58582dd6470cc891980cd56b989168ce3ef1f42699c39971d9a91077d75d0d88.
+First native rerun passed two existing screens but exposed a test assumption:
+Compose retains Password semantics even when visual text is revealed. Corrected
+test to inspect rendered layout text; test APK rebuilt/installed. Rerun could not
+exercise UI because Pixel locked (keyguard showing/input restricted). Requested
+unlock asynchronously; final corrected screen checks remain PENDING. Force-stopped
+and reopened real app after owner sign-in; user confirmation that View online
+notes opens without reauthentication remains pending (asked asynchronously).
+Next: unlock Pixel, rerun direct OnlineScreenTest, reopen normal app, owner checks
+remembered sign-in. No commit/push/tag or server deployment for this change.
+
+
+Android 0.2.2 installed/device checks — 2026-12-01: owner requested next (`>`);
+Pixel connected and unlocked. Verified final app APK SHA-256
+39b4e0ba746d9cee73e6a781ed9da2a9a801ee94b3612642390c926eb9704fd6,
+installed app/test APKs using adb install -r, preserving installed data. Direct
+instrumentation completed in 25.001s: nine checks passed, one opt-in live HTTPS
+probe skipped. Explicit credential-free production TLS probe then passed in
+0.617s (expected structured 401); ten device checks passed across the two runs.
+New real-Keystore test passed encryption/reopen, plaintext absence, tamper
+rejection, missing-key handling and rejection of old ciphertext after logout/key
+invalidation. Existing notebook/recovery/cache and three native screen checks
+also passed. Reopened normal MainActivity successfully. No real credentials or
+private notes were inspected. Next: owner signs in on the phone and replies `.`,
+then force-stop/reopen to verify remembered sign-in and fresh notes, followed by
+owner sign-out/reopen confirmation. Account editing/outbox/conflict recovery
+remains the next implementation milestone after this usability check. No commit,
+push, tag or server deployment. Prior rc.24 production/mirror handoff remains open.
+
+
+Android encrypted session persistence — 2026-12-01 (built, NOT installed): owner
+requested continuation (`>`). Implemented 0.2.2-online-preview/versionCode 5:
+expiring cookie plus verified stable account UUID encrypted with a separate
+Android Keystore AES-256-GCM key in atomic no-backup storage, fixed-origin AAD,
+seven-day maximum lifetime and no password/MFA/CSRF persistence. Startup verifies
+identity with the server and takes a fresh snapshot before showing notes; offline
+restart keeps the encrypted credential for explicit Retry saved sign-in while
+hiding cached content. Expired/revoked/mismatched sessions are discarded. Sign-out
+invalidates the separate credential key/removes its envelope before network logout;
+cleanup failures are explicit. Notebook keys/schema/backup format unchanged.
+41 regular JVM tests pass (one opt-in integration skipped), both APK builds,
+zero-error lint and native alignment checks pass. Final app APK SHA-256:
+39b4e0ba746d9cee73e6a781ed9da2a9a801ee94b3612642390c926eb9704fd6. Real Kotlin/Go/TLS integration passes remembered-session
+client recreation/revalidation plus existing MFA, downloads, incremental updates,
+privacy and logout. Added compiled real-Keystore tamper/key-loss/logout regression;
+NOT run because ADB reports no connected device. Requested Pixel reconnect/unlock
+asynchronously. Installed phone remains 0.2.1; previous device checks do not prove
+0.2.2. Next: connect/unlock, install app/test APKs with adb install -r, direct
+instrumentation, then owner sign-in/force-stop/reopen/sign-out verification.
+No production deployment, push, tag or commit. Prior rc.24 production/mirror
+handoff remains unresolved below. Usage and checks: android/ONLINE-PREVIEW.md.
+
+
 Session saved at owner sign-off (`;`) — 2026-11-29: Android preview 0.2.1 is installed and reopened on Pixel 6a/Android 17. Native local editing/search, encrypted storage, portable encrypted backup/restore, existing-account sign-in/MFA, read-only online notes and foreground incremental updates/newest-first dates are implemented. Owner confirmed backup/restore and real online/latest-note access. Validation: 35 regular JVM tests plus isolated real Kotlin/Go/TLS integration, nine passing phone checks across direct runs (six storage/recovery/cache/HTTPS + three native screens), APK/test builds, zero-error lint and alignment checks. Test-only Espresso pinned to 3.7.0 for Android 17. Current app APK SHA-256 `8b60cc198a64a741797d0de15cf8441521b43279804c161a20ea6f35eb36cea6`. Saving the Android source/docs and integration fixture as a local Git checkpoint; no remote push/tag or server deployment requested at sign-off. Resume with owner feedback on installed 0.2.1 ordering/automatic refresh, then encrypted persistent sessions and safe account writes/outbox/conflict recovery. Sessions remain memory-only; online editing/two-way sync, broader reboot/full-disk/recovery gates and app locking remain open. Prior rc.24 production audit/Forgejo mirror handoff is still documented below and must not be silently treated as complete. Stop at sign-off; wait for the owner's next request.
 
 Android 0.2.1 installed/phone checks complete — 2026-11-29: owner reconnected/unlocked Pixel (`.`). Verified versionCode 4 APK hash `8b60cc198a64a741797d0de15cf8441521b43279804c161a20ea6f35eb36cea6`, installed app/test APK with `adb install -r`, preserving notebooks. Six storage/key/recovery/cache/platform-HTTPS checks passed. The two initially pending screen tests failed before app exercise because transitive Espresso 3.5.0 reflected removed `InputManager.getInstance`; official Android Test notes identify the fix in 3.7.0, now pinned as an androidTest-only dependency. Added a third native regression for actual resumed-screen automatic edit/privacy updates. Rebuilt test APK and lint (zero errors); all three screen tests passed in 9.587s. Nine device checks passed across the direct runs. App APK hash unchanged by test-only dependency adjustment. Reopened normal MainActivity successfully after testing. Ordering/dates, 15-second foreground incremental updates, resume refresh and last-check/stale indicators are installed; owner can sign in again (session remains memory-only). Local notes/backups and production data untouched. Updated `android/REFRESH-REVIEW.md` and `android/ONLINE-PREVIEW.md`. Next: owner confirms updated ordering/automatic refresh; then persistent encrypted session usability and remaining offline/account-write/conflict milestones. Previous production-release/mirror handoff remains below.
