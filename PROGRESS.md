@@ -1,5 +1,25 @@
 # gnotes status
 
+Web rc.25 deployed — 2026-12-01: release workflow 46625266050 passed all checks,
+including Go/race/vet, operations tests and restore/encryption rehearsals. Release
+archive SHA256SUMS verified; all 31 packaged browser files match tested source.
+Standard updater created/validated encrypted pre-update backup
+/home/rick/apps/gnotes/backups/gnotes-pre-v0.8.0-rc.25-20261201T103058Z.db,
+then reported rc.25 running and healthy. Post-deploy audit verifies running and
+installed storage binary SHA-256
+6e27c62fccfaf92ae0da9a5c5b9ea992a82e600c0227f43788ce84391a7346b0,
+all 31 running browser assets, live encrypted database and pre-update backup
+integrity/schema; app/control/local-backup timer active and internal health passed.
+All 31 public browser assets match tested source; public health passed.
+GitHub/Forgejo main and rc.24/rc.25 tags synchronized at release commit 6328157;
+saving/pushing final deployment documentation to both mirrors. Prior rc.24 production audit also completed:
+all 29 assets and binary match its package, prior encrypted pre-update backup
+verified, database healthy, RAM key present/swap inactive. Owner loaded KG-OSK
+and FRG-GIT keys. Android 0.2.3 remains installed/tested; remembered-sign-in owner
+confirmation remains pending. Web password-eye work is deployed and verified;
+Android password-eye and session work is installed/device-tested.
+
+
 Web rc.25 release started — 2026-12-01: owner loaded deployment SSH key (`.`).
 KAG app/control/local-backup timer active, public-key authentication restored,
 RAM key present, swap inactive, local health passed. Running binary/page match
