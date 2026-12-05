@@ -15,6 +15,24 @@ restoration/reconciliation and unavailable-note recovery remain open. Version 0.
 adds export/verification screens, lifecycle counts and preserving sign-out. The original
 0.2.4–0.2.5 foundation history below is retained.
 
+December 5 follow-up: `0.2.11-access-check` connects content-free foreground
+reconciliation to **Check current access**, using the uploader's process-wide gate.
+It pages known draft IDs (100 at a time), rechecks identity around reads and
+persists access observations without touching frozen operations or upload holds.
+It does not settle uncertain writes or enable conflict decisions/account editing.
+Server recovery support is deployed in rc.26; older statements below are history.
+Version 0.2.11 is installed with data preserved; all 35 selected Pixel checks
+pass (155.28s), including new access-paging and encrypted reopen tests.
+
+Installed 0.2.12 connects confirmed-conflict comparison/choices. UI decisions
+first retain a passphrase-encrypted single-draft recovery snapshot, then recheck
+current identity, visibility, remote version/content and local generation before
+replacing the rejected request. Failed preservation leaves original work in place;
+no upload starts. Uncertain requests are not replaceable. Native storage tests
+cover both choices, full recovery quota and stale remote versions. All 12 screen
+checks pass in one final run (34.528s), with all 28 storage/recovery cases also
+passing: all 40 selected checks across suites. See PROGRESS.md and ACCOUNT-RECOVERY.md.
+
 ## Durable work
 
 `account-work.db` is a separate Room/SQLCipher database. Schema version 2 adds

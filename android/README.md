@@ -5,14 +5,27 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.10-recovery-proof-ui` includes HTTPS sign-in/MFA and a separate read-only online
+`0.2.12-conflict-review` includes HTTPS sign-in/MFA and a separate read-only online
 reader with an encrypted clean cache. See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
-and encrypted remembered sign-in. Version 0.2.10 is installed with app data retained;
+and encrypted remembered sign-in. Version 0.2.12 is installed with app data retained;
 Storage/recovery and native screen checks cover encrypted migration, controller
 restart, account recovery provider streams, larger text and preserving sign-out. Owner
 remembered-sign-in/restart confirmation remains pending.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
+
+The previous fully verified preview is `0.2.11-access-check` (versionCode 14), adding an explicit
+current-access check for retained account drafts. Production rc.26 now supports
+restricted recovery authorization. All 35 selected Pixel tests pass, including
+current-access paging and encrypted preservation across reopen. See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
+
+The installed preview, `0.2.12-conflict-review` (versionCode 15), connects comparison
+and explicit phone/website choices to the durable controller. A retained encrypted
+recovery file preserves the complete original draft/request before either choice.
+Host checks, all 28 device storage/recovery cases and the complete 12-case screen
+suite pass. All 40 selected native cases have passing results across suites; the
+final screen run took 34.528s. See PROGRESS.md.
+The normal online reader remains read-only and no upload worker is enabled.
 
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take

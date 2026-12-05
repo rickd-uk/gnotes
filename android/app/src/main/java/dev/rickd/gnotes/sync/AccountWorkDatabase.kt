@@ -65,6 +65,23 @@ abstract class AccountWorkDao {
     abstract suspend fun uploadControl(row: UploadControlRow)
     @Query("SELECT noteId FROM account_operations WHERE scope = :scope ORDER BY operationId LIMIT 10001")
     abstract suspend fun pendingNoteIds(scope: String): List<String>
+    @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND noteId > :after ORDER BY noteId LIMIT :limit")
+    abstract suspend fun draftIds(scope: String, after: String, limit: Int): List<String>
+
+    @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.status') = 'conflict' AND json_extract(encoded, '$.pause_reason') = 'version_conflict' ORDER BY noteId LIMIT 100")
+    abstract suspend fun conflictIds(scope: String): List<String>
+
+    @Transaction
+    open suspend fun conflictSnapshot(review: ConflictReview): AccountRecoveryBundle {
+        active(review.scope)
+        val row = checkNotNull(draft(review.scope.key, review.noteId)).draft()
+        check(row.generation == review.generation && row.text == review.local && row.base == review.base &&
+            row.status == "conflict" && row.pauseReason == "version_conflict")
+        return AccountRecoveryBundle(review.scope, "active", listOf(row),
+            listOfNotNull(operation(review.scope.key, review.noteId)?.operation(review.scope)),
+            uploadControl(review.scope.key)?.let { UploadControl(it.reason, it.retryAt, it.failures) } ?: UploadControl())
+    }
+
     @Query("SELECT * FROM account_drafts WHERE scope = :scope")
     abstract suspend fun allDrafts(scope: String): List<DraftRow>
 
@@ -150,7 +167,7 @@ abstract class AccountWorkDao {
         enqueue(scope, next, nextOperationId)
     }
     @Transaction
-    open suspend fun observeRemote(scope: AccountScope, note: OnlineNote) {
+    open suspend fun observeRemote(scope: AccountScope, note: OnlineNote, enqueueMissing: Boolean = true) {
         active(scope)
         val old = draft(scope.key, note.id)?.draft() ?: return
         var next = old.observe(note)
@@ -158,7 +175,7 @@ abstract class AccountWorkDao {
             next = next.copy(pauseReason = "version_conflict") // No uncertain operation remains after durable acknowledgment.
         }
         keep(scope, next)
-        enqueue(scope, next, UUID.randomUUID().toString())
+        if (enqueueMissing) enqueue(scope, next, UUID.randomUUID().toString())
     }
     @Transaction
     open suspend fun pending(scope: AccountScope, noteId: String): UploadOperation? {
@@ -186,7 +203,7 @@ abstract class AccountWorkDao {
         require(remote.id == id)
         val fresh = DraftText.from(remote)
         val old = checkNotNull(draft(scope.key, id)).draft()
-        check(old.generation == generation && generation < Long.MAX_VALUE && old.pauseReason == "version_conflict")
+        check(old.generation == generation && generation < Long.MAX_VALUE && old.status == "conflict" && old.pauseReason == "version_conflict")
         check(remote.version >= maxOf(old.baseVersion ?: 0, old.remoteVersion ?: 0))
         val next = if (choice == ConflictChoice.USE_LOCAL) {
             old.copy(generation = generation + 1, base = fresh, baseVersion = remote.version,
@@ -250,6 +267,8 @@ class RoomAccountWorkStore(private val database: AccountWorkDatabase) : AccountW
     }
     override suspend fun acknowledge(scope: AccountScope, receipt: UploadReceipt) = dao.acknowledge(scope, receipt)
     override suspend fun hold(scope: AccountScope, noteId: String, reason: String) = dao.hold(scope, noteId, reason)
+    override suspend fun draftIds(scope: AccountScope, after: String, limit: Int) = dao.draftIds(scope.key, after, limit)
+    override suspend fun reconcileRemote(scope: AccountScope, note: OnlineNote) = dao.observeRemote(scope, note, enqueueMissing = false)
     override suspend fun observe(scope: AccountScope, note: OnlineNote) = dao.observeRemote(scope, note)
     override suspend fun draft(scope: AccountScope, id: String) = dao.draft(scope.key, id)?.draft()
     override suspend fun resolve(scope: AccountScope, id: String, generation: Long, remote: OnlineNote, choice: ConflictChoice) = dao.resolve(scope, id, generation, remote, choice)

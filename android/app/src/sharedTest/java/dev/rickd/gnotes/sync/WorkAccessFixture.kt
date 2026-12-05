@@ -12,6 +12,9 @@ class WorkAccessFixture : AccountWorkAccess {
     var blocked: CompletableDeferred<Unit>? = null
     var inspections = 0
     var pauses = 0
+    var reconciliations = 0
+    var reconcileAfter = ""
+    var reconcileResult = ReconciliationRun(2)
     var exports = 0
     var verifications = 0
     var retained = emptyList<RecoveryStageSummary>()
@@ -51,6 +54,28 @@ class WorkAccessFixture : AccountWorkAccess {
     }
     override suspend fun inspect(expected: OnlineSession): List<AccountPartitionSummary> {
         inspections++; inspectFailure?.let { throw it }; return partitions
+    }
+    override suspend fun reconcile(expected: OnlineSession, scope: AccountScope, after: String): ReconciliationRun {
+        reconciliations++; reconcileAfter = after
+        blocked?.await(); recoveryFailure?.let { throw it }
+        return reconcileResult
+    }
+    var conflictIds = listOf(OnlineFixtures.NOTE_ID)
+    var conflictResult = "resolved"
+    var conflictResolutions = 0
+    var conflictReads = 0
+    override suspend fun conflicts(expected: OnlineSession, scope: AccountScope) = conflictIds
+    override suspend fun reviewConflict(expected: OnlineSession, scope: AccountScope, noteId: String): ConflictReview {
+        blocked?.await(); recoveryFailure?.let { throw it }; conflictReads++
+        return ConflictReview(scope, noteId, 1, 10, DraftText.from(OnlineFixtures.note),
+            DraftText("Phone title", "Unsynced phone text", listOf("phone")), DraftText("Website title", "Website text", listOf("web")))
+    }
+    override suspend fun resolveConflict(expected: OnlineSession, review: ConflictReview, choice: ConflictChoice, passphrase: CharArray): String {
+        try {
+            blocked?.await(); recoveryFailure?.let { throw it }; conflictResolutions++
+            if (conflictResult == "resolved") conflictIds = emptyList()
+            return conflictResult
+        } finally { passphrase.fill('\u0000') }
     }
     override suspend fun pause(expected: OnlineSession) { pauses++ }
     override suspend fun export(scope: AccountScope, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization?) {

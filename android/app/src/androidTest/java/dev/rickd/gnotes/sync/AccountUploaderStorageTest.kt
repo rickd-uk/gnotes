@@ -138,4 +138,35 @@ class AccountUploaderStorageTest {
             assertNotNull(store.pending(scope, ids.first()))
         } finally { database.close(); context.deleteDatabase(name); key.fill(0) }
     }
+    @Test fun accessReconciliationPersistsRestrictionsAndFrozenRequestAcrossEncryptedReopen() = runBlocking {
+        val name = "test-access-${id()}.db"
+        val key = ByteArray(32).also(SecureRandom()::nextBytes)
+        var database = AccountWorkDatabase.open(context, key, name)
+        try {
+            val text = DraftText("Phone draft", "Keep phone typing", listOf("tag"))
+            database.work().activate(scope)
+            database.work().beginEdit(scope, OnlineFixtures.note)
+            database.work().save(scope, OnlineFixtures.NOTE_ID, 0, text)
+            val frozen = checkNotNull(database.work().pending(scope, OnlineFixtures.NOTE_ID))
+            val cleanId = id()
+            database.work().beginEdit(scope, OnlineFixtures.note.copy(id = cleanId))
+            val client = object : AccountUploadClient {
+                override suspend fun session() = this@AccountUploaderStorageTest.session
+                override suspend fun submit(session: OnlineSession, operation: UploadOperation): UploadReceipt = error("No uploads")
+                override suspend fun read(session: OnlineSession, id: String) = if (id == cleanId) OnlineFixtures.note.copy(id = id)
+                    else OnlineFixtures.note.copy(version = 10, kind = "private", title = null, markdown = null, tags = emptyList())
+            }
+            val store = RoomAccountWorkStore(database)
+            val hold = UploadControl("sign_in"); store.control(scope, hold)
+            assertEquals(2, AccountUploader(store, client).reconcile(scope).checked)
+            database.close(); database = AccountWorkDatabase.open(context, key, name)
+            val reopened = RoomAccountWorkStore(database)
+            val draft = checkNotNull(reopened.draft(scope, OnlineFixtures.NOTE_ID))
+            assertEquals("restricted", draft.status); assertEquals(text, draft.text)
+            assertEquals(frozen, database.work().operation(scope.key, OnlineFixtures.NOTE_ID)!!.operation(scope))
+            assertEquals(hold, reopened.control(scope)); assertNull(database.work().operation(scope.key, cleanId))
+            assertEquals(2, reopened.draftIds(scope, "", 101).size)
+        } finally { database.close(); context.deleteDatabase(name); key.fill(0) }
+    }
+
 }

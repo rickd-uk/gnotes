@@ -3,8 +3,9 @@
 December 5, 2026. Implemented in local server source and the Android
 `0.2.9-recovery-auth-foundation` (versionCode 12). The 0.2.10-recovery-proof-ui
 preview (versionCode 13) connects the dialog and immediate recovery actions.
-Android 0.2.10 is installed with all 33 selected Pixel checks passing. The endpoint
-is not on the last verified production server, rc.25; no server deployment is implied.
+Android 0.2.12 is installed; all 40 selected Pixel cases pass across suites. Server support is deployed in production rc.26; see OPERATIONS.md for verified
+release evidence. Android 0.2.11 adds explicit current-access reconciliation;
+its paging and encrypted-storage device checks pass.
 
 ## Purpose and boundary
 
@@ -152,11 +153,11 @@ Cancellation or stale foreground generation prevents late results from publishin
 
 Rejected password/privacy/MFA/CSRF proofs require fresh explicit input; they are
 never automatically retried. An uncertain response may already have consumed MFA.
-The capability gate keeps this path disabled on production rc.25. The connected
+The capability gate still blocks older servers; production rc.26 advertises support. The connected
 controller is desktop-integration tested, and the native dialog/storage checks
-pass on the Pixel with synthetic fixtures. Release server support before
-real-account restricted recovery, then complete operational
-reconciliation/conflict/editor integration before enabling account writes.
+pass on the Pixel with synthetic fixtures. Server support is now deployed.
+Complete operational reconciliation/conflict/editor integration before enabling
+account writes. No real-account recovery proof was submitted during deployment.
 
 ## Validation
 

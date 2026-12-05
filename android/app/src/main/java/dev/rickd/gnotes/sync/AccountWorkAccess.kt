@@ -2,15 +2,20 @@ package dev.rickd.gnotes.sync
 
 import dev.rickd.gnotes.data.RecoveryDocument
 import dev.rickd.gnotes.online.*
+import java.io.ByteArrayInputStream
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 data class AccountPartitionSummary(val scope: AccountScope, val work: WorkSummary)
 data class AccountArchiveSummary(val drafts: Int, val pending: Int, val needsReview: Int, val olderDataset: Boolean)
 
-/** Content-free lifecycle access. No method starts uploads or discards drafts. */
+/** Foreground account work. No method starts uploads; conflict decisions preserve recovery evidence. */
 interface AccountWorkAccess {
     suspend fun inspect(expected: OnlineSession): List<AccountPartitionSummary>
+    suspend fun reconcile(expected: OnlineSession, scope: AccountScope, after: String = ""): ReconciliationRun
+    suspend fun conflicts(expected: OnlineSession, scope: AccountScope): List<String>
+    suspend fun reviewConflict(expected: OnlineSession, scope: AccountScope, noteId: String): ConflictReview?
+    suspend fun resolveConflict(expected: OnlineSession, review: ConflictReview, choice: ConflictChoice, passphrase: CharArray): String
     suspend fun pause(expected: OnlineSession)
     suspend fun export(scope: AccountScope, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null)
     suspend fun verify(expected: OnlineSession, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null): AccountArchiveSummary
@@ -62,6 +67,63 @@ class ExistingAccountWorkAccess(
         }.also {
             if (identity(session).epoch != session.epoch) throw OnlineFailure("Server dataset changed. Refresh your online notes.", 409, code = "epoch_mismatch")
         }
+    }
+    override suspend fun reconcile(expected: OnlineSession, scope: AccountScope, after: String): ReconciliationRun {
+        val session = identity(expected)
+        require(scope.accountId == expected.accountId)
+        val database = existing()
+        if (session.epoch != expected.epoch) {
+            // Persist the same quarantine as lifecycle inspection, even before a note read.
+            val current = AccountScope.from(session)
+            if (database != null && database.work().partition(current.key)?.state != "quarantined") database.work().activate(current)
+            throw OnlineFailure("Server dataset changed. Refresh your online notes.", 409, code = "epoch_mismatch")
+        }
+        if (AccountScope.from(session) != scope)
+            throw OnlineFailure("Earlier dataset requires recovery.", 409, code = "epoch_mismatch")
+        if (database == null) return ReconciliationRun(0)
+        return AccountUploader(RoomAccountWorkStore(database), client).reconcile(scope, after)
+    }
+    private suspend fun conflictDatabase(expected: OnlineSession, scope: AccountScope): AccountWorkDatabase {
+        val session = identity(expected)
+        require(scope.accountId == expected.accountId)
+        val database = checkNotNull(existing())
+        if (session.epoch != expected.epoch) {
+            val current = AccountScope.from(session)
+            if (database.work().partition(current.key)?.state != "quarantined") database.work().activate(current)
+            throw OnlineFailure("Server dataset changed. Review retained work.", 409, code = "epoch_mismatch")
+        }
+        require(AccountScope.from(session) == scope)
+        check(database.work().partition(scope.key)?.state == "active")
+        return database
+    }
+    override suspend fun conflicts(expected: OnlineSession, scope: AccountScope): List<String> {
+        val database = conflictDatabase(expected, scope)
+        val ids = database.work().conflictIds(scope.key)
+        conflictDatabase(expected, scope)
+        return ids
+    }
+    override suspend fun reviewConflict(expected: OnlineSession, scope: AccountScope, noteId: String): ConflictReview? {
+        val database = conflictDatabase(expected, scope)
+        return AccountUploader(RoomAccountWorkStore(database), client).reviewConflict(scope, noteId)
+    }
+    override suspend fun resolveConflict(expected: OnlineSession, review: ConflictReview, choice: ConflictChoice, passphrase: CharArray): String {
+        try {
+            require(passphrase.size >= 12)
+            val database = conflictDatabase(expected, review.scope)
+            return AccountUploader(RoomAccountWorkStore(database), client).resolveConflict(review, choice) {
+                val bundle = database.work().conflictSnapshot(review)
+                var bytes = ByteArray(0)
+                val document = object : RecoveryDocument {
+                    override fun read() = ByteArrayInputStream(bytes)
+                    override fun write(archive: ByteArray) { bytes.fill(0); bytes = archive.copyOf() }
+                }
+                try {
+                    AccountRecoveryController(AccountRecoverySource { bundle }, client).export(review.scope, document, passphrase)
+                    conflictDatabase(expected, review.scope)
+                    database.recoveryStages().retain(bundle, bytes, System.currentTimeMillis())
+                } finally { bytes.fill(0) }
+            }
+        } finally { passphrase.fill('\u0000') }
     }
     override suspend fun pause(expected: OnlineSession) {
         // Called even when session verification is unavailable. Locally pause only the

@@ -1,5 +1,200 @@
 # gnotes status
 
+Android 0.2.12 verification complete — 2026-12-05: owner requested next (`>`)
+and unlocked the Pixel. Installed the test-only keep-awake APK with adb install -r.
+All 12 screen cases passed together in the final confirmation run (34.528s):
+AccountWorkScreenTest (8) and OnlineScreenTest (4). This resolves both previously
+failing reader/navigation checks, including visible/tappable note selection,
+privacy recheck and preserving recovery/sign-out navigation. An earlier proof
+case transiently lost its Compose hierarchy; it passed alone (5.484s), and then
+passed in the clean 12-case run. No screen cases were waived. The keep-awake flag
+exists only in test activity windows; no persistent device settings were changed.
+
+Together with the existing 28 passing SQLCipher/storage/recovery cases from the
+40-case run, all 40 selected native cases now have passing results across suites.
+This was NOT one clean 40-case run. Storage/recovery source has not changed since
+those 28 checks. The sign-in UI now explicitly clears focus and hides the keyboard
+on submission. Lazy-list checks scroll to offscreen content rather than assuming
+it is already composed. Reader checks require the note title to be displayed,
+not merely present in the semantics tree. These fixes retain all original
+privacy/recovery/preservation assertions. Exact earlier failures are below.
+
+Normal GNotes MainActivity reopened after verification. Package manager confirms
+0.2.12-conflict-review/versionCode 15. App data was preserved throughout install -r;
+installed app SHA-256 remains
+c332206f581ec202f472b3892938a0cda437cb3afda71f120b69dc1de2e69659.
+Host evidence remains 136 passing regular JVM cases (137 total, one opt-in skipped),
+both APK builds, zero-error lint, 16-KiB alignment and whitespace checks. Existing
+actual Kotlin/Go/TLS integration passed in 12.72s for unchanged protocol/storage
+source. Synthetic fixtures only; no production note writes or recovery proofs.
+
+The recovery/conflict checkpoint is verified; next is native account editor and
+synchronization integration, preserving the existing epoch/frozen-operation/
+generation/recovery safeguards. Broader process-kill/reboot/storage/app-lock and
+daily-use release gates remain open. Current 0.2.11–0.2.12 changes are uncommitted;
+production stays verified rc.26; Forgejo awaits its dedicated SSH key. SSH alias
+is KG. Earlier pending/locked-device statements below are historical.
+
+
+Android 0.2.12 installed; final reader checks pending — 2026-12-05:
+owner requested next (`>`), authorizing the pending Pixel switch/install/checks.
+Installed app and test APKs with adb install -r, preserving data. Initial app SHA
+97c9e78a573fd7e2ffb927ecf4dd6888dc5814f3830eb124d4b5411878e96753.
+The 40-case run completed in 191.886s with 7 screen failures; all 28 non-screen
+checks passed, including three new real SQLCipher conflict-preservation tests.
+Those verify both choices preserve full original draft/tags/remote/base/frozen
+operation/upload hold across reopen; full staging quota blocks resolution; a
+changed remote version is rejected before creating a recovery file.
+
+Fixed screen-test assumptions about offscreen lazy items: use list scroll-to-node
+for comparison, retained recovery text/actions/results and paging status. Reader
+checks now require the title to be displayed/tappable and explicitly wait for a
+privacy response. The updated 12-screen run passed all 8 AccountWorkScreenTest
+cases, including both new conflict screens, plus 2 OnlineScreenTest cases.
+Two OnlineScreenTest cases still fail: nativeReaderRechecksPrivacyAndSignOutReturnsToSignIn
+and pendingWorkDisclosureRecoveryNavigationAndPreservingSignOut. They have not
+been waived or declared passing. A sign-in keyboard/layout hypothesis led to a
+small UI fix: clear focus and hide the IME on sign-in submission. That fix remains
+installed, but did not by itself make those two checks pass.
+
+An isolated diagnostic attempt subsequently lost all Compose hierarchies. Host
+ADB then confirmed mKeyguardShowing=true. Asked the owner to unlock the Pixel and
+leave it free for a short run. Awaiting that action; no attempt to bypass its lock.
+Both screen fixtures now use an explicit ComponentActivity rule with the test-only
+FLAG_KEEP_SCREEN_ON, avoiding persistent device-setting changes. This test APK
+builds/lints successfully but is NOT installed/run yet. No production keep-awake
+behavior was added. Next: unlock, install the final test APK, rerun the 12 screen
+checks and diagnose any remaining reader layout/navigation failure. Existing
+28 storage/recovery passes remain valid for unchanged storage code; do not claim
+all 40 pass until the remaining reader checks actually pass.
+
+Final installed app candidate 0.2.12-conflict-review/versionCode 15 SHA-256:
+c332206f581ec202f472b3892938a0cda437cb3afda71f120b69dc1de2e69659.
+Host checks remain 136 passing regular JVM cases (137 total, one opt-in skipped),
+zero-error lint, both APK builds, 16-KiB zip alignment and whitespace checks.
+Kotlin/Go/TLS integration passed earlier in 12.72s with unchanged protocol/storage
+source. Current work is uncommitted; production remains rc.26; Forgejo key pending.
+Owner confirmed SSH alias is KG, replacing KAG; use ssh KG. Earlier statements
+about no installation/no native checks are historical.
+
+
+Android conflict-review candidate — 2026-12-05: owner requested next (`>`).
+Implemented 0.2.12-conflict-review/versionCode 15. Account recovery offers Review
+confirmed conflicts for current-dataset partitions needing attention. The bounded
+ID-only list (up to 100) excludes uncertain requests. Opening a comparison verifies
+current account/epoch/access before showing selectable Phone draft, Website version
+and Previously synced version, including tags and bounded Markdown previews.
+
+Keep phone version / Keep website version require a separate confirmation and a
+12-character recovery passphrase entered twice. The service snapshots only the
+selected original draft, base/remote state, frozen operation and upload hold in
+one SQLCipher transaction. It encrypts/verifies that archive using existing fresh
+pre/post-encryption access checks and retains it under Retained recovery files
+before either decision. Existing 20-file/64-MiB quotas fail without eviction or
+resolution. The dialog explains that this retained file is on-device only and
+that an external account backup can be saved before choosing.
+
+The shared uploader mutex serializes review/preservation/resolution. After storage,
+identity, visibility, remote version/content and local generation/state are checked
+again before replacing the definitively rejected operation. Keeping phone text
+creates a new revision-checked operation for later sync; keeping website text
+removes the rejected request while preserving its encrypted recovery evidence.
+Neither starts an upload. Stale/forged comparisons, newer local typing, changed
+website/privacy/dataset state and failed preservation cannot apply a stale choice.
+Background/account changes/close clear bodies, confirmation and owned passphrases;
+partial failures may retain a file and require fresh review. Earlier datasets
+remain quarantined. No account editor or worker was enabled.
+
+Validation: 136 regular JVM tests pass (137 total, one opt-in integration skipped),
+including six new preservation/race guards and four conflict ViewModel checks.
+Expanded actual Kotlin/Go/TLS integration passed (12.72s), including preservation
+of a conflicted draft, tags/remote base and original operation before Use local.
+Both APKs compile; lint has zero errors; 16-KiB native zip alignment and whitespace
+checks pass. Added two narrow/large-text native screen checks and three real
+SQLCipher preservation/reopen/full-quota/stale-review checks. They compile but
+have NOT run. A nullable Back callback compile error was corrected before the
+passing builds; no host test failures remain.
+Candidate app SHA-256:
+97c9e78a573fd7e2ffb927ecf4dd6888dc5814f3830eb124d4b5411878e96753.
+
+Pixel preflight shows getOutMoreApp active again. Asked the owner whether to switch
+for installation/instrumentation; awaiting that answer. The owner's separate
+"I closed a lot now" message was explicitly retracted ("ignore message"); do not
+treat it as device permission. No 0.2.12 install or device mutations this step.
+Installed GNotes remains verified 0.2.11. All current Android work is uncommitted;
+production stays rc.26; Forgejo key remains pending. Next: install -r and run the
+40 selected native checks when the shared Pixel is free, then connect account
+editing/synchronization to this tested store/controller and lifecycle. Preserve
+old epochs and keep local recovery copies separate from account work.
+Earlier checkpoint statements below are historical.
+
+
+Android 0.2.11 installed and verified — 2026-12-05: owner requested next (`>`),
+authorizing the pending switch from the shared Pixel's getOutMoreApp session.
+Installed GNotes app and synthetic-test APKs using adb install -r, keeping data.
+Package manager confirms 0.2.11-access-check/versionCode 14. All 35 selected Pixel
+checks passed in one direct instrumentation run (155.28s): AccountWorkScreenTest
+(6), OnlineScreenTest (4), RecoveryStagingTest (7), AccountRecoveryStorageTest (4),
+AccountWorkTest (4), AccountUploaderStorageTest (4), RecoveryRestoreTest (2),
+EncryptedNotebookTest (2), EncryptedSessionTest (1) and OnlineCacheTest (1).
+New checks cover narrow/large-text current-access paging without proof/picker
+and encrypted reopen with restricted status, preserved local text/frozen request,
+unchanged sign-in hold and no new operation for a clean draft. Fixtures are
+synthetic; no production notes or recovery proofs were submitted. Normal GNotes
+MainActivity reopened after checks. App SHA-256 remains
+2361bc3e8374c90bb47a9d4b835ff24101646bfab00ac46311bb64a68c96caa6.
+Existing host evidence: 126 passing regular JVM tests, actual Kotlin/Go/TLS
+integration (15.55s), both APK builds, zero-error lint and 16 KiB zip alignment.
+This completes the 0.2.11 device checkpoint, not the remaining daily-use gates.
+Current changes remain uncommitted; production remains verified rc.26. Next:
+explicit conflict review/choices with generation/current-access checks, frozen
+uncertain-operation protection and preservation before replacing local work,
+then account editor integration. Earlier waiting-device statements below are
+historical. Separate getOutMoreApp source/data was not changed.
+
+
+Android current-access candidate — 2026-12-05: owner requested next (`>`)
+after verified rc.26 deployment. Implemented 0.2.11-access-check/versionCode 14.
+Recovery now offers Check current access for current-dataset account drafts and
+Check next drafts for continuation. It reads at most 100 drafts per action,
+including clean/paused drafts with no queued operation, using ordered ID queries
+and the uploader's process-wide mutex. Fresh account/epoch verification surrounds
+each read. Restored epochs quarantine older work, including a mismatch between
+session and note response. Private/deleted/unowned/Trash/read-only/conflict
+observations persist without exposing draft text in the screen. Dirty text,
+frozen operation UUID/payload, acknowledgment generations and upload retry/sign-in
+holds remain intact. Missing new drafts without a server base remain unchanged;
+a read cannot turn an uncertain write into a definitively rejected operation.
+No uploads, conflict decisions, automatic replay or account editor were enabled.
+Partial failed/interrupted status checks are safely repeatable; background/account
+changes cancel and suppress late UI results. Clean readable drafts may refresh.
+
+Validation: 126 regular JVM tests pass (127 total, one opt-in integration skipped),
+including 10 reconciliation and three ViewModel regressions. Expanded actual
+Kotlin/Go/TLS integration passed in 15.55s, covering an uncertain conflict read
+before upload settlement and private/deleted/unowned access with original local
+text/operations preserved. Both APKs compile; lint has zero errors; 16 KiB native
+zip alignment and git diff --check pass. Added native narrow/large-text paging
+and encrypted reopen/preservation tests; these compile but have NOT run yet.
+Initial host commands needed the existing Java 17 and Makefile SQLite TLS build
+flags. A new synthetic concurrency fixture initially lacked upload capability;
+corrected the fixture and the complete final suite passes.
+Candidate app SHA-256:
+2361bc3e8374c90bb47a9d4b835ff24101646bfab00ac46311bb64a68c96caa6.
+
+No Pixel install or instrumentation this step. Host ADB sees the connected Pixel,
+but getOutMoreApp is currently active. Asked the owner whether it is free to
+switch; awaiting that answer. Preserve its other testing session and installed
+GNotes data. GNotes 0.2.10 remains installed until adb install -r is authorized
+for this shared-device window. Initial sandbox ADB did not see the host device;
+the host check corrected that observation. No getOutMoreApp changes were made.
+Current changes are uncommitted; production remains verified rc.26 and Forgejo
+still awaits its dedicated key. Next: install/check 0.2.11 when Pixel is free,
+then connect explicit conflict review/choices with generation, current-access,
+uncertain-delivery and recovery-preservation guards before account editing.
+Earlier checkpoints below are historical.
+
+
 rc.26 deployed — 2026-12-05: owner requested commit (`gc`) and deployment (`^`).
 Commit 1246209 saves the tested Android 0.2.6–0.2.10 recovery flows and guarded
 server recovery authorization. Published main and annotated v0.8.0-rc.26 to GitHub;

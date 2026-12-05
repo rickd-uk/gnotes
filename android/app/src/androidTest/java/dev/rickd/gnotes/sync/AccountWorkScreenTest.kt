@@ -7,7 +7,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
@@ -19,7 +21,7 @@ import org.junit.*
 import org.junit.Assert.*
 
 class AccountWorkScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val models = ViewModelStore()
     private val access = WorkAccessFixture()
     private lateinit var model: AccountWorkViewModel
@@ -31,6 +33,7 @@ class AccountWorkScreenTest {
     @After fun cleanup() { compose.runOnIdle { models.clear() } }
     private fun show() {
         compose.runOnUiThread {
+            compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             model = AccountWorkViewModel(access, Dispatchers.Main.immediate)
             models.put("work", model); model.show(OnlineFixtures.session)
         }
@@ -41,6 +44,9 @@ class AccountWorkScreenTest {
             }
         }
     }
+    private fun scrollToText(text: String) {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
     @Test fun narrowLargeTextRecoveryConfirmsPassphraseAndClearsDialogAfterExport() {
         show()
         compose.onNodeWithText("Save encrypted account backup").performScrollTo().assertIsDisplayed()
@@ -50,6 +56,7 @@ class AccountWorkScreenTest {
         compose.onNodeWithTag("account-passphrase-confirm").performScrollTo().performTextInput("Synthetic backup password")
         compose.onNodeWithText("Save backup").performClick()
         compose.onNodeWithTag("account-passphrase").assertDoesNotExist()
+        scrollToText("Account backup saved and verified.")
         compose.onNodeWithTag("account-recovery-message").assertTextEquals("Account backup saved and verified.")
         assertEquals(1, access.exports)
     }
@@ -71,17 +78,21 @@ class AccountWorkScreenTest {
     @Test fun retainedDraftReviewRequiresExplicitLocalCopyConfirmation() {
         access.retained = listOf(RecoveryStageSummary(access.stageId, scope.accountId, scope.epoch, 1700000000000, 1, 0))
         show()
-        compose.onNodeWithText("Review retained drafts").performScrollTo().performClick()
+        scrollToText("Review retained drafts")
+        compose.onNodeWithText("Review retained drafts").performClick()
         compose.onNodeWithTag("account-passphrase").performTextInput("Synthetic backup password")
         compose.onNodeWithText("Review drafts").performClick()
         compose.onNodeWithText("Recovered synthetic draft").performClick()
-        compose.onNodeWithText("Keep synthetic phone text").assertExists()
-        compose.onNodeWithText("Save a local recovery copy").performScrollTo().performClick()
+        scrollToText("Keep synthetic phone text")
+        compose.onNodeWithText("Keep synthetic phone text").assertIsDisplayed()
+        scrollToText("Save a local recovery copy")
+        compose.onNodeWithText("Save a local recovery copy").performClick()
         assertEquals(0, access.copies)
         compose.onNodeWithTag("account-passphrase").performTextInput("Synthetic backup password")
         compose.onNodeWithText("Save local copy").performClick()
         assertEquals(1, access.copies)
         compose.onNodeWithText("Keep synthetic phone text").assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("account-recovery-message"))
         compose.onNodeWithTag("account-recovery-message").assertTextContains("Local recovery copy saved", substring = true)
         assertEquals(1, access.retained.size)
     }
@@ -118,6 +129,60 @@ class AccountWorkScreenTest {
         compose.onNodeWithTag("account-proof-mfa").assertDoesNotExist()
         compose.onNodeWithTag("account-proof-privacy").assertDoesNotExist()
         assertEquals(0, access.proofSubmissions)
+    }
+
+    @Test fun currentAccessActionShowsProgressAndOffersNextGroupWithoutProofOrPicker() {
+        access.reconcileResult = ReconciliationRun(100, OnlineFixtures.NOTE_ID)
+        show()
+        compose.onNodeWithTag("account-check-access").performScrollTo().performClick()
+        compose.waitForIdle()
+        scrollToText("Check next drafts")
+        compose.onNodeWithText("Check next drafts").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(1, access.reconciliations)
+            assertNull(model.state.value.request); assertNull(model.state.value.picker)
+            assertTrue(model.state.value.message!!.contains("Nothing was uploaded"))
+        }
+        access.reconcileResult = ReconciliationRun(2)
+        compose.onNodeWithText("Check next drafts").performClick()
+        compose.waitForIdle()
+        scrollToText("Check current access")
+        compose.onNodeWithText("Check current access").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(OnlineFixtures.NOTE_ID, access.reconcileAfter) }
+    }
+
+    @Test fun conflictCompareShowsBothVersionsAndRequiresSeparateRecoveryConfirmation() {
+        show()
+        compose.runOnIdle { model.openConflicts(scope) }
+        scrollToText("Compare draft ${OnlineFixtures.NOTE_ID.take(8)}")
+        compose.onNodeWithText("Compare draft ${OnlineFixtures.NOTE_ID.take(8)}").performClick()
+        compose.onNodeWithText("Phone draft").assertExists()
+        compose.onNodeWithText("Unsynced phone text").assertExists()
+        scrollToText("Website version")
+        compose.onNodeWithText("Website version").assertIsDisplayed()
+        scrollToText("Keep website version")
+        compose.onNodeWithTag("conflict-keep-website").performClick()
+        compose.onNodeWithTag("conflict-confirm").assertIsNotEnabled()
+        assertEquals(0, access.conflictResolutions)
+        compose.onNodeWithTag("conflict-passphrase").performScrollTo().performTextInput("Synthetic recovery password")
+        compose.onNodeWithTag("conflict-passphrase-confirm").performScrollTo().performTextInput("Synthetic recovery password")
+        compose.onNodeWithTag("conflict-confirm").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("conflict-message"))
+        compose.onNodeWithTag("conflict-message").assertTextContains("Website version kept", substring = true)
+        assertEquals(1, access.conflictResolutions)
+        compose.onNodeWithText("Unsynced phone text").assertDoesNotExist()
+    }
+    @Test fun backgroundRemovesConflictBodiesAndPassphraseDialog() {
+        show(); compose.runOnIdle { model.openConflicts(scope) }
+        scrollToText("Compare draft ${OnlineFixtures.NOTE_ID.take(8)}")
+        compose.onNodeWithText("Compare draft ${OnlineFixtures.NOTE_ID.take(8)}").performClick()
+        scrollToText("Keep phone version")
+        compose.onNodeWithTag("conflict-keep-phone").performClick()
+        compose.onNodeWithTag("conflict-passphrase").performScrollTo().performTextInput("Synthetic recovery password")
+        compose.runOnIdle { model.setVisible(false) }
+        compose.onNodeWithTag("conflict-passphrase").assertDoesNotExist()
+        compose.onNodeWithText("Unsynced phone text").assertDoesNotExist()
+        assertEquals(0, access.conflictResolutions)
     }
 
 }

@@ -4,7 +4,7 @@ Last reviewed: 2026-12-05
 
 Current web release: **v0.8.0-rc.26**, deployed on 2026-12-05,
 including guarded Android local recovery authorization and password visibility
-controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.10-recovery-proof-ui** is
+controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.12-conflict-review** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
 reader is still read-only. See PROGRESS.md for exact validation and checkpoint
@@ -30,15 +30,18 @@ Current evidence and invariants: [OUTBOX-FOUNDATION.md](android/OUTBOX-FOUNDATIO
 The owner requested a commit and deployment of the tested 0.2.6–0.2.10 work.
 The v0.8.0-rc.26 official release and deployment succeeded. Continue with this sequence:
 
-1. Finish operational recovery reconciliation after rc.26 rollout. Android 0.2.10 is installed
-   and all 33 selected Pixel checks pass; the normal app reopened with data kept.
-   Host checks, operations/restore/encryption rehearsals and a local CI-layout
-   package smoke check pass. The workstation package is a rehearsal only; use
-   a clean reviewed commit and official Ubuntu CI release before production.
-   Server rc.26 now includes the recovery endpoint/capability.
-   Finish operational reconciliation; preserve epochs, frozen
-   operations, content/generation guards and provenance. Unknown/transferred
-   ownership remains blocked. See [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
+1. Recovery/conflict checkpoint verified. Android 0.2.12 is installed with app
+   data preserved. All 12 screen checks pass together (34.528s); the existing
+   28 native encrypted-storage/recovery checks also pass, covering all 40 selected
+   cases across suites. All 136 regular JVM checks, expanded actual Kotlin/Go/TLS
+   integration, APK builds and zero-error lint pass. Current-access reconciliation
+   preserves unsynced text/frozen requests; confirmed-conflict choices preserve
+   an encrypted recovery file before replacing work, then recheck identity,
+   visibility, remote version/content and local generation. No upload starts.
+   Earlier datasets stay quarantined; uncertain requests remain immutable.
+   Server rc.26 supports restricted recovery. Broader durability/daily-use gates
+   remain in step 3. See [ACCOUNT-RECOVERY.md](android/ACCOUNT-RECOVERY.md) and
+   [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
 2. Connect a native account editor to the existing durable store/controller and
    lifecycle. Current 0.2.7 lifecycle checks existing partitions, shows pending-work
    counts and preserves/pauses drafts on explicit sign-out. Complete conflict,

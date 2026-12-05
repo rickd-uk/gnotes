@@ -2,14 +2,55 @@
 
 December 5, 2026. Implemented internally in Android `0.2.6-account-recovery`
 (versionCode 9). Version 0.2.7-recovery-ui/versionCode 10 connects export and
-file verification to a native account recovery screen. Installed 0.2.10-recovery-proof-ui
-includes retained files, explicit local copies and fresh-proof recovery UI. All 33
+file verification to a native account recovery screen. Installed 0.2.12-conflict-review
+includes current-access checks, confirmed-conflict choices, retained files and fresh-proof recovery UI. All 40
 selected Pixel checks pass, including migrations, copy retries and proof dialogs;
 normal GNotes reopened with data preserved. Online notes remain read-only.
 
-The server endpoint is still local source, absent on production rc.25. Private/
-deleted recovery remains capability-gated until a server release. See
+Production rc.26 includes the endpoint and recovery capability. Older servers
+remain capability-gated. No real-account proof was used during deployment. See
 [RECOVERY-AUTHORIZATION.md](RECOVERY-AUTHORIZATION.md).
+
+## Conflict review: 0.2.12
+
+Version 0.2.12-conflict-review adds **Review confirmed conflicts** to a
+current-dataset partition that needs attention. It lists up to 100 draft IDs
+without revealing local titles. Resolving them reveals any further conflicts.
+Only a definitively rejected upload (`version_conflict`) permits a choice; a
+conflict observed during reading may conceal an uncertain/lost write response
+and cannot replace that original frozen request.
+
+Selecting a draft rechecks identity/current access and compares **Phone draft**,
+**Website version** and **Previously synced version**, including tags and selectable
+Markdown. Previews stop at 8,000 characters; preservation keeps complete text.
+Private, deleted, read-only and Trash notes cannot be compared/resolved normally.
+Earlier datasets stay quarantined. Backgrounding, closing or changing accounts
+removes comparison bodies and the confirmation dialog.
+
+**Keep phone version** prepares a new revision-checked operation for later sync.
+**Keep website version** replaces the account draft on this phone and removes the
+definitively rejected request. Neither starts an upload. Each opens a separate
+confirmation requiring a new recovery passphrase of at least 12 characters,
+entered twice. Before either choice, a transactional single-draft snapshot retains
+its full title/Markdown/tags, base, remote state, frozen operation and upload hold
+in a passphrase-encrypted file under **Retained recovery files**. Other drafts are
+excluded. Existing SQLCipher staging quotas apply; no files are evicted.
+For an external copy, cancel and use **Save encrypted account backup** before
+choosing a version. The automatically retained file is kept on this phone only.
+
+Fresh identity/access and remote version/content are rechecked after archive
+creation, followed by local generation/state checks in the resolution transaction.
+Storage failure/full quota, changed versions, lifted/reapplied restrictions and
+dataset changes cannot apply a stale choice. A failed/interrupted attempt may
+leave a retained file; it never becomes permission to replay its old request.
+Retries after a successful choice fail the old generation guard. Comparison and
+confirmation never retain passphrases in saved activity state.
+
+Version 0.2.12 is installed with app data preserved. All 12 screen cases passed
+together in the final run (34.528s); all 28 device storage/recovery cases also pass,
+covering all 40 selected checks across suites. This includes comparison/confirmation,
+SQLCipher preservation, reader privacy and preserving sign-out. Account editing
+and uploads remain gated separately. Exact status: PROGRESS.md.
 
 ## Using the recovery screen
 
@@ -18,6 +59,26 @@ controls. The screen checks the signed-in account's existing draft partitions,
 including retained work from earlier server datasets. No account work database is
 created when none exists. A verified new server epoch quarantines older work;
 quarantined partitions cannot be silently reactivated. No uploader starts here.
+
+Android 0.2.11 adds **Check current access** for the current dataset's drafts.
+It checks up to 100 drafts per action, including drafts with no queued operation;
+**Check next drafts** continues larger sets. Checks refresh conflict, privacy,
+Trash/read-only and deletion status without uploading, replacing frozen requests,
+clearing retry/sign-in holds or acknowledging unsynced text. Missing new drafts
+without a server base remain unchanged. A missing previously known note becomes
+unavailable, with its local text and original operation retained. A conflict read
+alone cannot prove whether an uncertain write was rejected: the original request
+stays frozen until its receipt or a definitive rejection settles it. Clean drafts
+may refresh from current readable server text; dirty text is preserved.
+
+Checks reverify identity before each read and before publishing its observation.
+A changed dataset quarantines old work; earlier partitions are recovery-only.
+Counts are observations over time, not an atomic server snapshot. A failed or
+interrupted check may have committed some status observations; retry safely
+rechecks them. Background/account changes cancel the screen operation and hide
+late results. The screen does not show draft titles or bodies during access checks.
+Android 0.2.11 is installed with app data preserved. All 35 selected Pixel checks
+pass, including narrow/large-text paging and encrypted access-status reopen.
 
 For a partition containing drafts, choose **Save encrypted account backup**,
 select a destination in Android's file picker, enter and confirm a passphrase of

@@ -19,6 +19,9 @@ data class AccountWorkState(
     val partitions: List<AccountPartitionSummary> = emptyList(), val message: String? = null,
     val stages: List<RecoveryStageSummary> = emptyList(), val review: RecoveryStageReview? = null,
     val reviewNoteId: String? = null,
+    val conflictScope: AccountScope? = null, val conflictIds: List<String> = emptyList(),
+    val conflictReview: ConflictReview? = null, val conflictChoice: ConflictChoice? = null,
+    val accessContinuation: Map<AccountScope, String> = emptyMap(),
     val picker: AccountRecoveryPicker? = null,
     val request: AccountRecoveryRequest? = null, val verified: AccountArchiveSummary? = null,
 )
@@ -47,7 +50,7 @@ class AccountWorkViewModel(
         val session = expected ?: return
         if (!foreground || state.value.busy || !state.value.open || state.value.picker != null || state.value.request != null) return
         val token = generation
-        mutableState.update { it.copy(busy = true, message = null, verified = null, review = null, reviewNoteId = null) }
+        mutableState.update { it.copy(busy = true, message = null, verified = null, review = null, reviewNoteId = null, conflictScope = null, conflictIds = emptyList(), conflictReview = null, conflictChoice = null) }
         job = viewModelScope.launch {
             try {
                 val (partitions, stages) = withContext(dispatcher) { access.inspect(session) to access.stages(session) }
@@ -58,6 +61,100 @@ class AccountWorkViewModel(
                     message = "Could not check account drafts. They are kept on this phone. Check your connection and sign-in, then retry.") }
             } finally { if (generation == token) mutableState.update { it.copy(busy = false) } }
         }
+    }
+    fun reconcile(scope: AccountScope) {
+        val session = expected ?: return
+        if (!foreground || !state.value.open || state.value.busy || state.value.request != null || state.value.picker != null ||
+            scope != AccountScope.from(session) || state.value.partitions.none { it.scope == scope && !it.work.quarantined }) return
+        val token = generation
+        val after = state.value.accessContinuation[scope].orEmpty()
+        mutableState.update { it.copy(busy = true, message = null, review = null, reviewNoteId = null, verified = null) }
+        job = viewModelScope.launch {
+            try {
+                val (run, partitions) = withContext(dispatcher) {
+                    access.reconcile(session, scope, after) to access.inspect(session)
+                }
+                if (generation == token && foreground) mutableState.update {
+                    val continuation = it.accessContinuation - scope
+                    it.copy(partitions = partitions,
+                        accessContinuation = if (run.nextAfter == null) continuation else continuation + (scope to run.nextAfter),
+                        message = "Checked current access for ${run.checked} drafts. " +
+                            (if (run.nextAfter != null) "More drafts remain; check the next group. " else "") +
+                            "Unsynced text and queued requests are kept. Nothing was uploaded.")
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                if (generation == token) mutableState.update { it.copy(accessContinuation = it.accessContinuation - scope,
+                    message = if (failure is OnlineFailure && failure.code == "epoch_mismatch")
+                        "The server dataset changed. Refresh your online notes, then review earlier drafts in recovery."
+                    else "Access check could not finish. Some statuses may have updated. Check your connection and sign-in, then retry. Drafts and queued requests are kept.") }
+            } finally { if (generation == token) mutableState.update { it.copy(busy = false) } }
+        }
+    }
+    private data class ConflictOutcome(val ids: List<String> = emptyList(), val review: ConflictReview? = null,
+        val message: String? = null, val partitions: List<AccountPartitionSummary>? = null,
+        val stages: List<RecoveryStageSummary>? = null)
+    private fun conflictTask(secret: CharArray? = null, task: suspend (OnlineSession) -> ConflictOutcome): Boolean {
+        val session = expected
+        if (session == null || !foreground || !state.value.open || state.value.busy || state.value.request != null || state.value.picker != null) {
+            secret?.fill('\u0000'); return false
+        }
+        val token = generation
+        mutableState.update { it.copy(busy = true, conflictReview = null, conflictChoice = null, message = null, review = null, verified = null) }
+        job = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val result = withContext(dispatcher) { task(session) }
+                if (token == generation && foreground) mutableState.update { it.copy(conflictIds = result.ids,
+                    conflictReview = result.review, message = result.message,
+                    partitions = result.partitions ?: it.partitions, stages = result.stages ?: it.stages) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                if (token == generation) mutableState.update { it.copy(conflictReview = null, conflictChoice = null,
+                    message = if (failure is RecoveryStorageLimit) "Recovery storage is full. No conflict choice was applied. Your original draft is kept."
+                    else "Conflict review could not finish. Check your connection, sign-in and current note access, then review again. A recovery file may have been retained. No upload was started.") }
+            } finally { secret?.fill('\u0000'); if (token == generation) mutableState.update { it.copy(busy = false) } }
+        }
+        return true
+    }
+    fun openConflicts(scope: AccountScope) {
+        val session = expected ?: return
+        if (state.value.busy || state.value.request != null || state.value.picker != null || !foreground ||
+            scope != AccountScope.from(session) || state.value.partitions.none { it.scope == scope && !it.work.quarantined }) return
+        mutableState.update { it.copy(conflictScope = scope, conflictIds = emptyList()) }
+        conflictTask { ConflictOutcome(ids = access.conflicts(it, scope)) }
+    }
+    fun reviewConflict(noteId: String) {
+        val scope = state.value.conflictScope ?: return
+        if (noteId !in state.value.conflictIds) return
+        conflictTask { session ->
+            val review = access.reviewConflict(session, scope, noteId)
+            ConflictOutcome(ids = access.conflicts(session, scope), review = review,
+                message = if (review == null) "This note cannot be compared now. Your draft is kept; check its current access." else null)
+        }
+    }
+    fun chooseConflict(choice: ConflictChoice) {
+        if (foreground && !state.value.busy && state.value.conflictReview != null) mutableState.update { it.copy(conflictChoice = choice) }
+    }
+    fun cancelConflictChoice() { mutableState.update { it.copy(conflictChoice = null) } }
+    fun resolveConflict(passphrase: CharArray) {
+        val review = state.value.conflictReview
+        val choice = state.value.conflictChoice
+        if (review == null || choice == null || passphrase.size < 12) { passphrase.fill('\u0000'); return }
+        conflictTask(passphrase) { session ->
+            val result = access.resolveConflict(session, review, choice, passphrase)
+            ConflictOutcome(ids = access.conflicts(session, review.scope), partitions = access.inspect(session), stages = access.stages(session),
+                message = when (result) {
+                    "resolved" -> if (choice == ConflictChoice.USE_LOCAL)
+                        "Phone version kept for later sync. The original draft is in Retained recovery files. Nothing was uploaded."
+                    else "Website version kept. The phone draft is in Retained recovery files. Nothing was uploaded."
+                    "restricted" -> "Note access changed. No choice was applied. Your phone draft is kept; review its current access."
+                    else -> "The note changed. No choice was applied. Review both versions again. Your original draft is kept."
+                })
+        }
+    }
+    fun closeConflicts() {
+        generation++; job?.cancel(); job = null
+        mutableState.update { it.copy(busy = false, conflictScope = null, conflictIds = emptyList(), conflictReview = null, conflictChoice = null) }
     }
     fun beginPicker(action: AccountRecoveryAction, scope: AccountScope? = null): Boolean {
         if (action in setOf(AccountRecoveryAction.REVIEW, AccountRecoveryAction.COPY)) return false
@@ -173,6 +270,7 @@ class AccountWorkViewModel(
         if (!visible) {
             generation++; job?.cancel(); job = null
             mutableState.update { it.copy(busy = false, request = null, verified = null, review = null, reviewNoteId = null,
+                conflictScope = null, conflictIds = emptyList(), conflictReview = null, conflictChoice = null,
                 message = if (it.busy) "Recovery interrupted. Drafts are kept; check any new output file before using it." else null) }
         } else if (state.value.open) reload()
     }

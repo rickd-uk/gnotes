@@ -3,7 +3,9 @@ package dev.rickd.gnotes.online
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelStore
 import dev.rickd.gnotes.sync.*
@@ -15,7 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class OnlineScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val models = ViewModelStore()
     @After fun cleanup() { compose.runOnIdle { models.clear() } }
 
@@ -54,7 +56,8 @@ class OnlineScreenTest {
         val gateway = Gateway()
         show(gateway)
         signIn()
-        compose.onNodeWithText("Synthetic title").assertExists().performClick()
+        compose.onNodeWithText("Synthetic title").assertIsDisplayed().performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("This note is private.", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("This note is private.", substring = true).assertExists()
         compose.onNodeWithText("Synthetic title").assertDoesNotExist()
         compose.onNodeWithText("Private note").assertExists()
@@ -90,7 +93,8 @@ class OnlineScreenTest {
         compose.onNodeWithText("Keep your account drafts").assertExists()
         assertEquals(0, work.pauses)
         compose.onNodeWithText("Account recovery").performClick()
-        compose.onNodeWithText("Save encrypted account backup").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Save encrypted account backup"))
+        compose.onNodeWithText("Save encrypted account backup").assertIsDisplayed()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Choose recovery file"))
         compose.onNodeWithText("Choose recovery file").assertIsDisplayed()
         compose.onNodeWithText("Back").performClick()
@@ -105,6 +109,7 @@ class OnlineScreenTest {
         lateinit var model: OnlineViewModel
         var workModel: AccountWorkViewModel? = null
         compose.runOnUiThread {
+            compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             model = OnlineViewModel(gateway, Dispatchers.Main.immediate, pollIntervalMillis = pollMillis, accountWork = work) { Store() }
             models.put("online", model)
             if (work != null) workModel = AccountWorkViewModel(work, Dispatchers.Main.immediate).also { models.put("work", it) }

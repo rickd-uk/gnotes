@@ -181,4 +181,82 @@ class AccountWorkViewModelTest {
         advanceUntilIdle(); assertEquals(1, access.proofSubmissions); assertNotNull(model.state.value.verified)
     }
 
+    @Test fun accessChecksContinueInBoundedGroupsAndNeverStartRecoveryUploads() = runTest {
+        show()
+        access.reconcileResult = ReconciliationRun(100, OnlineFixtures.NOTE_ID)
+        model.reconcile(scope); advanceUntilIdle()
+        assertEquals(OnlineFixtures.NOTE_ID, model.state.value.accessContinuation[scope])
+        assertEquals("", access.reconcileAfter)
+        assertTrue(model.state.value.message!!.contains("Nothing was uploaded"))
+        access.reconcileResult = ReconciliationRun(2)
+        model.reconcile(scope); advanceUntilIdle()
+        assertEquals(OnlineFixtures.NOTE_ID, access.reconcileAfter)
+        assertTrue(model.state.value.accessContinuation.isEmpty())
+        assertEquals(2, access.reconciliations); assertEquals(0, access.exports); assertEquals(0, access.copies)
+    }
+    @Test fun backgroundCancellationRemovesAccessResultsAndBlocksLatePublication() = runTest {
+        show(); access.blocked = CompletableDeferred()
+        model.reconcile(scope); runCurrent(); assertTrue(model.state.value.busy)
+        model.setVisible(false); access.blocked!!.complete(Unit); advanceUntilIdle()
+        assertFalse(model.state.value.busy)
+        assertFalse(model.state.value.message.orEmpty().contains("Checked current access"))
+        assertTrue(model.state.value.accessContinuation.isEmpty())
+        model.reconcile(scope); advanceUntilIdle(); assertEquals(1, access.reconciliations)
+    }
+    @Test fun failedAccessCheckResetsContinuationAndQuarantinedPartitionsCannotBeChecked() = runTest {
+        show(); access.reconcileResult = ReconciliationRun(100, OnlineFixtures.NOTE_ID)
+        model.reconcile(scope); advanceUntilIdle()
+        access.recoveryFailure = IOException("Disconnected")
+        model.reconcile(scope); advanceUntilIdle()
+        assertTrue(model.state.value.accessContinuation.isEmpty())
+        assertTrue(model.state.value.message!!.contains("Some statuses may have updated"))
+        access.partitions = access.partitions.map { it.copy(work = it.work.copy(quarantined = true)) }
+        model.reload(); advanceUntilIdle()
+        val attempts = access.reconciliations
+        model.reconcile(scope); advanceUntilIdle(); assertEquals(attempts, access.reconciliations)
+    }
+
+    private suspend fun TestScope.openConflict() {
+        show(); model.openConflicts(scope); advanceUntilIdle()
+        model.reviewConflict(OnlineFixtures.NOTE_ID); advanceUntilIdle()
+    }
+    @Test fun conflictNeedsFreshReviewExplicitChoiceAndRecoveryPassphrase() = runTest {
+        openConflict(); assertNotNull(model.state.value.conflictReview)
+        val unused = "Synthetic recovery password".toCharArray()
+        model.resolveConflict(unused); advanceUntilIdle()
+        assertTrue(unused.all { it == '\u0000' }); assertEquals(0, access.conflictResolutions)
+        model.chooseConflict(ConflictChoice.USE_REMOTE)
+        val secret = "Synthetic recovery password".toCharArray()
+        model.resolveConflict(secret); advanceUntilIdle()
+        assertTrue(secret.all { it == '\u0000' }); assertEquals(1, access.conflictResolutions)
+        assertNull(model.state.value.conflictReview); assertNull(model.state.value.conflictChoice)
+        assertTrue(model.state.value.message!!.contains("Nothing was uploaded"))
+    }
+    @Test fun backgroundCancelsConflictConfirmationAndClearsBothBodies() = runTest {
+        openConflict(); model.chooseConflict(ConflictChoice.USE_LOCAL)
+        model.setVisible(false)
+        assertNull(model.state.value.conflictReview); assertNull(model.state.value.conflictChoice)
+        assertNull(model.state.value.conflictScope); assertEquals(0, access.conflictResolutions)
+    }
+    @Test fun fullRecoveryStorageAndStaleResultsCannotReportAConflictResolved() = runTest {
+        openConflict(); model.chooseConflict(ConflictChoice.USE_REMOTE)
+        access.recoveryFailure = RecoveryStorageLimit()
+        val secret = "Synthetic recovery password".toCharArray()
+        model.resolveConflict(secret); advanceUntilIdle()
+        assertTrue(secret.all { it == '\u0000' }); assertEquals(0, access.conflictResolutions)
+        assertNull(model.state.value.conflictReview)
+        assertTrue(model.state.value.message!!.contains("No conflict choice was applied"))
+        access.recoveryFailure = null; model.reviewConflict(OnlineFixtures.NOTE_ID); advanceUntilIdle()
+        access.conflictResult = "review_changed"; model.chooseConflict(ConflictChoice.USE_LOCAL)
+        model.resolveConflict("Synthetic recovery password".toCharArray()); advanceUntilIdle()
+        assertTrue(model.state.value.message!!.contains("Review both versions again"))
+    }
+    @Test fun interruptedConflictPreservationClearsSecretAndSuppressesLateSuccess() = runTest {
+        openConflict(); model.chooseConflict(ConflictChoice.USE_LOCAL); access.blocked = CompletableDeferred()
+        val secret = "Synthetic recovery password".toCharArray()
+        model.resolveConflict(secret); runCurrent(); model.closeConflicts(); advanceUntilIdle()
+        assertTrue(secret.all { it == '\u0000' }); assertEquals(0, access.conflictResolutions)
+        assertNull(model.state.value.conflictReview); assertFalse(model.state.value.busy)
+    }
+
 }

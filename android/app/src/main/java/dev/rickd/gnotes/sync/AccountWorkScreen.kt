@@ -37,8 +37,11 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         viewModel.selectedDocument(uri?.let { AndroidRecoveryDocument(resolver, it) })
     }
-    val back = {
+    val back: () -> Unit = {
         when {
+            state.conflictChoice != null -> viewModel.cancelConflictChoice()
+            state.conflictReview != null -> state.conflictScope?.let(viewModel::openConflicts)
+            state.conflictScope != null -> viewModel.closeConflicts()
             !state.reviewNoteId.isNullOrEmpty() -> viewModel.selectRecoveryNote("")
             state.review != null -> viewModel.closeReview()
             else -> viewModel.close()
@@ -52,7 +55,8 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
             })
         }) { padding ->
             val enabled = !state.busy && state.request == null && state.picker == null
-            if (state.review != null) RecoveryReviewContent(state, viewModel, Modifier.padding(padding).consumeWindowInsets(padding))
+            if (state.conflictScope != null) ConflictContent(state, viewModel, Modifier.padding(padding).consumeWindowInsets(padding))
+            else if (state.review != null) RecoveryReviewContent(state, viewModel, Modifier.padding(padding).consumeWindowInsets(padding))
             else LazyColumn(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
                 contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
@@ -89,6 +93,17 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                             Text("${partition.work.drafts} drafts · ${partition.work.dirty} unsynced · ${partition.work.queued} queued")
                             if (partition.work.paused > 0) Text("${partition.work.paused} need attention · ${partition.work.restricted} restricted")
                             Text("Dataset ${partition.scope.epoch.take(8)}", style = MaterialTheme.typography.labelSmall)
+                            if (!partition.work.quarantined) {
+                                OutlinedButton(enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("account-check-access"),
+                                    onClick = { viewModel.reconcile(partition.scope) }) {
+                                    Text(if (state.accessContinuation.containsKey(partition.scope)) "Check next drafts" else "Check current access")
+                                }
+                                if (partition.work.paused > 0) OutlinedButton(enabled = enabled,
+                                    modifier = Modifier.fillMaxWidth().testTag("account-review-conflicts"),
+                                    onClick = { viewModel.openConflicts(partition.scope) }) { Text("Review confirmed conflicts") }
+                                Text("Refresh conflict, privacy and deletion status. Your unsynced text stays on this phone.",
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                             Button(enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = {
                                 if (viewModel.beginPicker(AccountRecoveryAction.EXPORT, partition.scope))
                                     create.launch("gnotes-account-${LocalDate.now()}.gnotes-account")
@@ -239,6 +254,79 @@ private fun RecoveryReviewContent(state: AccountWorkState, viewModel: AccountWor
                 Button(onClick = viewModel::requestCopy, enabled = !state.busy && state.request == null,
                     modifier = Modifier.fillMaxWidth()) { Text("Save a local recovery copy") }
             }
+        }
+    }
+}
+
+@Composable
+private fun ConflictContent(state: AccountWorkState, viewModel: AccountWorkViewModel, modifier: Modifier) {
+    val review = state.conflictReview
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            Text("Review conflicts", style = MaterialTheme.typography.headlineSmall)
+            Text("Compare your phone draft with the current website version. Each choice first retains an encrypted recovery file on this phone.",
+                modifier = Modifier.padding(top = 8.dp))
+            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+            state.message?.let { Text(it, modifier = Modifier.padding(top = 12.dp).testTag("conflict-message")) }
+        }
+        if (review == null) {
+            item {
+                Text("Only conflicts with a confirmed upload rejection can be resolved here. An uncertain request must be settled first. Up to 100 conflicts are shown; resolving them reveals any remaining ones.")
+                if (!state.busy && state.conflictIds.isEmpty()) Text("No confirmed conflicts to review.", modifier = Modifier.padding(top = 12.dp))
+            }
+            items(state.conflictIds, key = { it }) { id ->
+                OutlinedButton(enabled = !state.busy, onClick = { viewModel.reviewConflict(id) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Compare draft ${id.take(8)}")
+                }
+            }
+        } else {
+            item { ConflictVersion("Phone draft", review.local) }
+            item { ConflictVersion("Website version", review.remote) }
+            review.base?.let { base -> item { ConflictVersion("Previously synced version", base) } }
+            item {
+                Text("Keep phone version prepares your draft for later sync. Keep website version replaces the account draft on this phone. Both preserve the original draft in Retained recovery files. No upload starts here.")
+                Button(enabled = !state.busy, onClick = { viewModel.chooseConflict(ConflictChoice.USE_LOCAL) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("conflict-keep-phone")) { Text("Keep phone version") }
+                OutlinedButton(enabled = !state.busy, onClick = { viewModel.chooseConflict(ConflictChoice.USE_REMOTE) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("conflict-keep-website")) { Text("Keep website version") }
+            }
+        }
+    }
+    state.conflictChoice?.let { choice -> key(review, choice) {
+        var passphrase by remember { mutableStateOf("") }
+        var confirmation by remember { mutableStateOf("") }
+        AlertDialog(onDismissRequest = viewModel::cancelConflictChoice,
+            title = { Text(if (choice == ConflictChoice.USE_LOCAL) "Keep phone version?" else "Keep website version?") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Choose a recovery passphrase of at least 12 characters. The encrypted file keeps the original title, Markdown, tags and pending request. It is retained on this phone; keep its passphrase. For an external copy, cancel and use Save encrypted account backup first. GNotes cannot recover this passphrase.")
+                    Text("If saving the recovery file fails or either version changes, your choice will not be applied.")
+                    OutlinedTextField(passphrase, { if (it.length <= 1024) passphrase = it }, label = { Text("Recovery passphrase") },
+                        modifier = Modifier.fillMaxWidth().testTag("conflict-passphrase"), singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                    OutlinedTextField(confirmation, { if (it.length <= 1024) confirmation = it }, label = { Text("Confirm passphrase") },
+                        modifier = Modifier.fillMaxWidth().testTag("conflict-passphrase-confirm"), singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                }
+            }, confirmButton = {
+                TextButton(enabled = passphrase.length >= 12 && confirmation == passphrase,
+                    modifier = Modifier.testTag("conflict-confirm"), onClick = {
+                        val secret = passphrase.toCharArray(); passphrase = ""; confirmation = ""
+                        viewModel.resolveConflict(secret)
+                    }) { Text("Retain backup and confirm") }
+            }, dismissButton = { TextButton(onClick = viewModel::cancelConflictChoice) { Text("Cancel") } })
+    } }
+}
+
+@Composable
+private fun ConflictVersion(label: String, text: DraftText) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            SelectionContainer { Text(text.title.ifBlank { "Untitled note" }, style = MaterialTheme.typography.titleMedium) }
+            if (text.tags.isNotEmpty()) Text("Tags: " + text.tags.joinToString(", ").take(2000), style = MaterialTheme.typography.bodySmall)
+            SelectionContainer { Text(text.markdown.take(8000)) }
+            if (text.markdown.length > 8000) Text("Preview shortened. The complete draft is preserved in recovery.", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

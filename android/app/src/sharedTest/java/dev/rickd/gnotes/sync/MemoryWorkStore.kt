@@ -26,6 +26,16 @@ class MemoryWorkStore : AccountWorkStore {
     }
     override suspend fun control(scope: AccountScope) = controls[scope] ?: UploadControl()
     override suspend fun control(scope: AccountScope, value: UploadControl) { controls[scope] = value }
+    override suspend fun draftIds(scope: AccountScope, after: String, limit: Int) = drafts.keys
+        .filter { it.first == scope && it.second > after }.map { it.second }.sorted().take(limit)
+    override suspend fun reconcileRemote(scope: AccountScope, note: OnlineNote) {
+        val key = scope to note.id
+        val old = drafts[key] ?: return
+        var next = old.observe(note)
+        if (next.dirty && next.status == "conflict" && next.pauseReason == null && operations[key] == null)
+            next = next.copy(pauseReason = "version_conflict")
+        drafts[key] = next
+    }
     override suspend fun pendingIds(scope: AccountScope) = operations.keys.filter { it.first == scope }.map { it.second }
     override suspend fun pending(scope: AccountScope, id: String): UploadOperation? {
         check(partitions[scope] == "active")

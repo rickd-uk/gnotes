@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 /** Persisted between runs, including process restart. */
 data class UploadControl(val reason: String? = null, val retryAt: Long = 0, val failures: Int = 0)
 data class WorkSummary(val drafts: Int, val dirty: Int, val queued: Int, val paused: Int, val restricted: Int, val quarantined: Boolean)
+data class ReconciliationRun(val checked: Int, val nextAfter: String? = null)
 data class UploadRun(val state: String, val committed: Int = 0, val paused: Int = 0, val retryAt: Long? = null)
 data class ConflictReview(val scope: AccountScope, val noteId: String, val generation: Long,
     val remoteVersion: Long, val base: DraftText?, val local: DraftText, val remote: DraftText) {
@@ -21,6 +22,8 @@ interface AccountWorkStore {
     suspend fun activate(scope: AccountScope)
     suspend fun control(scope: AccountScope): UploadControl
     suspend fun control(scope: AccountScope, value: UploadControl)
+    suspend fun draftIds(scope: AccountScope, after: String, limit: Int): List<String>
+    suspend fun reconcileRemote(scope: AccountScope, note: OnlineNote)
     suspend fun pendingIds(scope: AccountScope): List<String>
     suspend fun pending(scope: AccountScope, id: String): UploadOperation?
     suspend fun acknowledge(scope: AccountScope, receipt: UploadReceipt)
@@ -50,7 +53,7 @@ class MobileUploadClient(private val api: MobileApi, private val dispatcher: Cor
 
 }
 
-/** Explicit bounded foreground runs. No worker, login retry, or production UI starts this yet. */
+/** Serialized foreground operations. The production UI invokes access checks only; uploads remain internal. */
 class AccountUploader(
     private val store: AccountWorkStore, private val client: AccountUploadClient,
     private val now: () -> Long = System::currentTimeMillis,
@@ -65,6 +68,40 @@ class AccountUploader(
         }
         store.activate(scope)
         return session
+    }
+
+    /** Reads current access only. Never submits, replaces a frozen request or clears upload holds. */
+    suspend fun reconcile(scope: AccountScope, after: String = "", limit: Int = 100): ReconciliationRun = gate.withLock {
+        require(limit in 1..100)
+        if (after.isNotEmpty()) MobileProtocol.uuid(after)
+        check(store.partitionState(scope) != "quarantined") { "Earlier dataset requires recovery" }
+        identity(scope)
+        val ids = store.draftIds(scope, after, limit + 1)
+        var checked = 0
+        for (id in ids.take(limit)) {
+            currentCoroutineContext().ensureActive()
+            val session = identity(scope)
+            if ("read" !in session.capabilities) throw OnlineFailure("Server reading is unavailable.", 403, code = "access_denied")
+            val note = try { client.read(session, id) }
+            catch (failure: OnlineFailure) {
+                if (failure.code == "epoch_mismatch") {
+                    // The epoch may change between the session read and the note response.
+                    try { identity(scope) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+                }
+                if (failure.status != 404 || failure.code != "note_unavailable") throw failure
+                identity(scope)
+                // An unsent/uncertain create has no server base; absence is expected, not deletion.
+                if (store.draft(scope, id)?.baseVersion != null) store.hold(scope, id, "note_unavailable")
+                checked++
+                continue
+            }
+            require(note.id == id)
+            identity(scope) // A session/account/epoch change during the read cannot publish into old work.
+            store.reconcileRemote(scope, note)
+            checked++
+        }
+        identity(scope)
+        ReconciliationRun(checked, ids.take(limit).lastOrNull()?.takeIf { ids.size > limit })
     }
 
     suspend fun synchronize(scope: AccountScope, limit: Int = 50): UploadRun = gate.withLock {
@@ -186,19 +223,37 @@ class AccountUploader(
     suspend fun reviewConflict(scope: AccountScope, id: String): ConflictReview? = gate.withLock {
         val session = identity(scope)
         val current = client.read(session, id)
-        store.observe(scope, current)
+        identity(scope)
+        store.reconcileRemote(scope, current)
         if (!writable(current)) return@withLock null
         val draft = checkNotNull(store.draft(scope, id))
-        check(draft.pauseReason == "version_conflict") { "Original upload must be definitively rejected before resolution" }
+        check(draft.status == "conflict" && draft.pauseReason == "version_conflict") { "Original upload must be definitively rejected before resolution" }
         ConflictReview(scope, id, draft.generation, current.version, draft.base, draft.text, DraftText.from(current))
     }
-    suspend fun resolveConflict(review: ConflictReview, choice: ConflictChoice): String = gate.withLock {
-        val session = identity(review.scope)
-        val current = client.read(session, review.noteId)
-        store.observe(review.scope, current)
-        if (!writable(current)) return@withLock "restricted"
-        if (current.version != review.remoteVersion) return@withLock "review_changed"
-        store.resolve(review.scope, review.noteId, review.generation, current, choice)
+    suspend fun resolveConflict(review: ConflictReview, choice: ConflictChoice,
+        preserve: (suspend (AccountDraft) -> Unit)? = null): String = gate.withLock {
+        suspend fun current(): OnlineNote {
+            val session = identity(review.scope)
+            val note = client.read(session, review.noteId)
+            identity(review.scope)
+            store.reconcileRemote(review.scope, note)
+            return note
+        }
+        fun unchanged(draft: AccountDraft) = draft.status == "conflict" && draft.pauseReason == "version_conflict" &&
+            draft.generation == review.generation && draft.text == review.local && draft.base == review.base
+        val first = current()
+        if (!writable(first)) return@withLock "restricted"
+        if (first.version != review.remoteVersion || DraftText.from(first) != review.remote) return@withLock "review_changed"
+        val draft = checkNotNull(store.draft(review.scope, review.noteId))
+        check(unchanged(draft)) { "Conflict review changed" }
+        preserve?.invoke(draft) // A failed/full archive store must leave the original decision untouched.
+        currentCoroutineContext().ensureActive()
+        // Encryption/storage can be slow; verify again before replacing local work.
+        val latest = current()
+        if (!writable(latest)) return@withLock "restricted"
+        if (latest.version != review.remoteVersion || DraftText.from(latest) != review.remote ||
+            !unchanged(checkNotNull(store.draft(review.scope, review.noteId)))) return@withLock "review_changed"
+        store.resolve(review.scope, review.noteId, review.generation, latest, choice)
         "resolved"
     }
     companion object {

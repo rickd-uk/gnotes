@@ -138,11 +138,34 @@ class LiveMobileIntegrationTest {
             work.seed(scope, AccountDraft(create.noteId, 1, 0, mine, beforeConflict.version, DraftText.from(beforeConflict)))
             controllerApi.submit(session, UploadOperation(scope, UUID.randomUUID().toString(), create.noteId, 1,
                 beforeConflict.version, DraftText("Concurrent remote edit", "Website equivalent update", emptyList())))
+            val uncertain = work.operations.toMap()
+            assertEquals(1, controller.reconcile(scope).checked)
+            assertEquals(mine, work.draft(scope, create.noteId)!!.text)
+            assertEquals("conflict", work.draft(scope, create.noteId)!!.status)
+            assertNull(work.draft(scope, create.noteId)!!.pauseReason) // A read cannot prove rejection of a lost write.
+            assertEquals(uncertain, work.operations)
             assertEquals(1, controller.synchronize(scope).paused)
             val review = checkNotNull(controller.reviewConflict(scope, create.noteId))
             assertEquals("Website equivalent update", review.remote.markdown)
             assertEquals(mine, review.local)
-            assertEquals("resolved", controller.resolveConflict(review, ConflictChoice.USE_LOCAL))
+            var preservedConflict: AccountRecoveryBundle? = null
+            assertEquals("resolved", controller.resolveConflict(review, ConflictChoice.USE_LOCAL) { draft ->
+                val evidence = AccountRecoveryBundle(scope, "active", listOf(draft),
+                    work.operations.values.filter { it.scope == scope && it.noteId == draft.noteId }, work.control(scope))
+                var bytes = ByteArray(0)
+                val document = object : dev.rickd.gnotes.data.RecoveryDocument {
+                    override fun read() = ByteArrayInputStream(bytes)
+                    override fun write(archive: ByteArray) { bytes = archive.copyOf() }
+                }
+                try {
+                    AccountRecoveryController(AccountRecoverySource { evidence }, MobileUploadClient(controllerApi))
+                        .export(scope, document, "Synthetic conflict passphrase".toCharArray())
+                    preservedConflict = AccountRecoveryArchive.decrypt(bytes, "Synthetic conflict passphrase".toCharArray())
+                } finally { bytes.fill(0) }
+            })
+            assertEquals(mine, preservedConflict!!.drafts.single().text)
+            assertEquals(review.remote, preservedConflict!!.drafts.single().remote)
+            assertEquals(1, preservedConflict!!.operations.size)
             assertEquals(1, controller.synchronize(scope).committed)
             assertEquals(mine.markdown, controllerApi.readNote(session, create.noteId).markdown)
             work.edit(scope, create.noteId, DraftText("Recovery draft", "Keep offline phone edits", emptyList()))
@@ -191,6 +214,16 @@ class LiveMobileIntegrationTest {
         api.authorizeLocalRecovery(session, recoveryCheck, recoveryProof("c".repeat(32))) // Denied batch did not spend proof.
         kotlinx.coroutines.runBlocking {
             val preserved = DraftText("Preserved private phone draft", "Synthetic recovery text kept on the phone", listOf("tag"))
+            val retainedWork = MemoryWorkStore()
+            for (id in listOf(privateRecoveryId, deletedRecoveryId, otherRecoveryId))
+                retainedWork.seed(scope, AccountDraft(id, 1, 0, preserved, 1, preserved))
+            val frozenRequests = retainedWork.operations.toMap()
+            assertEquals(3, AccountUploader(retainedWork, MobileUploadClient(api)).reconcile(scope).checked)
+            assertEquals("restricted", retainedWork.draft(scope, privateRecoveryId)!!.status)
+            assertEquals("unavailable", retainedWork.draft(scope, deletedRecoveryId)!!.status)
+            assertEquals("unavailable", retainedWork.draft(scope, otherRecoveryId)!!.status)
+            assertEquals(frozenRequests, retainedWork.operations)
+            assertTrue(retainedWork.drafts.values.all { it.text == preserved })
             val proofBundle = AccountRecoveryBundle(scope, "quarantined", listOf(privateRecoveryId, deletedRecoveryId).map {
                 AccountDraft(it, 1, 0, preserved, 1, preserved, status = "restricted")
             }, emptyList(), UploadControl())

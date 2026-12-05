@@ -1,4 +1,4 @@
-# Online reader preview: 0.2.7
+# Online reader preview: 0.2.12
 
 On the local note list, tap **View online notes →**. Enter your existing GNotes
 username and password. The eye button shows or hides the password; it starts
@@ -22,8 +22,13 @@ are represented, but this preview cannot change those states or edit online text
 
 **Back** returns from a note to the online list; **On device** returns to the local
 notebook. Bottom controls provide **Refresh**, **Recovery** and **Sign out**.
-Recovery offers encrypted account-draft export and backup-file verification;
-sign-out discloses existing/unknown pending work and keeps drafts on the phone.
+Recovery offers encrypted account-draft export, retained-file review/local copies
+and backup-file verification; 0.2.11 adds **Check current access**
+for existing current-dataset account drafts (100 per group). Version 0.2.12 adds
+confirmed-conflict comparison and explicit choices with encrypted recovery
+preservation. It is installed with data preserved; all 40 selected Pixel cases
+have passing results across suites. Sign-in explicitly hides the keyboard.
+Sign-out discloses existing/unknown pending work and keeps drafts on the phone.
 See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
 The two notebooks are separate: local notes are never automatically assigned to
 the signed-in account or uploaded. Backup/Restore on the local list covers only

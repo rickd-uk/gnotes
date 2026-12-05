@@ -12,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -191,6 +193,8 @@ private fun status(note: OnlineNote) = buildList {
 
 @Composable
 private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -220,6 +224,7 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
             val secret = password.toCharArray()
             val factor = code.toCharArray()
             password = ""; code = ""; passwordVisible = false
+            focus.clearFocus(); keyboard?.hide()
             viewModel.login(username, secret, factor)
         }) { Text("Sign in") }
         Text("Sign-in is remembered securely until it expires or you sign out. Passwords and codes are not saved.",
