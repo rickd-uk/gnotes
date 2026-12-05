@@ -11,7 +11,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class UploadAccountBindingTest {
-    @Test fun loginCannotSwapCookieBetweenUploadIdentityCheckAndPost() {
+    @Test fun loginCannotSwapCookieBetweenUploadIdentityCheckAndPost() = checkAccountBinding(false)
+    @Test fun loginCannotSwapCookieBetweenRecoveryIdentityCheckAndRead() = checkAccountBinding(true)
+
+    private fun checkAccountBinding(reading: Boolean) {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val loginStarted = CountDownLatch(1)
@@ -39,8 +42,8 @@ class UploadAccountBindingTest {
                         listOf("read", "snapshot", "changes", "edit").map(::JsonPrimitive)))))
                 }
                 else -> {
-                    events += "upload:$cookie"
-                    reply(buildJsonObject {
+                    events += "${if (reading) "read" else "upload"}:$cookie"
+                    if (reading) reply(OnlineFixtures.noteJson) else reply(buildJsonObject {
                         put("operation_id", operation.operationId); put("note_id", operation.noteId)
                         put("outcome", "committed"); put("committed_version", "10")
                     })
@@ -49,7 +52,7 @@ class UploadAccountBindingTest {
         })
         assertTrue(api.login("old", "synthetic".toCharArray(), charArrayOf()))
         events.clear()
-        val upload = Thread { try { api.submit(OnlineFixtures.session, operation) } catch (problem: Throwable) { failure.set(problem) } }
+        val upload = Thread { try { if (reading) api.readAccountNote(OnlineFixtures.session, operation.noteId) else api.submit(OnlineFixtures.session, operation) } catch (problem: Throwable) { failure.set(problem) } }
         val login = Thread {
             loginStarted.countDown()
             try { api.login("new", "synthetic".toCharArray(), charArrayOf()) } catch (problem: Throwable) { failure.set(problem) }
@@ -64,7 +67,7 @@ class UploadAccountBindingTest {
             upload.join(5000); login.join(5000)
             assertFalse(upload.isAlive); assertFalse(login.isAlive)
             failure.get()?.let { throw AssertionError("Concurrent account binding failed", it) }
-            assertEquals(listOf("upload:$oldCookie", "login:new"), events.toList())
+            assertEquals(listOf("${if (reading) "read" else "upload"}:$oldCookie", "login:new"), events.toList())
         } finally { release.countDown(); upload.join(5000); if (login.state != Thread.State.NEW) login.join(5000) }
     }
 }

@@ -20,6 +20,21 @@ decisions and acceptance criteria, not claims about implemented functionality.
 
 ## Android foundation
 
+### Product and UI direction
+
+Owner direction, December 5, 2026: the main web app is the visual and workflow
+reference for Android, with the Pixel 6a as the primary usability target. Preserve
+familiar terminology, colors, note presentation and recognizable actions as those
+features are implemented. Adapt navigation, spacing and controls to the phone,
+including comfortable touch targets, system insets, Android Back behavior and an
+editor whose actions stay accessible with the keyboard open. Check larger text
+and portrait/landscape layouts on the device. Clear local-save, pending-sync and
+recovery feedback belongs in the editing experience. Include this usability work
+alongside account editing before daily-use readiness; broader feature parity
+continues through the staged roadmap.
+
+### Implementation foundation
+
 - Kotlin, Jetpack Compose, Material 3, ViewModel, coroutines and Flow.
 - Room for local records and an explicit persistent operation queue. Select and
   validate a maintained encrypted SQLite integration before real notes are stored;
@@ -163,6 +178,15 @@ normal preview; access/recovery requires fresh server authorization and the
 appropriate privacy unlock. A redacted server response must never overwrite a
 pending draft with empty text. Finalize this policy and tests before real accounts
 are connected.
+
+December 5 recovery-proof specification: the local optional `local_recovery`
+endpoint requires fresh account password, enabled MFA and configured privacy code
+for a request-bound local recovery action. It can confirm current registry
+ownership of private notes or owned deletion tombstones without returning server
+text, unlocking normal reads or granting write authority. Unknown or transferred
+records remain denied, including history missing from a restored server. This is
+implemented in local server/client source, not deployed or wired into the normal
+recovery screens. See [RECOVERY-AUTHORIZATION.md](RECOVERY-AUTHORIZATION.md).
 
 A disconnected device cannot discover a lock or revocation made elsewhere.
 Document that limit honestly; local device/app locking protects already downloaded

@@ -98,6 +98,16 @@ class NotebookViewModel(
         }
     }
 
+    /** Recovery runs through this notebook's existing repository so its list updates immediately. */
+    suspend fun recoverAccountCopy(source: String, title: String, markdown: String): String = withContext(Dispatchers.Main.immediate) {
+        state.first { !it.opening }
+        check(!state.value.openFailed && state.value.editor == null && !recoveryUnavailable())
+        val loaded = checkNotNull(repository)
+        mutableState.update { it.copy(recoveryBusy = true) }
+        try { withContext(recoveryDispatcher) { loaded.recoverAccountCopy(source, title, markdown) } }
+        finally { mutableState.update { it.copy(recoveryBusy = false) } }
+    }
+
     fun search(query: String) { mutableState.update { it.copy(query = query) } }
 
     fun create() {

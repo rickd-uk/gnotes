@@ -5,8 +5,15 @@ a serialized uploader and explicit conflict decision methods. The normal app sti
 offers local editing and a read-only online reader. No account editor, worker or
 production UI invokes this foundation yet. It does not import local notebook
 notes into an account or create the work database during normal reader startup.
-The next slice must add encrypted account-draft recovery/export and the account
-editing/recovery interface, with lifecycle and restriction gates below.
+The account editing/recovery interface still needs lifecycle and restriction
+gates below; account-draft export internals were added in 0.2.6 as noted next.
+
+December 5 follow-up: `0.2.6-account-recovery` adds the internal encrypted archive,
+transactional account snapshot and fresh-authorization controller described in
+[ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md). Account recovery UI, active-outbox
+restoration/reconciliation and unavailable-note recovery remain open. Version 0.2.7
+adds export/verification screens, lifecycle counts and preserving sign-out. The original
+0.2.4–0.2.5 foundation history below is retained.
 
 ## Durable work
 
@@ -136,7 +143,7 @@ MainActivity was reopened after verification. Full execution results are recorde
 Before enabling account editing: connect the controller through a verified
 account lifecycle and editing/recovery UI; implement restricted recovery
 authorization, epoch reconciliation, sign-out disclosure/export of pending work
-and encrypted account-draft recovery.
+and deliberate account-draft recovery UI around the 0.2.6 controller.
 The existing local Backup/Restore does not export account-work drafts. Process
 kill/reboot/full-storage/migration scenarios and end-to-end controller interruption
 checks remain required. Do not copy the disposable reader's clear/resnapshot or

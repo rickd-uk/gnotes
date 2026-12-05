@@ -28,15 +28,26 @@ object RecoveryArchive {
     private val magic = "GNOTESAR".toByteArray(Charsets.US_ASCII)
 
     fun encrypt(notes: List<LocalNote>, passphrase: CharArray): ByteArray {
-        require(passphrase.size in 12..1024) { "Use a passphrase of 12 to 1024 characters" }
-        val plain = encode(notes)
+        return encryptPayload(encode(notes), passphrase, magic)
+    }
+
+    fun decrypt(archive: ByteArray, passphrase: CharArray): List<LocalNote> {
+        val plain = decryptPayload(archive, passphrase, magic)
+        return try { decode(plain) } finally { plain.fill(0) }
+    }
+
+    /** Owns and clears plain. Separate magic prevents cross-format interpretation. */
+    internal fun encryptPayload(plain: ByteArray, passphrase: CharArray, signature: ByteArray): ByteArray {
         try {
+            require(signature.size == 8)
+            require(passphrase.size in 12..1024) { "Use a passphrase of 12 to 1024 characters" }
+            require(plain.size in 4..MAX_PAYLOAD_BYTES) { "Invalid payload size" }
             val random = SecureRandom()
             val salt = ByteArray(16).also(random::nextBytes)
             val nonce = ByteArray(12).also(random::nextBytes)
             val header = ByteArrayOutputStream().also { bytes ->
                 DataOutputStream(bytes).use {
-                    it.write(magic); it.writeInt(1); it.writeInt(ITERATIONS)
+                    it.write(signature); it.writeInt(1); it.writeInt(ITERATIONS)
                     it.write(salt); it.write(nonce); it.writeInt(plain.size + TAG_BYTES)
                 }
             }.toByteArray()
@@ -44,14 +55,14 @@ object RecoveryArchive {
         } finally { plain.fill(0) }
     }
 
-    fun decrypt(archive: ByteArray, passphrase: CharArray): List<LocalNote> {
+    internal fun decryptPayload(archive: ByteArray, passphrase: CharArray, signature: ByteArray): ByteArray {
         require(passphrase.size in 1..1024) { "Invalid passphrase length" }
         require(archive.size in (HEADER_BYTES + TAG_BYTES + 4)..(HEADER_BYTES + MAX_PAYLOAD_BYTES + TAG_BYTES)) {
             "Invalid archive size"
         }
         val input = DataInputStream(ByteArrayInputStream(archive))
-        val signature = ByteArray(8).also(input::readFully)
-        require(signature.contentEquals(magic) && input.readInt() == 1) { "Unsupported archive format" }
+        val found = ByteArray(8).also(input::readFully)
+        require(found.contentEquals(signature) && input.readInt() == 1) { "Unsupported archive format" }
         // Fixed in v1. Never let an untrusted file choose an unbounded work factor.
         require(input.readInt() == ITERATIONS) { "Unsupported archive key derivation" }
         val salt = ByteArray(16).also(input::readFully)
@@ -62,7 +73,7 @@ object RecoveryArchive {
         }
         val plain = crypt(Cipher.DECRYPT_MODE, archive.copyOfRange(HEADER_BYTES, archive.size),
             passphrase, salt, nonce, archive.copyOfRange(0, HEADER_BYTES))
-        return try { decode(plain) } finally { plain.fill(0) }
+        return plain
     }
 
     fun readBounded(input: InputStream): ByteArray {

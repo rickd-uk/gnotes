@@ -3,7 +3,7 @@
 For workstation recovery commands and plain-language troubleshooting, start with
 [RECOVERY.md](RECOVERY.md): `gnotes-check`, `gnotes-recover`, and `gnotes-backup-key`.
 
-Production runs on the Kagoya VPS through rootless Podman. The SSH alias is `KAG` and uses the `KG-OSK` key. The former `hz-sin` systemd installation is separate and does not serve the public domain.
+Production runs on the Kagoya VPS through rootless Podman. The SSH alias is `KG` and uses the `KG` key. The former `hz-sin` systemd installation is separate and does not serve the public domain.
 
 Production is **v0.8.0-rc.25** as of 2026-12-01. Account-password fields now have independent Show/Hide eye buttons on sign-in/registration, password reset/change, MFA and account-password prompts. Visibility resets on submission, form reset, dialog close, account-mode change and backgrounding; credentials are not stored by the control. Existing mobile synchronization support and note privacy/MFA behavior remain included. Release workflow 46625266050 passed all checks and restore/encryption rehearsals. Running/storage binary SHA-256 is `6e27c62fccfaf92ae0da9a5c5b9ea992a82e600c0227f43788ce84391a7346b0`; all 31 packaged, running and public browser assets match tested source. Public/internal health, encrypted database integrity/schema and app/control/local-backup-timer checks passed. Encrypted pre-update backup `gnotes-pre-v0.8.0-rc.25-20261201T103058Z.db` passed integrity/schema verification. The prior image is retained as `localhost/gnotes:rollback-v0.8.0-rc.25`. Retain mobile-aware restore tooling and privacy/MFA-capable rollback images. GitHub and Forgejo main/release tags are synchronized. See PROGRESS.md for evidence and BACKUP-GUIDE.md for recovery steps.
 
@@ -40,7 +40,7 @@ No scheduling or storage credentials are changed by installing this UI.
 
 | Item | Value |
 |---|---|
-| SSH host | `KAG` (`133.18.148.95`) |
+| SSH host | `KG` (`133.18.148.95`) |
 | Public URL | `https://gnotes.rickd.dev` |
 | User service | `systemctl --user gnotes.service` |
 | Container | `gnotes`, image `localhost/gnotes:latest` |
@@ -59,7 +59,7 @@ See [ENCRYPTION.md](ENCRYPTION.md) for the stage-one migration and replacement-h
 After a Kagoya reboot, run on the owner's workstation:
 
 ```sh
-ssh -T KAG '/home/rick/apps/gnotes/bin/unlock-gnotes-podman' < /home/rick/.config/gnotes/recovery/database-v1.key
+ssh -T KG '/home/rick/apps/gnotes/bin/unlock-gnotes-podman' < /home/rick/.config/gnotes/recovery/database-v1.key
 ```
 
 The new release build requires OpenSSL 3 and compatible glibc; its Podman image uses Ubuntu 24.04. The updater also installs the matching binary as `~/apps/gnotes/bin/gnotes-db` for host-side `db encrypt`, `db snapshot` and `db verify` commands. Standard `sqlite3` and Python's sqlite3 cannot open SQLCipher databases. After activation, always supply `GNOTES_DATABASE_KEY_FILE` and `GNOTES_REQUIRE_ENCRYPTION=1` to operational commands as well as the application. Never put the key itself in environment variables or command arguments.
@@ -67,6 +67,34 @@ The new release build requires OpenSSL 3 and compatible glibc; its Podman image 
 Rootless backup, Wasabi and backup-control units read optional `~/.config/gnotes/storage.env` (installed in production; keep that file mode 0600 in a private directory, and reload/restart services after changes). It contains only the host key-file path, `GNOTES_REQUIRE_ENCRYPTION=1`, `GNOTES_VOLATILE_KEY=1`, and `GNOTES_STORAGE_TOOL=/home/rick/apps/gnotes/bin/gnotes-db`. Container paths differ from host paths: configure the app's read-only key mount separately. Interactive SSH commands do not inherit systemd unit settings; use `set -a; . ~/.config/gnotes/storage.env; set +a` before invoking encrypted backup/update/restore commands. Database key loss is unrecoverable without another key copy; the Profile Wasabi recovery file is not a substitute.
 
 Retain an encryption-capable rollback image and the matching key. Inventory and migrate old plaintext local backups before retiring them, and verify a restore with the owner's offline key copy before production cutover. Existing plaintext compatibility paths remain for installations that have not migrated. The isolated `make test-encryption` rehearsal exercises migration, server restart, encrypted daily backup and restoration without touching production.
+
+## Local recovery release preparation — December 5, 2026
+
+Owner authorized commit and production deployment. Official rc.26 publication
+and deployment are in progress; the rehearsal evidence below predates that
+authorization. The current SSH alias/key is KG; older references used KAG.
+
+The recovery endpoint/capability is implemented and tested locally; production
+is still last verified rc.25. Android 0.2.10 is installed and passes 33 selected
+synthetic Pixel checks, plus 113 regular JVM tests and actual Kotlin/Go/TLS
+integration. Server Go/race/vet checks and fresh operations/restore/encryption
+rehearsals pass. No production recovery proofs or note writes were made.
+
+A CI-layout packaging rehearsal is available in
+`/tmp/gnotes-recovery-release-preview`, provisional label
+`v0.8.0-recovery-local`. It includes 51 package files and all 31 public assets,
+verified against local source and archive read-back. `SOURCE.json` records hashes
+and dirty source state. `SMOKE.json` records packaged-server startup with a private
+temporary SQLCipher database, health, recovery capability/request binding,
+unchanged synthetic note and database integrity verification.
+
+This is a workstation-built preview, not the deployment asset. The official tag
+is not selected/published. Review/commit the accumulated changes and use the
+standard clean-commit Ubuntu CI release below. Publication, mirror pushes and
+server deployment have not occurred. Keep the standard encrypted pre-update
+backup and post-deploy binary/assets/capability/health audit. Until deployed, the
+new installed Android recovery path remains disabled by the production capability
+gate. Protocol and limitations: [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
 
 ## Release and deploy
 
@@ -77,9 +105,9 @@ Push a clean `main` commit and a new annotated version tag. The GitHub Release w
 Download both release files locally, verify `sha256sum -c SHA256SUMS`, then copy them to a private staging directory on Kagoya together with `update-gnotes-podman`. For example, for `v0.7.2`:
 
 ```bash
-ssh KAG 'mkdir -p ~/apps/gnotes/.releases/v0.7.2 && chmod 700 ~/apps/gnotes/.releases/v0.7.2'
-scp gnotes_v0.7.2_linux_amd64.tar.gz SHA256SUMS deploy/scripts/update-gnotes-podman KAG:~/apps/gnotes/.releases/v0.7.2/
-ssh KAG '~/apps/gnotes/.releases/v0.7.2/update-gnotes-podman v0.7.2 /home/rick/apps/gnotes/.releases/v0.7.2'
+ssh KG 'mkdir -p ~/apps/gnotes/.releases/v0.7.2 && chmod 700 ~/apps/gnotes/.releases/v0.7.2'
+scp gnotes_v0.7.2_linux_amd64.tar.gz SHA256SUMS deploy/scripts/update-gnotes-podman KG:~/apps/gnotes/.releases/v0.7.2/
+ssh KG '~/apps/gnotes/.releases/v0.7.2/update-gnotes-podman v0.7.2 /home/rick/apps/gnotes/.releases/v0.7.2'
 ```
 
 The updater verifies the archive, saves a consistent SQLite backup, builds the image from the release binary and assets, retains the prior image as `localhost/gnotes:rollback-VERSION`, restarts the user service, compares the running binary checksum, and checks local health. It restores the previous image if deployment verification fails. The release also installs the matching Podman update and restore commands under `~/apps/gnotes/bin`.
@@ -87,7 +115,7 @@ The updater verifies the archive, saves a consistent SQLite backup, builds the i
 After deployment:
 
 ```bash
-ssh KAG 'systemctl --user is-active gnotes.service && podman ps --filter name=gnotes && curl -fsS http://127.0.0.1:8081/api/health'
+ssh KG 'systemctl --user is-active gnotes.service && podman ps --filter name=gnotes && curl -fsS http://127.0.0.1:8081/api/health'
 curl -fsS https://gnotes.rickd.dev/api/health
 ```
 
@@ -106,13 +134,13 @@ Sign in, open the account profile, enter a recovery email and current password, 
 The Kagoya restore command accepts a raw `.db` or compressed `.db.gz` backup. Verification does not stop the service:
 
 ```bash
-ssh KAG '~/apps/gnotes/bin/restore-gnotes-podman --verify ~/apps/gnotes/backups/BACKUP.db'
+ssh KG '~/apps/gnotes/bin/restore-gnotes-podman --verify ~/apps/gnotes/backups/BACKUP.db'
 ```
 
 A real restore replaces the live database with the selected point-in-time backup. It saves the current database first, stops and restarts the user service, and attempts rollback if the restored service is unhealthy:
 
 ```bash
-ssh KAG '~/apps/gnotes/bin/restore-gnotes-podman --restore ~/apps/gnotes/backups/BACKUP.db'
+ssh KG '~/apps/gnotes/bin/restore-gnotes-podman --restore ~/apps/gnotes/backups/BACKUP.db'
 ```
 
 The command can run when the service is already down. A healthy current database is saved as a consistent SQLite backup; a damaged one is preserved with its WAL file. Keep the saved `gnotes-before-restore-*.db` copy until the restored notes and settings have been inspected.
@@ -144,10 +172,10 @@ Kagoya runs `gnotes-podman-backup.timer` as a user timer at 03:15 server time, w
 To install or refresh the timer from this checkout:
 
 ```bash
-scp -F ~/.ssh/config deploy/scripts/backup-gnotes-podman KAG:~/apps/gnotes/bin/
-scp -F ~/.ssh/config deploy/systemd/gnotes-podman-backup.service deploy/systemd/gnotes-podman-backup.timer KAG:~/.config/systemd/user/
-ssh KAG 'systemctl --user daemon-reload && systemctl --user enable --now gnotes-podman-backup.timer && systemctl --user start gnotes-podman-backup.service'
-ssh KAG 'systemctl --user show -P Result gnotes-podman-backup.service && systemctl --user list-timers gnotes-podman-backup.timer --no-pager'
+scp -F ~/.ssh/config deploy/scripts/backup-gnotes-podman KG:~/apps/gnotes/bin/
+scp -F ~/.ssh/config deploy/systemd/gnotes-podman-backup.service deploy/systemd/gnotes-podman-backup.timer KG:~/.config/systemd/user/
+ssh KG 'systemctl --user daemon-reload && systemctl --user enable --now gnotes-podman-backup.timer && systemctl --user start gnotes-podman-backup.service'
+ssh KG 'systemctl --user show -P Result gnotes-podman-backup.service && systemctl --user list-timers gnotes-podman-backup.timer --no-pager'
 ```
 
 Check the newest archive with `restore-gnotes-podman --verify`. A successful timer only proves a local recovery point; copy it to encrypted storage outside Kagoya once the storage destination and credentials are chosen.
@@ -191,16 +219,16 @@ Use a new empty restore directory. This downloads a database archive without cha
 ## Routine checks and rollback
 
 ```bash
-ssh KAG 'systemctl --user status gnotes.service --no-pager'
-ssh KAG 'podman ps --filter name=gnotes'
-ssh KAG 'journalctl --user -u gnotes.service -n 100 --no-pager'
-ssh KAG 'python3 -c '\''import sqlite3; print(sqlite3.connect("/home/rick/apps/gnotes/data/gnotes.db").execute("PRAGMA quick_check").fetchone()[0])'\'''
+ssh KG 'systemctl --user status gnotes.service --no-pager'
+ssh KG 'podman ps --filter name=gnotes'
+ssh KG 'journalctl --user -u gnotes.service -n 100 --no-pager'
+ssh KG 'python3 -c '\''import sqlite3; print(sqlite3.connect("/home/rick/apps/gnotes/data/gnotes.db").execute("PRAGMA quick_check").fetchone()[0])'\'''
 ```
 
 The update command retains the previous image. To roll back the application image while keeping the current database:
 
 ```bash
-ssh KAG 'podman tag localhost/gnotes:rollback-VERSION localhost/gnotes:latest && systemctl --user restart gnotes.service'
+ssh KG 'podman tag localhost/gnotes:rollback-VERSION localhost/gnotes:latest && systemctl --user restart gnotes.service'
 ```
 
 Application rollback does not reverse database migrations. Use the validated pre-update backup only when a database rollback is required. Before encryption activation, backup files contain plaintext private notes; keep them restricted and replicate them to encrypted off-server storage. After activation, new operational snapshots are SQLCipher-encrypted and need the matching database key, including after Restic restoration. Older files do not become encrypted automatically.

@@ -34,11 +34,20 @@ interface AccountUploadClient {
     suspend fun session(): OnlineSession
     suspend fun submit(session: OnlineSession, operation: UploadOperation): UploadReceipt
     suspend fun read(session: OnlineSession, id: String): OnlineNote
+    suspend fun authorizeLocalRecovery(session: OnlineSession, check: LocalRecoveryCheck, proof: LocalRecoveryProof) {
+        proof.clear()
+        throw OnlineFailure("Server recovery verification is unavailable.", 404, code = "endpoint_unavailable")
+    }
 }
 class MobileUploadClient(private val api: MobileApi, private val dispatcher: CoroutineDispatcher = Dispatchers.IO) : AccountUploadClient {
     override suspend fun session() = withContext(dispatcher) { api.session() }
     override suspend fun submit(session: OnlineSession, operation: UploadOperation) = withContext(dispatcher) { api.submit(session, operation) }
-    override suspend fun read(session: OnlineSession, id: String) = withContext(dispatcher) { api.readNote(session, id) }
+    override suspend fun read(session: OnlineSession, id: String) = withContext(dispatcher) { api.readAccountNote(session, id) }
+    override suspend fun authorizeLocalRecovery(session: OnlineSession, check: LocalRecoveryCheck, proof: LocalRecoveryProof) {
+        try { withContext(dispatcher) { api.authorizeLocalRecovery(session, check, proof) } }
+        finally { proof.clear() }
+    }
+
 }
 
 /** Explicit bounded foreground runs. No worker, login retry, or production UI starts this yet. */

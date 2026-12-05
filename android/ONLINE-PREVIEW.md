@@ -1,4 +1,4 @@
-# Online reader preview: 0.2.5
+# Online reader preview: 0.2.7
 
 On the local note list, tap **View online notes →**. Enter your existing GNotes
 username and password. The eye button shows or hides the password; it starts
@@ -20,7 +20,11 @@ are placeholders (with titles only where server policy allows); unlocking is
 still done on the website. Read-only, pinned, Favorites, archive and trash state
 are represented, but this preview cannot change those states or edit online text.
 
-**Back** returns from a note to the online list, then to the local notebook.
+**Back** returns from a note to the online list; **On device** returns to the local
+notebook. Bottom controls provide **Refresh**, **Recovery** and **Sign out**.
+Recovery offers encrypted account-draft export and backup-file verification;
+sign-out discloses existing/unknown pending work and keeps drafts on the phone.
+See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
 The two notebooks are separate: local notes are never automatically assigned to
 the signed-in account or uploaded. Backup/Restore on the local list covers only
 those local notes; the online cache remains a disposable copy of server data.

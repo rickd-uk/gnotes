@@ -25,20 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rickd.gnotes.data.LocalNote
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF236B5B), secondary = Color(0xFF52645D),
-    background = Color(0xFFF6F8F3), surface = Color(0xFFF6F8F3),
-)
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFA1D4BC), secondary = Color(0xFFB5CCC0),
-    background = Color(0xFF111917), surface = Color(0xFF111917),
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GNotesApp(viewModel: NotebookViewModel, onOpenOnline: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors) {
+    GNotesTheme {
         BackHandler(enabled = state.editor != null) { viewModel.closeEditor() }
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),

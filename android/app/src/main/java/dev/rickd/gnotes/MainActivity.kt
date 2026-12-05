@@ -14,18 +14,47 @@ import dev.rickd.gnotes.security.DeviceDatabaseKey
 import dev.rickd.gnotes.ui.GNotesApp
 import dev.rickd.gnotes.ui.NotebookViewModel
 import dev.rickd.gnotes.online.*
+import dev.rickd.gnotes.sync.*
+import java.io.File
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val mobileApi by lazy { MobileApi(sessions = dev.rickd.gnotes.security.EncryptedSessionStore(applicationContext)) }
+    private val accountAccess by lazy {
+        val context = applicationContext
+        val notebookModel = notebook
+        suspend fun openWork(): AccountWorkDatabase {
+            val secret = DeviceDatabaseKey(context).loadOrCreate()
+            try {
+                val database = AccountWorkDatabase.open(context, secret)
+                try { database.openHelper.writableDatabase; return database }
+                catch (failure: Exception) { database.close(); throw failure }
+            } finally { secret.fill(0) }
+        }
+        ExistingAccountWorkAccess(MobileUploadClient(mobileApi), createForRecovery = { openWork() },
+            copyLocal = { source, text -> notebookModel.recoverAccountCopy(source, text.title, text.markdown) }) {
+            val file = context.getDatabasePath(AccountWorkDatabase.NAME)
+            if (!file.exists()) {
+                check(!File(file.path + "-wal").exists() && !File(file.path + "-shm").exists()) { "Account recovery files require attention" }
+                null
+            } else openWork()
+        }
+    }
+    private val accountRecovery by viewModels<AccountWorkViewModel> {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = AccountWorkViewModel(checkNotNull(online.accountWorkAccess)) as T
+        }
+    }
     private val online by viewModels<OnlineViewModel> {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val context = applicationContext
-                return OnlineViewModel(gateway = MobileApi(sessions = dev.rickd.gnotes.security.EncryptedSessionStore(context))) {
+                return OnlineViewModel(gateway = mobileApi, accountWork = accountAccess) {
                     withContext(Dispatchers.IO) {
                         val secret = DeviceDatabaseKey(context).loadOrCreate()
                         try {
@@ -73,7 +102,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             var showOnline by rememberSaveable { mutableStateOf(false) }
-            if (showOnline) OnlineScreen(online) { showOnline = false }
+            if (showOnline) OnlineScreen(online, accountRecovery) { showOnline = false }
             else GNotesApp(notebook) { showOnline = true }
         }
     }

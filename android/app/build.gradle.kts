@@ -13,8 +13,8 @@ android {
         applicationId = "dev.rickd.gnotes.preview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.2.5-uploader-foundation"
+        versionCode = 13
+        versionName = "0.2.10-recovery-proof-ui"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

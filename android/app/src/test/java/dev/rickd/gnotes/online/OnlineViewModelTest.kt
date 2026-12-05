@@ -1,6 +1,7 @@
 package dev.rickd.gnotes.online
 
 import androidx.lifecycle.ViewModelStore
+import dev.rickd.gnotes.sync.*
 import java.io.IOException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -17,7 +18,7 @@ class OnlineViewModelTest {
     private var clock = 1700000000000L
     @Before fun setup() { Dispatchers.setMain(dispatcher) }
     @After fun cleanup() { models.clear(); Dispatchers.resetMain() }
-    private fun model(gateway: Gateway, store: Store) = OnlineViewModel(gateway, dispatcher, now = { clock }) { store }
+    private fun model(gateway: Gateway, store: Store, work: AccountWorkAccess? = null) = OnlineViewModel(gateway, dispatcher, now = { clock }, accountWork = work) { store }
         .also { models.put("online", it) }
 
     @Test fun verifiedLoginPromotesOnlyCompleteDownloadAndClearsCredentialArrays() = runTest {
@@ -216,6 +217,53 @@ class OnlineViewModelTest {
         model.select(OnlineFixtures.NOTE_ID); advanceUntilIdle()
         assertNull(model.state.value.selectedId)
         assertTrue(model.state.value.notes.isEmpty())
+    }
+
+    @Test fun pendingWorkRequiresExplicitSignOutAndIsPausedBeforeCredentialsAreCleared() = runTest {
+        val gateway = Gateway(); val work = WorkAccessFixture(); val model = model(gateway, Store(), work)
+        runCurrent(); model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        assertEquals(work.partitions, model.state.value.accountWork)
+        model.logout(); advanceUntilIdle()
+        assertTrue(model.state.value.signOutPrompt); assertNotNull(model.state.value.session)
+        assertEquals(0, work.pauses); assertEquals(0, gateway.forgotten)
+        model.cancelSignOut(); assertNotNull(model.state.value.session)
+        model.logout(); advanceUntilIdle(); model.confirmSignOut(); advanceUntilIdle()
+        assertEquals(1, work.pauses); assertNull(model.state.value.session)
+        assertTrue(model.state.value.accountWork.isEmpty()); assertTrue(gateway.forgotten > 0)
+    }
+    @Test fun unknownPendingWorkRequiresDisclosureButStillAllowsPreservingSignOut() = runTest {
+        val gateway = Gateway(); val work = WorkAccessFixture().apply { inspectFailure = IOException("Offline") }
+        val model = model(gateway, Store(), work)
+        runCurrent(); model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        assertTrue(model.state.value.workCheckFailed); assertFalse(model.state.value.notes.isEmpty())
+        model.logout(); advanceUntilIdle(); assertTrue(model.state.value.signOutPrompt)
+        model.confirmSignOut(); advanceUntilIdle(); assertNull(model.state.value.session); assertEquals(1, work.pauses)
+    }
+    @Test fun emptyWorkSignsOutWithoutAnExtraPromptAndRefreshCannotRaceConfirmation() = runTest {
+        val gateway = Gateway(); val work = WorkAccessFixture(); val model = model(gateway, Store(), work)
+        runCurrent(); model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        model.logout(); advanceUntilIdle(); val calls = gateway.changesCalls
+        model.refresh(); advanceUntilIdle(); assertEquals(calls, gateway.changesCalls)
+        model.cancelSignOut(); work.partitions = emptyList()
+        model.logout(); advanceUntilIdle(); assertFalse(model.state.value.signOutPrompt); assertNull(model.state.value.session)
+    }
+    @Test fun accountLifecycleAuthFailureCannotPublishDownloadedNotes() = runTest {
+        val work = WorkAccessFixture().apply { inspectFailure = OnlineFailure("Expired", 401) }
+        val gateway = Gateway(); val model = model(gateway, Store(), work)
+        runCurrent(); model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        assertNull(model.state.value.session); assertTrue(model.state.value.notes.isEmpty()); assertTrue(gateway.forgotten > 0)
+    }
+
+    @Test fun retainedRecoveryFilesAreDisclosedEvenWithoutActiveAccountDrafts() = runTest {
+        val work = WorkAccessFixture().apply {
+            partitions = emptyList()
+            retained = listOf(RecoveryStageSummary(stageId, OnlineFixtures.session.accountId, OnlineFixtures.session.epoch, 1, 1, 0))
+        }
+        val gateway = Gateway(); val model = model(gateway, Store(), work)
+        runCurrent(); model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        assertEquals(1, model.state.value.retainedRecoveryFiles)
+        model.logout(); advanceUntilIdle(); assertTrue(model.state.value.signOutPrompt)
+        model.confirmSignOut(); advanceUntilIdle(); assertEquals(1, work.retained.size)
     }
 
     private class Store : OnlineStore {

@@ -9,6 +9,11 @@ UI, two-way orchestration and dirty-data recovery remain future work. See [OUTBO
 Existing browser endpoints remain supported. See
 [SYNC-TEST-PLAN.md](SYNC-TEST-PLAN.md) for implementation acceptance cases.
 
+December 5 follow-up: local source adds the optional `local_recovery` capability
+and a request-specific fresh-proof endpoint for already-preserved phone data.
+It is not deployed on rc.25 and does not grant write access or unlock normal
+reads. Protocol, bounds and rollout gates: [RECOVERY-AUTHORIZATION.md](RECOVERY-AUTHORIZATION.md).
+
 ## Scope and invariants
 
 The first mobile release uploads creates and text/tag edits. It downloads all
@@ -75,7 +80,8 @@ authenticated, and scoped to account, epoch, token kind, and expiry.
 ```
 
 The example shows the complete planned capability set. The current local build
-advertises `read`, `snapshot`, `changes`, `create`, and `edit`.
+advertises `read`, `snapshot`, `changes`, `create`, `edit`, and `local_recovery`.
+The last capability is local source only until the next server release.
 Unsupported mobile endpoints return structured 404
 `endpoint_unavailable` rather than falling through to the website. The method
 error is structured 405 `method_not_allowed` with `Allow: GET` for the current

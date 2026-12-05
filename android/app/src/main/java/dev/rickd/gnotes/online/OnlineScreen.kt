@@ -18,6 +18,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.res.painterResource
 import dev.rickd.gnotes.R
+import dev.rickd.gnotes.sync.*
+import dev.rickd.gnotes.ui.GNotesTheme
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,30 +34,52 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnlineScreen(viewModel: OnlineViewModel, onBack: () -> Unit) {
+fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel? = null, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, viewModel) {
+    val workState = workViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val recovering = workState?.open == true
+    LaunchedEffect(state.session?.accountId, state.session?.epoch) { workViewModel?.accountChanged(state.session) }
+    DisposableEffect(lifecycle, workViewModel) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.setVisible(true)
+            if (event == Lifecycle.Event.ON_RESUME) workViewModel?.setVisible(true)
+            if (event == Lifecycle.Event.ON_PAUSE) workViewModel?.setVisible(false)
+        }
+        lifecycle.addObserver(observer)
+        workViewModel?.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        onDispose { lifecycle.removeObserver(observer); workViewModel?.close() }
+    }
+    DisposableEffect(lifecycle, viewModel, recovering) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.setVisible(!recovering)
             if (event == Lifecycle.Event.ON_PAUSE) viewModel.setVisible(false)
         }
         lifecycle.addObserver(observer)
-        viewModel.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        viewModel.setVisible(!recovering && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose { lifecycle.removeObserver(observer); viewModel.setVisible(false) }
+    }
+    if (recovering && workViewModel != null) {
+        AccountWorkScreen(workViewModel)
+        return
     }
     val back = { if (state.selectedId != null) viewModel.closeNote() else onBack() }
     BackHandler(onBack = back)
-    MaterialTheme(colorScheme = if (androidx.compose.foundation.isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+    GNotesTheme {
         Scaffold(modifier = Modifier.fillMaxSize().imePadding(), topBar = {
-            TopAppBar(title = { Text("Online notes") }, navigationIcon = {
-                TextButton(onClick = back) { Text("Back") }
-            }, actions = {
-                if (state.session != null) {
-                    TextButton(enabled = !state.busy, onClick = viewModel::refresh) { Text("Refresh") }
-                    TextButton(enabled = !state.busy, onClick = viewModel::logout) { Text("Sign out") }
-                }
+            TopAppBar(title = { Text("GNotes", fontFamily = FontFamily.Serif) }, navigationIcon = {
+                TextButton(onClick = back) { Text(if (state.selectedId != null) "Back" else "On device") }
             })
+        }, bottomBar = {
+            if (state.session != null) Surface(tonalElevation = 3.dp) {
+                Row(Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 8.dp)) {
+                    val enabled = !state.busy && !state.signOutPrompt
+                    TextButton(enabled = enabled, onClick = viewModel::refresh, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Refresh") }
+                    if (workViewModel != null) TextButton(enabled = enabled, onClick = {
+                        state.session?.let(workViewModel::show)
+                    }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Recovery") }
+                    TextButton(enabled = enabled, onClick = viewModel::logout, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Sign out") }
+                }
+            }
         }) { padding ->
             Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -64,6 +88,11 @@ fun OnlineScreen(viewModel: OnlineViewModel, onBack: () -> Unit) {
                     Text("Last checked ${formatTime(Instant.ofEpochMilli(checked))}" +
                         if (state.updateFailed) " · Update unavailable" else " · Auto-updates while open",
                         style = MaterialTheme.typography.labelSmall)
+                }
+                if (state.workCheckFailed) Text("Account drafts could not be checked. They are kept on this phone; use Recovery to retry.",
+                    style = MaterialTheme.typography.bodySmall)
+                else if (state.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.quarantined }) {
+                    Text("${state.accountWork.sumOf { it.work.dirty }} unsynced account drafts · Recovery available", style = MaterialTheme.typography.labelMedium)
                 }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -114,7 +143,7 @@ fun OnlineScreen(viewModel: OnlineViewModel, onBack: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(note.title?.ifBlank { "Untitled note" } ?: "Private note",
-                                            style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         Text(status(note), style = MaterialTheme.typography.labelSmall)
                                         val date = when (state.filter) {
                                             "archived" -> note.archivedAt
@@ -132,6 +161,20 @@ fun OnlineScreen(viewModel: OnlineViewModel, onBack: () -> Unit) {
                 }
             }
         }
+        if (state.signOutPrompt) AlertDialog(onDismissRequest = viewModel::cancelSignOut,
+            title = { Text("Keep your account drafts") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (state.workCheckFailed) "Pending drafts could not be checked. Signing out keeps account work encrypted on this phone."
+                        else "${state.accountWork.sumOf { it.work.drafts }} account drafts · ${state.accountWork.sumOf { it.work.dirty }} unsynced · ${state.retainedRecoveryFiles} retained recovery files. Signing out keeps them encrypted on this phone and pauses uploads.")
+                    Text("Save an account recovery backup before changing devices or clearing app data.")
+                    if (workViewModel != null) OutlinedButton(onClick = {
+                        viewModel.cancelSignOut(); state.session?.let(workViewModel::show)
+                    }) { Text("Account recovery") }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::confirmSignOut, modifier = Modifier.testTag("account-signout-confirm")) { Text("Sign out and keep drafts") } },
+            dismissButton = { TextButton(onClick = viewModel::cancelSignOut) { Text("Stay signed in") } })
     }
 }
 

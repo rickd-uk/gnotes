@@ -145,6 +145,78 @@ class LiveMobileIntegrationTest {
             assertEquals("resolved", controller.resolveConflict(review, ConflictChoice.USE_LOCAL))
             assertEquals(1, controller.synchronize(scope).committed)
             assertEquals(mine.markdown, controllerApi.readNote(session, create.noteId).markdown)
+            work.edit(scope, create.noteId, DraftText("Recovery draft", "Keep offline phone edits", emptyList()))
+            val recoveryBundle = AccountRecoveryBundle(scope, "active", listOf(checkNotNull(work.draft(scope, create.noteId))),
+                emptyList(), work.control(scope))
+            val recovery = AccountRecoveryController(AccountRecoverySource { recoveryBundle }, MobileUploadClient(controllerApi))
+            val recoveryDocument = object : dev.rickd.gnotes.data.RecoveryDocument {
+                var bytes = ByteArray(0)
+                override fun read() = ByteArrayInputStream(bytes)
+                override fun write(archive: ByteArray) { bytes = archive.copyOf() }
+            }
+            recovery.export(scope, recoveryDocument, "Synthetic recovery passphrase".toCharArray())
+            assertEquals(recoveryBundle.drafts, recovery.openForAccount(scope.accountId, recoveryDocument,
+                "Synthetic recovery passphrase".toCharArray()).drafts)
+            assertEquals(mine.markdown, controllerApi.readNote(session, create.noteId).markdown)
+            val privateId = notes.first { it.kind == "private" }.id
+            val restricted = AccountRecoveryBundle(scope, "active", listOf(AccountDraft(privateId, 1, 0,
+                mine, 1, mine, status = "restricted")), emptyList(), UploadControl())
+            val restrictedRecovery = AccountRecoveryController(AccountRecoverySource { restricted }, MobileUploadClient(controllerApi))
+            val previousArchive = recoveryDocument.bytes.copyOf()
+            assertTrue(runCatching { restrictedRecovery.export(scope, recoveryDocument,
+                "Synthetic recovery passphrase".toCharArray()) }.isFailure)
+            assertArrayEquals(previousArchive, recoveryDocument.bytes)
+        }
+        val recoveryIds = MobileProtocol.objectFrom(transport.request("GET", "/__fixture/recovery-context", null, null, null).body)
+        val privateRecoveryId = recoveryIds.getValue("private").jsonPrimitive.content
+        val deletedRecoveryId = recoveryIds.getValue("deleted").jsonPrimitive.content
+        val otherRecoveryId = recoveryIds.getValue("other").jsonPrimitive.content
+        val recoveryCheck = LocalRecoveryCheck(scope, "copy", "a".repeat(64), listOf(privateRecoveryId, deletedRecoveryId))
+        fun recoveryProof(code: String, privacy: String = "123456") = LocalRecoveryProof("Synthetic Android password".toCharArray(), code.toCharArray(), privacy.toCharArray())
+        val wrongPrivacy = recoveryProof("b".repeat(32), "999999")
+        assertEquals("recovery_proof_invalid", assertThrows(OnlineFailure::class.java) {
+            api.authorizeLocalRecovery(session, recoveryCheck, wrongPrivacy)
+        }.code)
+        assertTrue(wrongPrivacy.password.all { it == '\u0000' } && wrongPrivacy.privacyCode.all { it == '\u0000' })
+        api.authorizeLocalRecovery(session, recoveryCheck, recoveryProof("b".repeat(32)))
+        assertEquals("mfa_proof_required", assertThrows(OnlineFailure::class.java) {
+            api.authorizeLocalRecovery(session, recoveryCheck, recoveryProof("b".repeat(32)))
+        }.code)
+        assertEquals("private", api.readAccountNote(session, privateRecoveryId).kind)
+        assertEquals("deleted", api.readAccountNote(session, deletedRecoveryId).kind)
+        val deniedRecovery = LocalRecoveryCheck(scope, "review", "a".repeat(64), listOf(privateRecoveryId, otherRecoveryId))
+        assertEquals("note_unavailable", assertThrows(OnlineFailure::class.java) {
+            api.authorizeLocalRecovery(session, deniedRecovery, recoveryProof("c".repeat(32)))
+        }.code)
+        api.authorizeLocalRecovery(session, recoveryCheck, recoveryProof("c".repeat(32))) // Denied batch did not spend proof.
+        kotlinx.coroutines.runBlocking {
+            val preserved = DraftText("Preserved private phone draft", "Synthetic recovery text kept on the phone", listOf("tag"))
+            val proofBundle = AccountRecoveryBundle(scope, "quarantined", listOf(privateRecoveryId, deletedRecoveryId).map {
+                AccountDraft(it, 1, 0, preserved, 1, preserved, status = "restricted")
+            }, emptyList(), UploadControl())
+            val proofArchive = AccountRecoveryArchive.encrypt(proofBundle, "Synthetic archive passphrase".toCharArray())
+            val document = object : dev.rickd.gnotes.data.RecoveryDocument {
+                override fun read() = ByteArrayInputStream(proofArchive)
+                override fun write(archive: ByteArray) = error("No output during proof review")
+            }
+            val controller = AccountRecoveryController(AccountRecoverySource { proofBundle }, MobileUploadClient(api))
+            val required = runCatching { controller.openForAccount(scope.accountId, document, "Synthetic archive passphrase".toCharArray()) }
+                .exceptionOrNull() as LocalRecoveryProofRequired
+            val opened = controller.openForAccount(scope.accountId, document, "Synthetic archive passphrase".toCharArray(),
+                LocalRecoveryAuthorization(required.check, recoveryProof("d".repeat(32))))
+            assertEquals(proofBundle.drafts, opened.drafts)
+            val copyRequired = runCatching {
+                controller.withOpenedArchive(scope.accountId, document, "Synthetic archive passphrase".toCharArray(), action = "copy",
+                    selectedNoteId = privateRecoveryId, expectedGeneration = 1) { _, _ -> error("Proof was not supplied") }
+            }.exceptionOrNull() as LocalRecoveryProofRequired
+            assertEquals(listOf(privateRecoveryId), copyRequired.check.noteIds)
+            var copied: DraftText? = null
+            controller.withOpenedArchive(scope.accountId, document, "Synthetic archive passphrase".toCharArray(), action = "copy",
+                authorization = LocalRecoveryAuthorization(copyRequired.check, recoveryProof("e".repeat(32))),
+                selectedNoteId = privateRecoveryId, expectedGeneration = 1) { recovered, _ -> copied = recovered.drafts.single { it.noteId == privateRecoveryId }.text }
+            assertEquals(preserved, copied)
+            assertEquals("private", api.readAccountNote(session, privateRecoveryId).kind)
+            assertEquals("deleted", api.readAccountNote(session, deletedRecoveryId).kind)
         }
         api.logout(session)
         assertNull(saved.value)

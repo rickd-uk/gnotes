@@ -16,4 +16,6 @@ interface NotesRepository {
     suspend fun save(note: LocalNote)
     /** Inserts independent copies atomically. Must never replace existing notes. */
     suspend fun restoreCopies(notes: List<LocalNote>): Int
+    /** Explicit account recovery copy. A stable source must never overwrite or duplicate a prior copy. */
+    suspend fun recoverAccountCopy(source: String, title: String, markdown: String): String = throw UnsupportedOperationException()
 }

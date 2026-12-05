@@ -2,6 +2,7 @@ package dev.rickd.gnotes.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.rickd.gnotes.security.PreservingCipherFactory
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,9 @@ data class NoteEntity(
     fun toNote() = LocalNote(id, title, markdown, generation, updatedAt)
 }
 
+@Entity(tableName = "recovery_copies")
+data class RecoveryCopyRow(@PrimaryKey val source: String, val noteId: String)
+
 @Dao
 abstract class NoteDao {
     @Query("SELECT * FROM local_notes ORDER BY updatedAt DESC, id ASC")
@@ -33,6 +37,22 @@ abstract class NoteDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     abstract suspend fun insertRecovered(notes: List<NoteEntity>)
 
+    @Query("SELECT * FROM recovery_copies WHERE source = :source")
+    protected abstract suspend fun recoveryCopy(source: String): RecoveryCopyRow?
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun recordCopy(row: RecoveryCopyRow)
+    @Transaction
+    open suspend fun recoverAccountCopy(source: String, note: NoteEntity): String {
+        require(source.length in 1..256 && note.generation == 0L)
+        recoveryCopy(source)?.let {
+            check(find(it.noteId) != null) { "The previous recovery copy was removed; review before recovering again" }
+            return it.noteId // Preserve subsequent user edits, including an uncertain prior result.
+        }
+        insertRecovered(listOf(note))
+        recordCopy(RecoveryCopyRow(source, note.id))
+        return note.id
+    }
+
     @Transaction
     open suspend fun save(note: NoteEntity) {
         val previous = find(note.id)
@@ -44,7 +64,7 @@ abstract class NoteDao {
     }
 }
 
-@Database(entities = [NoteEntity::class], version = 1, exportSchema = true)
+@Database(entities = [NoteEntity::class, RecoveryCopyRow::class], version = 2, exportSchema = true)
 abstract class NotebookDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
 
@@ -60,6 +80,11 @@ abstract class NotebookDatabase : RoomDatabase() {
                 .openHelperFactory(PreservingCipherFactory(secret))
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                 .addCallback(durabilityCallback())
+                .addMigrations(object : Migration(1, 2) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE IF NOT EXISTS recovery_copies (source TEXT NOT NULL, noteId TEXT NOT NULL, PRIMARY KEY(source))")
+                    }
+                })
                 // No destructive migration or plaintext fallback.
                 .build()
         }
@@ -87,6 +112,9 @@ class RoomNotesRepository(private val database: NotebookDatabase) : NotesReposit
     override suspend fun save(note: LocalNote) {
         database.notes().save(NoteEntity(note.id, note.title, note.markdown, note.generation, note.updatedAt))
     }
+
+    override suspend fun recoverAccountCopy(source: String, title: String, markdown: String): String =
+        database.notes().recoverAccountCopy(source, NoteEntity(UUID.randomUUID().toString(), title, markdown, 0, System.currentTimeMillis()))
 
     override suspend fun restoreCopies(notes: List<LocalNote>): Int {
         val copies = notes.map {

@@ -141,7 +141,7 @@ func runMobileReadTests(t *testing.T, key []byte) {
 		}
 		if result["protocol"] != float64(1) || result["account_id"] != accountID || result["epoch"] != f.epoch ||
 			result["username"] != "rick" || result["csrf_token"] != f.login.csrf ||
-			!reflect.DeepEqual(result["capabilities"], []any{"read", "snapshot", "changes", "create", "edit"}) {
+			!reflect.DeepEqual(result["capabilities"], []any{"read", "snapshot", "changes", "create", "edit", "local_recovery"}) {
 			t.Fatalf("session identity/capability mismatch: %+v", result)
 		}
 		limits, ok := result["limits"].(map[string]any)

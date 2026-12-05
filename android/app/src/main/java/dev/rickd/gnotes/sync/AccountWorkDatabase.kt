@@ -36,6 +36,12 @@ data class UploadControlRow(@PrimaryKey val scope: String, val reason: String?, 
 abstract class AccountWorkDao {
     @Query("SELECT * FROM account_partitions WHERE scope = :scope")
     abstract suspend fun partition(scope: String): PartitionRow?
+    @Query("SELECT * FROM account_partitions WHERE accountId = :account ORDER BY epoch")
+    abstract suspend fun partitions(account: String): List<PartitionRow>
+    @Transaction
+    open suspend fun pauseAccount(account: String) {
+        for (partition in partitions(account)) uploadControl(UploadControlRow(partition.scope, "sign_in", 0, 0))
+    }
     @Query("SELECT * FROM account_drafts WHERE scope = :scope AND noteId = :id")
     abstract suspend fun draft(scope: String, id: String): DraftRow?
     @Query("SELECT * FROM account_operations WHERE scope = :scope AND noteId = :id")
@@ -61,6 +67,31 @@ abstract class AccountWorkDao {
     abstract suspend fun pendingNoteIds(scope: String): List<String>
     @Query("SELECT * FROM account_drafts WHERE scope = :scope")
     abstract suspend fun allDrafts(scope: String): List<DraftRow>
+
+    @Query("SELECT * FROM account_operations WHERE scope = :scope LIMIT 10001")
+    protected abstract suspend fun allOperations(scope: String): List<OperationRow>
+
+    @Query("SELECT * FROM account_drafts WHERE scope = :scope LIMIT 10001")
+    protected abstract suspend fun recoveryDrafts(scope: String): List<DraftRow>
+    @Query("SELECT COALESCE((SELECT SUM(length(CAST(encoded AS BLOB))) FROM account_drafts WHERE scope = :scope), 0) + COALESCE((SELECT SUM(length(CAST(encodedText AS BLOB))) FROM account_operations WHERE scope = :scope), 0)")
+    protected abstract suspend fun recoveryTextBytes(scope: String): Long
+
+    /** A consistent recovery snapshot, including quarantined work. Not an authorized preview. */
+    @Transaction
+    open suspend fun recoverySnapshot(scope: AccountScope): AccountRecoveryBundle {
+        val partition = checkNotNull(partition(scope.key))
+        require(partition.accountId == scope.accountId && partition.epoch == scope.epoch && partition.scope == scope.key)
+        require(recoveryTextBytes(scope.key) <= dev.rickd.gnotes.security.RecoveryArchive.MAX_PAYLOAD_BYTES) {
+            "Account work exceeds this recovery format's size limit"
+        }
+        val rows = recoveryDrafts(scope.key)
+        require(rows.size <= 10000)
+        return AccountRecoveryBundle(scope, partition.state, rows.map { row ->
+            require(row.scope == scope.key)
+            row.draft().also { require(it.noteId == row.noteId) }
+        }, allOperations(scope.key).map { it.operation(scope) },
+            uploadControl(scope.key)?.let { UploadControl(it.reason, it.retryAt, it.failures) } ?: UploadControl())
+    }
 
     private suspend fun active(scope: AccountScope) {
         check(partition(scope.key)?.state == "active") { "Account partition requires reconciliation" }
@@ -171,9 +202,10 @@ abstract class AccountWorkDao {
 }
 
 /** Separate durable work store. Never run disposable reader-cache cleanup against this database. */
-@Database(entities = [PartitionRow::class, DraftRow::class, OperationRow::class, UploadControlRow::class], version = 2, exportSchema = true)
+@Database(entities = [PartitionRow::class, DraftRow::class, OperationRow::class, UploadControlRow::class, RecoveryStageRow::class, RecoveryStageChunk::class], version = 3, exportSchema = true)
 abstract class AccountWorkDatabase : RoomDatabase() {
     abstract fun work(): AccountWorkDao
+    abstract fun recoveryStages(): RecoveryStageDao
     companion object {
         const val NAME = "account-work.db"
         fun open(context: Context, secret: ByteArray, name: String = NAME): AccountWorkDatabase {
@@ -185,6 +217,12 @@ abstract class AccountWorkDatabase : RoomDatabase() {
                 .addMigrations(object : Migration(1, 2) {
                     override fun migrate(db: SupportSQLiteDatabase) {
                         db.execSQL("CREATE TABLE IF NOT EXISTS account_upload_control (scope TEXT NOT NULL, reason TEXT, retryAt INTEGER NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY(scope))")
+                    }
+                }, object : Migration(2, 3) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE IF NOT EXISTS recovery_stages (id TEXT NOT NULL, accountId TEXT NOT NULL, epoch TEXT NOT NULL, digest TEXT NOT NULL, createdAt INTEGER NOT NULL, drafts INTEGER NOT NULL, pending INTEGER NOT NULL, archiveBytes INTEGER NOT NULL, PRIMARY KEY(id))")
+                        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_recovery_stages_accountId_digest ON recovery_stages(accountId,digest)")
+                        db.execSQL("CREATE TABLE IF NOT EXISTS recovery_stage_chunks (stageId TEXT NOT NULL, piece INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY(stageId,piece))")
                     }
                 }).build()
         }
@@ -220,4 +258,9 @@ class RoomAccountWorkStore(private val database: AccountWorkDatabase) : AccountW
         return WorkSummary(drafts.size, drafts.count { it.dirty }, dao.pendingNoteIds(scope.key).size,
             drafts.count { it.status != "ready" }, drafts.count { it.status == "restricted" }, partitionState(scope) == "quarantined")
     }
+}
+
+/** Does not open the work database during normal reader startup. */
+class RoomAccountRecoverySource(private val database: AccountWorkDatabase) : AccountRecoverySource {
+    override suspend fun snapshot(scope: AccountScope) = database.work().recoverySnapshot(scope)
 }

@@ -2,9 +2,14 @@
 
 The first application milestone is a native Kotlin/Compose notebook, separate
 from the website's notes. Application ID: `dev.rickd.gnotes.preview`; launcher
-name: **GNotes Preview**. Current build: `0.2.5-uploader-foundation`. Android 8.0/API 26 or
+name: **GNotes Preview**. Current installed build: `0.2.10-recovery-proof-ui`. All 33 selected Pixel checks
+pass (24 storage, nine screen); the normal app reopened with data preserved. Android 8.0/API 26 or
 later is required; compile/target SDK is 36. It uses the debug signing key for
 development; a durable production signing arrangement remains a release gate.
+
+The installed recovery-proof dialog/controller is capability-gated. Server rc.25
+does not yet provide the new endpoint; a server release is required for real-account
+private/deleted recovery. Host and synthetic device checks pass.
 
 ## What works
 

@@ -28,6 +28,7 @@ func registerMobileRoutes(mux *http.ServeMux) {
 	mux.HandleFunc(mobilePrefix+"snapshots/page", mobileRead(mobileSnapshotPageHandler))
 	mux.HandleFunc(mobilePrefix+"changes", mobileRead(mobileChangesHandler))
 	mux.HandleFunc(mobilePrefix+"operations", mobileOperationHandler)
+	mux.HandleFunc(mobileRecoveryPath, mobileRecoveryHandler)
 	// Unknown/unimplemented mobile routes must not fall through to web assets.
 	mux.HandleFunc(mobilePrefix, func(w http.ResponseWriter, r *http.Request) {
 		mobileError(w, http.StatusNotFound, "endpoint_unavailable", "This mobile endpoint is not available.", false)
@@ -159,7 +160,7 @@ func mobileSessionHandler(r *http.Request, _ *sql.Tx, session mobileSession) (an
 		Capabilities []string       `json:"capabilities"`
 		Limits       map[string]int `json:"limits"`
 	}{1, session.AccountID, session.Epoch, session.Username, session.CSRFToken,
-		[]string{"read", "snapshot", "changes", "create", "edit"}, map[string]int{
+		[]string{"read", "snapshot", "changes", "create", "edit", "local_recovery"}, map[string]int{
 			"request_bytes": maxJSONBodyBytes, "title_bytes": maxNoteTitleBytes,
 			"content_bytes": maxNoteBodyBytes, "page_items": mobilePageItems, "page_bytes": mobilePageBytes,
 		}}, nil

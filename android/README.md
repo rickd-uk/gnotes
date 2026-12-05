@@ -5,11 +5,12 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.5-uploader-foundation` includes HTTPS sign-in/MFA and a separate read-only online
+`0.2.10-recovery-proof-ui` includes HTTPS sign-in/MFA and a separate read-only online
 reader with an encrypted clean cache. See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
-and encrypted remembered sign-in. Version 0.2.5 is installed with app data retained;
-Eleven storage checks passed, including encrypted migration and controller restart. Owner
+and encrypted remembered sign-in. Version 0.2.10 is installed with app data retained;
+Storage/recovery and native screen checks cover encrypted migration, controller
+restart, account recovery provider streams, larger text and preserving sign-out. Owner
 remembered-sign-in/restart confirmation remains pending.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
 
@@ -22,6 +23,26 @@ Versions 0.2.4–0.2.5 add encrypted account draft/outbox storage, a serialized
 uploader and guarded conflict-decision methods. It is not connected to the normal editing UI or a worker yet; online
 notes remain read-only. See [OUTBOX-FOUNDATION.md](OUTBOX-FOUNDATION.md) for storage
 invariants, verification and the remaining integration gates.
+
+Version 0.2.6 adds internal encrypted account-draft export and authorized archive
+opening, preserving frozen operations and quarantined work. It is not wired to a
+screen or active-outbox restore. See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
+Version 0.2.7 adds the account recovery screen, file verification and pending-work
+sign-out disclosure. It also begins the website-inspired theme and phone bottom
+controls. Operational reconciliation and the account editor are still
+required before daily use; the Pixel 6a remains the primary usability target.
+
+Version 0.2.8 adds persistent retained archives and explicit review/keep/local-copy
+choices. It is installed; all 23 Pixel storage checks and seven distinct native
+screen checks pass, alongside host checks. Normal app reopened with data preserved.
+Broader daily-use gates remain open. See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
+
+Installed 0.2.10 connects fresh account verification to current export and
+retained-file recovery actions. All 33 selected Pixel checks and host/controller
+integration checks pass; the normal app reopened with data preserved. The server
+endpoint is not deployed, so the new private/deleted recovery path remains gated
+on production rc.25 until server support is released. See
+[RECOVERY-AUTHORIZATION.md](RECOVERY-AUTHORIZATION.md).
 
 ## Implementation sequence
 
@@ -47,7 +68,7 @@ for features not yet implemented.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for findings, design decisions, and release
 gates. Server synchronization support was released as `v0.8.0-rc.24`.
 The Android preview can sign in and download/read online notes; uploading and
-two-way synchronization remain unimplemented.
+two-way synchronization are not enabled in the normal app.
 
 The next design step is specified in [SYNC-CONTRACT.md](SYNC-CONTRACT.md), with
 request/response examples and acceptance cases in
@@ -113,5 +134,6 @@ passed isolated Go/TLS/MFA/download integration; current device results and read
 limits are recorded in [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 Client upload protocol and durable draft/outbox storage are implemented internally
 in 0.2.4. The serialized uploader and explicit conflict-decision methods are implemented
-internally in 0.2.5. The editing/recovery UI, encrypted account-draft export and
+internally in 0.2.5. Encrypted account-draft export and authorized in-memory opening are implemented
+internally in 0.2.6. The editing/recovery UI, persistent recovery staging and
 dirty-data restored-server reconciliation remain unimplemented.

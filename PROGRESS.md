@@ -1,5 +1,382 @@
 # gnotes status
 
+Release checkpoint — 2026-12-05: owner requested commit (`gc`) and deployment
+(`^`). Saving the tested Android 0.2.6–0.2.10 recovery changes and guarded server
+authorization endpoint, then publishing v0.8.0-rc.26 through official Ubuntu CI.
+Production preflight confirms app, backup control and local backup timer active,
+healthy SQLite service and no active swap. Current SSH alias is KG (formerly KAG).
+Deployment and final backup/binary/assets audit are pending at this checkpoint.
+Earlier no-publication statements below describe historical checkpoints.
+
+Android 0.2.10 installed/verified; server release rehearsed locally — 2026-12-05:
+owner requested next (`>`), authorizing the pending Pixel switch/install/checks,
+then requested next again during verification. Installed app/test APKs with
+adb install -r, preserving data. Pixel was connected/unlocked; package manager
+confirms 0.2.10-recovery-proof-ui/versionCode 13. Direct instrumentation passed
+all 33 checks in one run, 151.308s: AccountWorkScreenTest (5), OnlineScreenTest (4),
+RecoveryStagingTest (7), and prior encrypted recovery/work/uploader/notebook/
+session/cache cases (17). New checks verify explicit proof submission, password
+eye/background field clearing, fresh bound proof for retain/review/copy and
+unchanged encrypted originals/provenance. These use only synthetic fixtures;
+no production note writes or proof submissions were made. Normal MainActivity
+reopened after tests. Installed app SHA-256 remains:
+b82515e04544688cf3c2c4c5deaeb69efb5c426a64b44f26ba34e77290864a97.
+Host validation remains 113 passing regular JVM tests, expanded real Kotlin/Go/TLS
+integration (12.13s), both builds, zero-error lint, alignment and whitespace checks.
+Broader daily-use/app-lock/lifecycle/landscape/full-picker gates remain open.
+
+Continued with local server release preparation, without publishing or deploying.
+make test-operations passed: 25 Python tests, ShellCheck, backup/replication/update/
+restore integrations, real-server restore rehearsal and encrypted migration/login/
+edit/backup/restore/wrong-key/restart rehearsal. Existing full Go/race/vet checks
+remain valid for unchanged production Go source. Built a workstation-only release
+preview using the CI package layout and build flags under
+/tmp/gnotes-recovery-release-preview, provisional label v0.8.0-recovery-local.
+All 31 packaged public files match current source; all 51 archive files match the
+packaging directory. Archive SHA256SUMS verified by construction/read-back.
+Archive: gnotes_v0.8.0-recovery-local_linux_amd64.tar.gz
+SHA-256: 1f8f962ca05d5527cb44f14ff2636337c6a76d13f631e838baafb0750837939e
+Binary SHA-256: a1c1aadc6ee80de730437d03c4f72b43787a533c1cd780656442e4f36293e524
+SOURCE.json records package hashes/base commit/dirty state; SMOKE.json records
+successful loopback health, SQLCipher startup/integrity, local_recovery capability,
+request-bound authorization and unchanged synthetic note. Smoke fixtures use fresh
+private temporary keys/databases, separate from the archive. Harness was adjusted
+for the existing plain-text health response and required first username rick;
+no product fix was needed. Local smoke server shut down after verification.
+
+This workstation archive is a packaging rehearsal, not an official release or
+production deployment asset. Official version is not selected/published; use a
+clean commit, annotated tag and the standard Ubuntu CI build for production.
+No commit/tag/push, remote staging or deployment was performed. Production remains
+last verified rc.25; its server lacks the new endpoint/capability. The installed
+app therefore keeps restricted recovery capability-gated despite the successful
+synthetic device and real Go/TLS tests. Separate getOutMoreApp code is untouched.
+
+Next: commit/review the accumulated tested changes, then publish/deploy server
+support through the established release workflow when requested. Preserve the
+validated encrypted pre-update backup and audit live capability/assets/binary/
+health after rollout. Afterwards finish operational reconciliation/conflict
+choices and account-editor integration without enabling unsafe replay or silently
+assigning local notes. Older candidate/device-coordination handoffs below are
+historical. Details: OPERATIONS.md, ROADMAP.md and android/RECOVERY-AUTHORIZATION.md.
+
+
+Connected recovery-proof UI candidate — 2026-12-05: owner requested next (`>`).
+Implemented/built 0.2.10-recovery-proof-ui/versionCode 13. Current-draft export and
+retained-file retain/verify/review/copy now issue content-free proof challenges
+only for owned private/deleted records and only when the server advertises
+local_recovery. Unsupported servers show an upgrade message without collecting
+credentials. The separate explicit dialog asks for backup passphrase, account
+password, fresh MFA/recovery code and configured privacy code; account-password
+eye defaults hidden. Inputs are not saved to activity state, are cleared before
+submission, and owned arrays clear on every result/cancellation. Backgrounding or
+account changes remove proof/review state. Rejected proofs require fresh explicit
+input; no credential retry runs automatically.
+
+Every retry reauthenticates and recomputes the exact context. Archive actions bind
+ciphertext SHA-256; export binds a deterministic, UUID-sorted binary draft snapshot
+with GNOTESAW-SNAPSHOT-V1/NUL domain prefix. Changed file/snapshot/epoch/action or
+restricted-note set cannot reuse a challenge. Export retains pre/post-KDF checks,
+consuming the single-use MFA proof only in the final check before output. Selected
+copy binds its note ID and reviewed generation and requests authority only for
+that draft. No bearer grant is cached, original queue/epochs remain untouched,
+and unknown/transferred ownership or >100 restricted records remains denied.
+Normal readable-note recovery remains available on older servers.
+
+Validation passed: 113 regular JVM tests (114 total, one opt-in integration
+skipped), both APKs, zero-error lint, 16 KiB alignment and whitespace checks.
+Expanded actual Kotlin/Go/TLS integration passed in 12.13s: controller challenge,
+proof-authorized private/deleted archive review, separately authorized selected
+private-draft copy, and unchanged normal private/deleted reads, plus earlier
+security/download/uploader cases. Production Go server logic is unchanged from
+the prior fully passing make check; only its synthetic integration fixture adds
+fresh proof codes. New native dialog and encrypted-storage proof cases COMPILE
+but have NOT RUN. Initial host run exposed loss of the existing pre-KDF export
+check while deferring MFA; restored both access checks with proof consumption only
+at the final one, and all regressions then passed.
+Candidate APK SHA-256:
+b82515e04544688cf3c2c4c5deaeb69efb5c426a64b44f26ba34e77290864a97.
+
+DEVICE COORDINATION PENDING: Pixel is connected/unlocked but foreground activity
+is app.getoutmore/.ActivitiesActivity. Asked asynchronously whether switching to
+GNotes and installing/testing 0.2.10 is okay; no answer yet. No install or phone
+app switch was performed. Installed GNotes remains verified 0.2.8/versionCode 11,
+with its prior 30 distinct device checks. Resume on confirmed availability:
+install app/test APKs via adb install -r, then directly instrument
+AccountWorkScreenTest (5), OnlineScreenTest (4), RecoveryStagingTest (7) and prior
+account recovery/work/uploader/local backup/notebook/session/cache tests (17),
+for 33 distinct selected device checks. Keep data; never uninstall/clear it or use
+Gradle connected tests. Reopen normal MainActivity after verification and record
+results/hash. The new proof dialog's 320dp/1.3x text/keyboard behavior is not yet
+physically validated.
+
+Server endpoint/capability is still local source only, absent from verified
+production rc.25. The capability gate prevents real-account restricted recovery
+until a separate server release. No deployment, production account writes, commit,
+tag or push. Changes remain uncommitted. After device verification, release server
+support when requested and finish operational reconciliation/conflict choices
+before native account editing/upload workers. Specs and boundaries:
+android/RECOVERY-AUTHORIZATION.md, android/ACCOUNT-RECOVERY.md and ROADMAP.md.
+
+
+Local recovery authorization foundation — 2026-12-05: owner requested next (`>`).
+Implemented local server POST /api/mobile/v1/recovery/check and optional
+local_recovery capability, plus Android 0.2.9-recovery-auth-foundation/versionCode
+12 internal API. The request binds current account/epoch, explicit local action,
+artifact SHA-256 and 1–100 note UUIDs. Requires current authenticated session/CSRF,
+fresh account password, enabled MFA and configured privacy code. Confirms current
+registry ownership of readable/private notes or owned deletion tombstones;
+transferred/unowned/unknown UUIDs remain uniformly denied. It returns only bound
+context/authorized=true, no note text or bearer token. Normal privacy/read states,
+notes/versions/events and operations are unchanged. Only security proof/limit
+state can change. Parsing is strict/16 KiB bounded; proof budget is persistent
+12 attempts/15 minutes. Bcrypt runs outside the transaction; final transaction
+rechecks session/account/epoch/password/privacy revision/ownership and atomically
+consumes MFA/reset budget. Failure rolls back MFA consumption.
+
+Android LocalRecoveryCheck/Proof and MobileApi.authorizeLocalRecovery serialize
+identity verification and POST under the credential monitor, gate on capability,
+validate every echoed context field, clear owned arrays/body bytes and never retry
+credentials, including CSRF or lost-response cases. Current recovery controller/UI
+is deliberately unchanged; this is not a reusable permission object, account-write
+capability, privacy unlock or automatic note recreation. Unknown ownership after
+a server restore remains blocked rather than assumed from archive metadata.
+
+Validation passed: 103 regular JVM tests (104 total, one opt-in integration skipped),
+plaintext/SQLCipher Go endpoint cases, full make check (all Go tests, race checks
+and vet), isolated actual Kotlin/Go/TLS integration in 10.01s, both APKs,
+zero-error Android lint, native 16 KiB alignment and whitespace checks. Race
+server suite passed in 294.603s. Initial sandboxed make check failed only because
+the existing Unix-socket test could not bind; approved host-side rerun passed.
+First expanded integration fixture inserted MFA recovery codes before their
+foreign-key factor and failed setup; corrected fixture ordering, then integration
+passed private+deleted recovery, privacy denial, one-time MFA, denied-batch proof
+preservation, unchanged normal privacy/deletion reads and previous client cases.
+Candidate app APK SHA-256:
+8aa2c84e6f71ba1d9bb7a8b4eece6259bec36900d724f24ba810fbf7bd0c595a.
+
+Candidate is built, NOT installed or device-tested. The Pixel remains on verified
+0.2.8/versionCode 11 with its 30 distinct passing device checks and original APK
+hash f6447fe55396d2186656bff45dbc8b152d711a7de42383e3ee0230a153d0a6f1.
+No production endpoint/capability, account writes, deployment, tag, commit or push.
+Web baseline remains last verified rc.25. Changes remain uncommitted.
+
+Next: wire deliberate proof entry and immediate matching recovery action into
+current/retained draft flows, retaining provenance and generation/content guards
+and clearing proof/review state on backgrounding/account changes. Release the
+server endpoint/capability before enabling this against production; it is absent
+on rc.25. Complete operational reconciliation/conflict choices before native
+account editing/upload workers, and continue the website-inspired Pixel UX.
+Specification and rollout boundary: android/RECOVERY-AUTHORIZATION.md.
+
+
+Android 0.2.8 screen verification complete — 2026-12-05: owner unlocked Pixel
+and replied `.`. Confirmed showing=false/inputRestricted=false and installed
+0.2.8-staged-recovery/versionCode 11. Direct AccountWorkScreenTest (3) and
+OnlineScreenTest (4) initially ran in 20.926s: six passed; the recovery-copy flow
+reached the correct success message but its test used assertTextContains with the
+default exact-match behavior against shorter text. Corrected that test assertion
+to substring=true, rebuilt the test APK and lint, installed the test APK only with
+adb install -r, and reran that single case successfully in 3.226s. No product-code
+change or app APK replacement was needed; all seven distinct screen checks now
+pass. Coverage includes 320dp/1.3x text, passphrase confirmation/clearing,
+background secret dismissal, verified file counts, explicit retained-draft review
+and local-copy confirmation, native sign-in/MFA/privacy, foreground updates and
+preserving sign-out/recovery navigation.
+
+Together with the preceding 23 storage checks (95.155s), all 30 distinct selected
+Pixel checks pass on the installed 0.2.8 source/build. Host validation remains
+98 passing regular JVM tests plus separate Kotlin/Go/TLS integration, both APKs,
+zero-error lint, native 16 KiB alignment and whitespace checks. App APK SHA-256 is
+unchanged: f6447fe55396d2186656bff45dbc8b152d711a7de42383e3ee0230a153d0a6f1.
+Normal dev.rickd.gnotes.MainActivity reopened after testing. App data was preserved;
+all test notes/databases/accounts are synthetic and no production account writes
+were made. Separate getOutMoreApp project is unchanged.
+
+The selected 0.2.8 device-verification gate is complete. Broader landscape,
+interactive system-picker, process-kill/reboot/full-storage, app-lock and full
+accessibility/daily-use gates remain; synthetic screen tests do not claim owner
+confirmation that remembered sign-in survives reopening. Online editing/upload
+workers remain disabled. Next: operational account-work reconciliation and an
+authorized unavailable/deleted-note recovery path, then native account-editor/
+sync/conflict integration and continued website-inspired Pixel usability work.
+Source/docs remain uncommitted; no tag, remote push or server deployment. Older
+pending-unlock/candidate handoffs below are historical.
+
+
+Android 0.2.8 installed; storage verified, screen checks pending — 2026-12-05:
+owner requested next (`>`), authorizing the pending Pixel verification. Installed
+0.2.8-staged-recovery/versionCode 11 and test APK via adb install -r, preserving
+app data. Package manager confirms versionCode 11/versionName 0.2.8-staged-recovery.
+App APK SHA-256 remains
+f6447fe55396d2186656bff45dbc8b152d711a7de42383e3ee0230a153d0a6f1.
+
+Direct instrumentation passed all 23 synthetic storage checks in 95.155s:
+RecoveryStagingTest (6), AccountRecoveryStorageTest (4), AccountWorkTest (4),
+AccountUploaderStorageTest (3), RecoveryRestoreTest (2), EncryptedNotebookTest (2),
+EncryptedSessionTest (1) and OnlineCacheTest (1). This verifies preserving account
+v2→v3 and notebook v1→v2 migrations, prior account v1 migration chain, encrypted
+retention/reopen and original-file preservation, fresh privacy/account gates,
+idempotent recovery copies preserving later edits, provenance/chunk write rollback,
+quotas, >2 MiB multi-chunk file reopen and missing-chunk rejection, plus prior
+notebook/backup/session/cache/uploader behavior. All databases/files are synthetic;
+no production account writes. Existing host validation remains 98 passing regular
+JVM tests, isolated Kotlin/Go/TLS integration, both APK builds, zero-error lint,
+16 KiB alignment and whitespace checks. No source changes or new host reruns
+were needed for this verification.
+
+STILL REQUIRED: Pixel is locked (showing=true/inputRestricted=true). Asked owner
+to unlock/leave it awake and reply `.`; awaiting that action. Do not run the seven
+native screen tests until unlocked: directly instrument AccountWorkScreenTest
+(3) and OnlineScreenTest (4), then reopen normal MainActivity and record results.
+The normal app has not been reopened after this storage run. The new screen tests
+compile but prior 0.2.7 screen results do not validate 0.2.8. Device-use coordination
+from the older handoff was superseded by the owner's next-step request; the current
+remaining input is unlocking the Pixel. Separate getOutMoreApp work is unchanged.
+
+Changes remain uncommitted; no tag, push or server deployment. Complete the pending
+screen checks before marking 0.2.8 device verification complete, then continue the
+operational reconciliation/authorized unavailable-note recovery and account-editor
+sequence in ROADMAP.md. Keep website-inspired Pixel usability work alongside it.
+
+
+Android staged recovery candidate — 2026-12-05: owner requested next (`>`).
+Implemented 0.2.8-staged-recovery/versionCode 11, built but NOT installed. Added
+explicit file retention, passphrase-authorized retained draft review, Keep retained
+file and separately confirmed Save local recovery copy. Original encrypted bytes,
+account drafts, epochs and immutable operations are retained; no upload/replay,
+reactivation, automatic merge or account editing is enabled. Local copies contain
+title and complete Markdown; account tags remain in the retained file, disclosed
+before confirmation. Review text/selections/dialogs clear on backgrounding/account
+change. Each review/copy rechecks original-account/current privacy access; private,
+unavailable/deleted server-derived notes still block recovery pending a separate
+authorized path.
+
+Account-work schema 2→3 adds immutable staged-file metadata and 64 KiB ciphertext
+chunks, atomically committed to SQLCipher with count/length/digest checks and
+20-file/64 MiB quotas without eviction. Chunking avoids Android CursorWindow's
+large-row limit. Only explicit authorized retention can create the account-work
+store when absent. Notebook schema 1→2 adds recovery-copy provenance committed
+atomically with the local note. Retrying a committed copy returns its prior ID
+without overwriting later edits. Notebook recovery uses its existing repository
+so list observation remains connected. Original local backup format is unchanged.
+Retained-file counts now participate in preserving sign-out disclosure.
+
+Host validation passed: 98 regular JVM tests (99 total, opt-in integration skipped),
+separate real Kotlin/Go/TLS integration (8.23s), both APK builds, zero-error lint,
+16 KiB native alignment and whitespace checks. Candidate app APK SHA-256:
+f6447fe55396d2186656bff45dbc8b152d711a7de42383e3ee0230a153d0a6f1.
+New instrumentation tests COMPILE but have NOT RUN: encrypted stage/reopen,
+copy/retry preserving later edits, wrong-account/privacy denial, v2→v3 account-work
+and v1→v2 notebook migrations, copy-provenance rollback, quotas, multi-chunk archive
+above 2 MiB with partial-insert rollback/missing-chunk rejection, and native
+review/copy confirmation with narrow layout/larger text. Prior 0.2.7 device results
+do not validate this candidate. Current installed GNotes remains 0.2.7/versionCode
+10 with data preserved. No new install, push, commit, tag or server deployment;
+no production account writes.
+
+DEVICE COORDINATION PENDING: adb reports Pixel foreground activity
+app.getoutmore/.MainActivity. Owner's other AI is developing getOutMoreApp, a
+separate project. Asked asynchronously whether the Pixel can switch to GNotes for
+tests; no answer yet. Do not interrupt the other app or assume elapsed time is
+approval. Resume when the owner confirms device availability: install final app
+and test APKs via adb install -r (never clear/uninstall), directly run
+RecoveryStagingTest, AccountWorkScreenTest, OnlineScreenTest and the existing
+recovery/account-work/uploader/notebook/session/cache regressions. Record exact
+results/hash; do not use Gradle connected tests that may uninstall the preview.
+After staging passes, continue operational reconciliation and authorized
+unavailable/deleted-note recovery, then native account editing and integrated sync
+release gates. Complete website-inspired Pixel usability alongside editing.
+Details: android/ACCOUNT-RECOVERY.md and ROADMAP.md.
+
+
+Android recovery UI and account lifecycle — 2026-12-05: owner requested next (`>`).
+Implemented and installed 0.2.7-recovery-ui/versionCode 10 with adb install -r,
+preserving app data. Online reader now has bottom Refresh/Recovery/Sign out
+controls and shares the website's paper/ink/green theme with the local notebook.
+Recovery screen lists original-account draft partitions, exports encrypted backups
+with passphrase confirmation, and verifies account archives (including older
+epochs on a fresh installation), displaying counts only. Verification does not
+import notes, replay operations or replace live drafts. File selection survives
+its expected activity pause; backgrounding clears secret dialogs/results and
+cancels recovery without stale success. Retained account access is shared across
+activity recreation, without retaining an Activity context.
+
+Verified reader startup checks existing work only; it never creates account-work.db
+when absent. A fresh server epoch quarantines older partitions. Sign-out rechecks
+pending work, discloses unknown counts, offers Recovery/Stay signed in/Sign out and
+keep drafts, and persists account-scoped sign-in upload holds before credential
+and disposable-cache cleanup. All durable drafts/operations are preserved.
+No production uploader or account editor is enabled. Account authorization loss
+cannot publish downloaded notes after lifecycle verification fails.
+
+Validation: 92 regular JVM tests passed (93 total, one opt-in integration skipped),
+both APK builds, zero-error lint, native 16 KiB alignment and whitespace checks.
+Separate real Kotlin/Go/TLS integration passed. Twenty-three distinct synthetic
+Pixel checks passed across direct runs: the initial 23-test run had 22 passes and
+one new UI-test scrolling assumption failure; corrected the test to scroll the
+LazyColumn to its offscreen verification card. Final installed build then passed
+all ten recovery UI/reader/lifecycle/storage checks in 36.204s, including the
+corrected case. Earlier passing checks include local backup/key/session/cache and
+uploader persistence. Narrow 320dp layout and 1.3x text checks pass. These do not
+claim landscape, full interactive system-picker, process-kill/reboot/full-storage
+or complete accessibility validation. Installed app APK SHA-256:
+eac374073667c3c253a9e9b5c9aa6ee62b9fc452bd77466919c428f828930fb1.
+Changes remain uncommitted; no new tag, push or server deployment. No production
+account writes. Web baseline remains last verified v0.8.0-rc.25.
+
+Next: persistent recovery staging and explicit reconciliation/copy choices,
+including authorized unavailable/deleted-note recovery, then the native account
+editor and integrated sync/conflict/lifecycle gates. Continue website-inspired
+note-list/editor/navigation usability work on the Pixel 6a before daily use.
+Remembered-sign-in owner confirmation is still pending. Details:
+android/ACCOUNT-RECOVERY.md and ROADMAP.md.
+Owner clarified the other AI is developing getOutMoreApp, not GNotes. Code work
+is separate; coordinate Pixel installs/tests if the projects share that device.
+
+
+Android account recovery foundation — 2026-12-05: owner requested continuation
+(`>`) after confirming the website as the Android visual/workflow reference,
+adapted to the Pixel 6a. Implemented and installed internal
+0.2.6-account-recovery/versionCode 9 using adb install -r, preserving app data.
+Added a transactional, bounded single-account/epoch SQLCipher recovery snapshot,
+a separate passphrase-encrypted GNOTESAW archive preserving base/local/remote
+versions and generations, frozen operation identities/payloads, partition state
+and retry/auth controls, plus explicit export and authorized in-memory opening.
+No active-outbox restore/replay is performed. Fresh original-account and per-note
+privacy checks gate access; authorization runs again after encryption before
+writing. API recovery/uploader identity+read now shares the credential monitor.
+Private/deleted/unavailable server-derived notes block the entire action without
+skipping or discarding work. Originally local creates have a narrow structured-404
+exception. Same-account old-epoch recovery retains quarantine and never activates
+or edits a partition. File success requires closed-stream exact bounded encrypted
+read-back; cancellation/failure clears owned passphrase arrays.
+
+Validation: 80 regular JVM tests passed (81 total, one opt-in integration skipped),
+including 15 account-recovery cases and a new concurrent account/read regression.
+Separate real Kotlin/Go/TLS integration passed authorized export/open and private
+note rejection without recovery server writes, plus previous auth/MFA/download/
+uploader/conflict cases. Both APKs build; lint zero errors; native 16 KiB alignment
+and whitespace checks pass. Fifteen direct Pixel checks passed in 37.362s,
+including two new independent-archive/SQLCipher/provider/quarantine recovery tests
+and existing local backup, key/session/cache and uploader tests. Normal
+MainActivity reopened afterward. Installed app APK SHA-256:
+0189fc010efc348f0fc631b6f6def06a0141ff0101c47021c1f7569ed68bc597.
+No production account writes or server deployment. Changes remain uncommitted;
+no new tag or remote push. Web baseline remains last verified v0.8.0-rc.25.
+
+Next: wire deliberate account recovery/export and pending-work/sign-out disclosure
+UI, persistent recovery staging and explicit epoch/restricted/unavailable-note
+reconciliation, then verified account lifecycle/editor integration. Follow the
+website's terminology, colors, note presentation and workflows with Pixel 6a
+navigation, touch, keyboard and Back behavior; usability work belongs before
+primary daily use. Current UI has not changed and online notes remain read-only;
+normal reader startup still does not open account-work.db. Broader lifecycle,
+process-kill/reboot/full-storage and app-lock gates remain. Remembered-sign-in
+owner confirmation is still pending. Details: android/ACCOUNT-RECOVERY.md,
+android/OUTBOX-FOUNDATION.md and ROADMAP.md. Older sign-off below is historical.
+
+
 Session saved at owner sign-off — 2026-12-01: owner requested “save progress &
 future progress. bye!” Saving both Android foundation stages as a local Git
 checkpoint and stopping. Installed Android 0.2.5-uploader-foundation/versionCode 8

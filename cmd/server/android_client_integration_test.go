@@ -26,8 +26,17 @@ func TestAndroidClientIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustRecoveryExec(t, "UPDATE users SET password_hash=?", hash)
+	privacyHash, err := hashPassword("123456")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustRecoveryExec(t, "INSERT INTO privacy_settings(user_id,code_hash,revision) VALUES(1,?,1)", privacyHash)
+
 	const secret = "JBSWY3DPEHPK3PXP"
 	mustRecoveryExec(t, "INSERT INTO mfa_factors(user_id,secret,enabled_at) VALUES(1,?,?)", secret, time.Now())
+	for _, code := range []string{"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "cccccccccccccccccccccccccccccccc", "dddddddddddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"} {
+		mustRecoveryExec(t, "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES(1,?)", recoveryCodeHash(code))
+	}
 	mustRecoveryExec(t, "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES(1,?)",
 		recoveryCodeHash("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
 	for i := 1; i <= 205; i++ {
@@ -42,6 +51,8 @@ func TestAndroidClientIntegration(t *testing.T) {
 			VALUES(1,?,?,CURRENT_TIMESTAMP,?,?,?,?)`, fmt.Sprintf("Synthetic %d", i), "Synthetic body", archived, trashed, i == 205, i == 205)
 	}
 	mustRecoveryExec(t, "INSERT INTO notes(user_id,title,content,created_at) VALUES(2,'OTHER ACCOUNT SECRET','OTHER ACCOUNT SECRET',CURRENT_TIMESTAMP)")
+	recoveryIDs := map[string]string{"private": mobileNoteUUID(t, 205), "deleted": mobileNoteUUID(t, 2), "other": mobileNoteUUID(t, 206)}
+	f.mux.HandleFunc("/__fixture/recovery-context", func(w http.ResponseWriter, r *http.Request) { writeMFAJSON(w, recoveryIDs) })
 	f.mux.HandleFunc("/api/auth/login", loginHandler)
 	f.mux.HandleFunc("/api/auth/logout", protect(logoutHandler, true))
 	f.mux.HandleFunc("/__fixture/change-after-load", func(w http.ResponseWriter, r *http.Request) {
@@ -83,5 +94,5 @@ func TestAndroidClientIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Kotlin/Go integration failed: %v\n%s", err, output)
 	}
-	t.Log("Kotlin client passed real TLS login, MFA/recovery codes, paginated snapshot/catch-up, later incremental updates, privacy, deletion, account isolation and logout")
+	t.Log("Kotlin client passed real TLS login, MFA/recovery codes, paginated snapshot/catch-up, later incremental updates, privacy, deletion, account isolation and logout, plus request-bound local recovery proof/ownership/MFA checks")
 }

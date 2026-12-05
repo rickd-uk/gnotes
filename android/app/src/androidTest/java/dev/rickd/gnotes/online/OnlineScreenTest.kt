@@ -6,6 +6,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelStore
+import dev.rickd.gnotes.sync.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import org.junit.After
@@ -82,13 +83,33 @@ class OnlineScreenTest {
         compose.onNodeWithText("Updated on server").assertDoesNotExist()
     }
 
-    private fun show(gateway: Gateway, pollMillis: Long = 15000) {
+    @Test fun pendingWorkDisclosureRecoveryNavigationAndPreservingSignOut() {
+        val work = WorkAccessFixture()
+        show(Gateway(), work = work); signIn()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Keep your account drafts").assertExists()
+        assertEquals(0, work.pauses)
+        compose.onNodeWithText("Account recovery").performClick()
+        compose.onNodeWithText("Save encrypted account backup").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Choose recovery file"))
+        compose.onNodeWithText("Choose recovery file").assertIsDisplayed()
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Synthetic title").assertExists()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithTag("account-signout-confirm").performClick()
+        compose.onNodeWithTag("online-username").assertExists()
+        assertEquals(1, work.pauses)
+    }
+
+    private fun show(gateway: Gateway, pollMillis: Long = 15000, work: WorkAccessFixture? = null) {
         lateinit var model: OnlineViewModel
+        var workModel: AccountWorkViewModel? = null
         compose.runOnUiThread {
-            model = OnlineViewModel(gateway, Dispatchers.Main.immediate, pollIntervalMillis = pollMillis) { Store() }
+            model = OnlineViewModel(gateway, Dispatchers.Main.immediate, pollIntervalMillis = pollMillis, accountWork = work) { Store() }
             models.put("online", model)
+            if (work != null) workModel = AccountWorkViewModel(work, Dispatchers.Main.immediate).also { models.put("work", it) }
         }
-        compose.setContent { OnlineScreen(model) {} }
+        compose.setContent { OnlineScreen(model, workModel) {} }
     }
     private fun signIn() {
         compose.onNodeWithTag("online-username").performTextInput("synthetic")

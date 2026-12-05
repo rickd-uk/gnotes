@@ -1,10 +1,10 @@
 # gnotes roadmap
 
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-05
 
 Current web release: **v0.8.0-rc.25**, deployed and verified on 2026-12-01,
 including password visibility controls. GitHub/Forgejo release and deployment
-documentation are synchronized. Native Android **0.2.5-uploader-foundation** is
+documentation are synchronized. Native Android **0.2.10-recovery-proof-ui** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
 reader is still read-only. See PROGRESS.md for exact validation and checkpoint
@@ -14,21 +14,35 @@ Deployment checkpoint: priorities 1 and 2 from the 2026-10-31 project review are
 
 ## Native Android next steps — owner-directed track
 
-Session saved December 1, 2026. Preserve the installed notebooks and remembered
+UI direction confirmed December 5, 2026: keep the Android app close to the main
+web app in appearance, terminology and everyday workflows, adapted to the owner's
+Pixel 6a. Improve the note list, navigation, editor and save/sync feedback alongside
+account editing, before primary daily use. Use the website as the design reference
+while adapting spacing, touch controls, keyboard behavior and Android Back handling
+to the phone. Validate usability on the actual Pixel 6a. This records the intended
+direction; 0.2.7 begins the shared website palette and phone bottom controls.
+The full note-list/editor/navigation usability pass remains open.
+
+Recovery foundation advanced December 5, 2026; see PROGRESS.md for verification.
+Preserve the installed notebooks and remembered
 session; use `adb install -r`, never uninstall or clear app data to update it.
 Current evidence and invariants: [OUTBOX-FOUNDATION.md](android/OUTBOX-FOUNDATION.md).
-The 0.2.4–0.2.5 work is a local Git checkpoint at sign-off; pushing/tagging is
-separate from saving progress. Resume this sequence on the owner's next request:
+The owner requested a commit and deployment of the tested 0.2.6–0.2.10 work.
+The v0.8.0-rc.26 official release and deployment are in progress. Continue with this sequence:
 
-1. Implement deliberate passphrase-encrypted account-work export/recovery,
-   including account/epoch, acknowledged bases, pending generations, conflict
-   states and immutable operation identities. The local notebook archive does
-   not cover account work. Fresh authorization/privacy checks must gate access
-   to restricted drafts; preserve old epoch partitions for explicit reconciliation.
-2. Connect verified account/session lifecycle and a native account editor to the
-   existing durable store/controller. Add pending-work counts, explicit conflict
-   decisions and safe sign-out disclosure/export. Introduce epoch/restricted
-   recovery UI before dirty-data synchronization can encounter those states.
+1. Release server recovery support when requested. Android 0.2.10 is installed
+   and all 33 selected Pixel checks pass; the normal app reopened with data kept.
+   Host checks, operations/restore/encryption rehearsals and a local CI-layout
+   package smoke check pass. The workstation package is a rehearsal only; use
+   a clean reviewed commit and official Ubuntu CI release before production.
+   Server rc.25 lacks the capability, so restricted recovery remains gated there.
+   After rollout, finish operational reconciliation; preserve epochs, frozen
+   operations, content/generation guards and provenance. Unknown/transferred
+   ownership remains blocked. See [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
+2. Connect a native account editor to the existing durable store/controller and
+   lifecycle. Current 0.2.7 lifecycle checks existing partitions, shows pending-work
+   counts and preserves/pauses drafts on explicit sign-out. Complete conflict,
+   epoch and restricted recovery choices before enabling dirty-data synchronization.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

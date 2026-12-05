@@ -2,6 +2,7 @@ package dev.rickd.gnotes.online
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.rickd.gnotes.sync.*
 import java.io.IOException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -18,6 +19,11 @@ data class OnlineState(
     val filter: String = "active",
     val lastCheckedAt: Long? = null,
     val updateFailed: Boolean = false,
+    val accountWork: List<AccountPartitionSummary> = emptyList(),
+    val retainedRecoveryFiles: Int = 0,
+    val workCheckFailed: Boolean = false,
+    val signOutPrompt: Boolean = false,
+
 )
 
 class OnlineViewModel(
@@ -25,8 +31,10 @@ class OnlineViewModel(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
     private val pollIntervalMillis: Long = 15_000,
+    private val accountWork: AccountWorkAccess? = null,
     private val openStore: suspend () -> OnlineStore,
 ) : ViewModel() {
+    val accountWorkAccess: AccountWorkAccess? get() = accountWork
     private val mutableState = MutableStateFlow(OnlineState())
     val state = mutableState.asStateFlow()
     private var store: OnlineStore? = null
@@ -119,7 +127,7 @@ class OnlineViewModel(
 
     fun refresh() {
         val session = state.value.session ?: return
-        if (state.value.busy) return
+        if (state.value.busy || state.value.signOutPrompt) return
         mutableState.update { it.copy(busy = true, message = "Checking for changes…") }
         viewModelScope.launch {
             try {
@@ -143,6 +151,7 @@ class OnlineViewModel(
             loaded.replace(session, snapshot.notes)
             Triple(session, snapshot, loaded.observe(session).first())
         }
+        checkAccountWork(session, strict = true)
         // This cursor is memory-only and becomes usable only AFTER the cache commit.
         // A process restart always clears the clean cache and takes a new snapshot.
         cursor = snapshot.cursor
@@ -196,7 +205,7 @@ class OnlineViewModel(
 
     fun select(id: String) {
         val session = state.value.session ?: return
-        if (state.value.busy) return
+        if (state.value.busy || state.value.signOutPrompt) return
         mutableState.update { it.copy(busy = true, selectedId = null, message = "Checking note access…") }
         viewModelScope.launch {
             try {
@@ -225,14 +234,55 @@ class OnlineViewModel(
     fun search(query: String) { mutableState.update { it.copy(query = query) } }
     fun filter(value: String) { if (value in setOf("all", "active", "archived", "trashed")) mutableState.update { it.copy(filter = value) } }
 
+    private suspend fun checkAccountWork(session: OnlineSession, strict: Boolean = false) {
+        if (accountWork == null) return
+        try {
+            val (work, stages) = withContext(dispatcher) { accountWork.inspect(session) to accountWork.stages(session).size }
+            mutableState.update { it.copy(accountWork = work, retainedRecoveryFiles = stages, workCheckFailed = false) }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            if (strict && failure is OnlineFailure && (failure.status in setOf(401, 403) || failure.code == "epoch_mismatch")) throw failure
+            mutableState.update { it.copy(accountWork = emptyList(), retainedRecoveryFiles = 0, workCheckFailed = true) }
+        }
+    }
+
     fun logout() {
         val session = state.value.session ?: return
-        if (state.value.busy) return
+        if (state.value.busy || state.value.signOutPrompt) return
+        if (accountWork == null) { finishLogout(); return }
+        mutableState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            try { checkAccountWork(session) }
+            catch (cancelled: CancellationException) { mutableState.update { it.copy(busy = false) }; throw cancelled }
+            val value = state.value
+            val pending = value.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.paused > 0 || (it.work.quarantined && it.work.drafts > 0) }
+            mutableState.update { it.copy(busy = false) }
+            if (pending || value.retainedRecoveryFiles > 0 || value.workCheckFailed) mutableState.update { it.copy(signOutPrompt = true) }
+            else finishLogout()
+        }
+    }
+    fun cancelSignOut() { mutableState.update { it.copy(signOutPrompt = false) } }
+    fun confirmSignOut() {
+        if (!state.value.signOutPrompt || state.value.busy) return
+        mutableState.update { it.copy(signOutPrompt = false) }
+        finishLogout()
+    }
+
+    private fun finishLogout() {
+        val session = state.value.session ?: return
+        if (state.value.busy || state.value.signOutPrompt) return
         mutableState.update { it.copy(busy = true, notes = emptyList(), selectedId = null) }
         cursor = null; versioned = emptyMap()
         viewModelScope.launch {
             var message = "Signed out. Your local notebook is unchanged."
-            try { withContext(dispatcher) { gateway.logout(session) } }
+            try {
+                withContext(dispatcher) {
+                    try { accountWork?.pause(session) }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { message = "Signed out. Account drafts are kept; their upload pause could not be confirmed." }
+                    gateway.logout(session)
+                }
+            }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message = "Signed out on this phone. Server logout could not be confirmed; its session will expire." }
             finally {
@@ -272,6 +322,9 @@ class OnlineViewModel(
         try { withContext(NonCancellable + dispatcher) { store?.clear() } } catch (_: Exception) { /* Hide it regardless. */ }
         mutableState.update { it.copy(notes = emptyList(), selectedId = null, lastCheckedAt = null, updateFailed = true,
             session = if (authLost) null else it.session,
+            accountWork = if (authLost) emptyList() else it.accountWork,
+            retainedRecoveryFiles = if (authLost) 0 else it.retainedRecoveryFiles,
+            signOutPrompt = false,
             message = if (cleanupFailed) "Session cleanup failed. Retry sign-in and sign-out before closing the app."
                 else (failure as? OnlineFailure)?.reason ?: "Could not load online notes. Check your connection and try again.") }
     }
