@@ -2,9 +2,9 @@
 
 Last reviewed: 2026-12-05
 
-Current web release: **v0.8.0-rc.25**, deployed and verified on 2026-12-01,
-including password visibility controls. GitHub/Forgejo release and deployment
-documentation are synchronized. Native Android **0.2.10-recovery-proof-ui** is
+Current web release: **v0.8.0-rc.26**, deployed on 2026-12-05,
+including guarded Android local recovery authorization and password visibility
+controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.10-recovery-proof-ui** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
 reader is still read-only. See PROGRESS.md for exact validation and checkpoint
@@ -28,15 +28,15 @@ Preserve the installed notebooks and remembered
 session; use `adb install -r`, never uninstall or clear app data to update it.
 Current evidence and invariants: [OUTBOX-FOUNDATION.md](android/OUTBOX-FOUNDATION.md).
 The owner requested a commit and deployment of the tested 0.2.6–0.2.10 work.
-The v0.8.0-rc.26 official release and deployment are in progress. Continue with this sequence:
+The v0.8.0-rc.26 official release and deployment succeeded. Continue with this sequence:
 
-1. Release server recovery support when requested. Android 0.2.10 is installed
+1. Finish operational recovery reconciliation after rc.26 rollout. Android 0.2.10 is installed
    and all 33 selected Pixel checks pass; the normal app reopened with data kept.
    Host checks, operations/restore/encryption rehearsals and a local CI-layout
    package smoke check pass. The workstation package is a rehearsal only; use
    a clean reviewed commit and official Ubuntu CI release before production.
-   Server rc.25 lacks the capability, so restricted recovery remains gated there.
-   After rollout, finish operational reconciliation; preserve epochs, frozen
+   Server rc.26 now includes the recovery endpoint/capability.
+   Finish operational reconciliation; preserve epochs, frozen
    operations, content/generation guards and provenance. Unknown/transferred
    ownership remains blocked. See [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
 2. Connect a native account editor to the existing durable store/controller and

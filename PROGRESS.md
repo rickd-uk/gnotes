@@ -1,12 +1,27 @@
 # gnotes status
 
-Release checkpoint — 2026-12-05: owner requested commit (`gc`) and deployment
-(`^`). Saving the tested Android 0.2.6–0.2.10 recovery changes and guarded server
-authorization endpoint, then publishing v0.8.0-rc.26 through official Ubuntu CI.
-Production preflight confirms app, backup control and local backup timer active,
-healthy SQLite service and no active swap. Current SSH alias is KG (formerly KAG).
-Deployment and final backup/binary/assets audit are pending at this checkpoint.
-Earlier no-publication statements below describe historical checkpoints.
+rc.26 deployed — 2026-12-05: owner requested commit (`gc`) and deployment (`^`).
+Commit 1246209 saves the tested Android 0.2.6–0.2.10 recovery flows and guarded
+server recovery authorization. Published main and annotated v0.8.0-rc.26 to GitHub;
+official Ubuntu release workflow 47491966328 passed all tests/race/vet and
+operations/restore/encryption rehearsals. Downloaded official archive, verified
+SHA256SUMS, package VERSION, archive paths and all 31 source browser assets.
+Archive SHA-256: 86bf9a54b1fc1d83ec37ad42dcea2f989195ea240dba4a06c9b17a382e87a5cb.
+Binary SHA-256: 87d267d874f1c534d9e8989748a49b4740b20cac9f288d30222df8c38ddfea88.
+Deployed with the standard encrypted-backup Podman updater through current SSH
+alias KG (formerly KAG). Validated encrypted pre-update backup:
+gnotes-pre-v0.8.0-rc.26-20261205T074900Z.db. Live database and backup both pass
+integrity/schema verification. App, backup-control service and local backup timer
+are active; internal health passes. Runtime key remains mode 0600 in private
+noswap tmpfs, host swap disabled. Previous image retained as
+localhost/gnotes:rollback-v0.8.0-rc.26. Final audit passed: running and host storage binaries match the official release;
+all 31 running/public assets match source, public health passes, and recovery
+route returns the expected 405/Allow POST. Authenticated capability/proof behavior
+is covered by the matching tested binary; no real-account proof was submitted.
+Forgejo rejected its dedicated key; owner was asked to load FRG-GIT. Mirror push
+is pending; GitHub release/deployment succeeded independently. No production
+account credentials, recovery proofs or note writes were used for verification.
+Earlier unpublished/undeployed statements below are historical checkpoints.
 
 Android 0.2.10 installed/verified; server release rehearsed locally — 2026-12-05:
 owner requested next (`>`), authorizing the pending Pixel switch/install/checks,
