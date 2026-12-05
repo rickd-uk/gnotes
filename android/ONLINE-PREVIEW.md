@@ -1,5 +1,10 @@
 # Online reader preview: 0.2.12
 
+The 0.2.13 candidate adds account draft creation and editing with encrypted local
+saving; uploads remain disabled. It is not installed yet. See
+[ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for entry points, save behavior and gates.
+The reader behavior below describes the installed 0.2.12 preview.
+
 On the local note list, tap **View online notes →**. Enter your existing GNotes
 username and password. The eye button shows or hides the password; it starts
 hidden and returns to hidden after submission. If two-step verification is enabled, also enter your

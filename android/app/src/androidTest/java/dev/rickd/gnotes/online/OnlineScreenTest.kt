@@ -105,16 +105,29 @@ class OnlineScreenTest {
         assertEquals(1, work.pauses)
     }
 
-    private fun show(gateway: Gateway, pollMillis: Long = 15000, work: WorkAccessFixture? = null) {
+    @Test fun newAccountDraftEntrySavesOnPhoneAndReturnsToReader() {
+        val editing = EditorAccessFixture()
+        show(Gateway(), editing = editing); signIn()
+        compose.onNodeWithText("New account draft").performClick()
+        compose.onNodeWithTag("account-editor-title").performTextClearance()
+        compose.onNodeWithTag("account-editor-title").performTextInput("New account title")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Account drafts").assertExists()
+        assertEquals("New account title", editing.current.text.title)
+    }
+
+    private fun show(gateway: Gateway, pollMillis: Long = 15000, work: WorkAccessFixture? = null, editing: EditorAccessFixture? = null) {
         lateinit var model: OnlineViewModel
         var workModel: AccountWorkViewModel? = null
+        var editorModel: AccountEditorViewModel? = null
         compose.runOnUiThread {
             compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             model = OnlineViewModel(gateway, Dispatchers.Main.immediate, pollIntervalMillis = pollMillis, accountWork = work) { Store() }
             models.put("online", model)
+            if (editing != null) editorModel = AccountEditorViewModel(editing, Dispatchers.Main.immediate).also { models.put("editor", it) }
             if (work != null) workModel = AccountWorkViewModel(work, Dispatchers.Main.immediate).also { models.put("work", it) }
         }
-        compose.setContent { OnlineScreen(model, workModel) {} }
+        compose.setContent { OnlineScreen(model, workModel, editorModel) {} }
     }
     private fun signIn() {
         compose.onNodeWithTag("online-username").performTextInput("synthetic")

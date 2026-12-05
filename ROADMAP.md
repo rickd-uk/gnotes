@@ -42,10 +42,14 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Server rc.26 supports restricted recovery. Broader durability/daily-use gates
    remain in step 3. See [ACCOUNT-RECOVERY.md](android/ACCOUNT-RECOVERY.md) and
    [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
-2. Connect a native account editor to the existing durable store/controller and
-   lifecycle. Current 0.2.7 lifecycle checks existing partitions, shows pending-work
-   counts and preserves/pauses drafts on explicit sign-out. Complete conflict,
-   epoch and restricted recovery choices before enabling dirty-data synchronization.
+2. Account editor local-save checkpoint is implemented in the 0.2.13 candidate.
+   New/edit account drafts autosave on the phone through a serialized writer,
+   preserve tags/frozen requests and bind disk saves to generation/server base.
+   All 142 regular JVM checks, both APK builds and zero-error lint pass. Native
+   editor/storage/entry tests compile; install/checks await an unlocked Pixel.
+   Uploads remain disabled. Next connect explicit synchronization/receipt settlement,
+   foreground access-change polling and full offline creation/reopen, with the
+   existing conflict/epoch/recovery guards. See [ACCOUNT-EDITOR.md](android/ACCOUNT-EDITOR.md).
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

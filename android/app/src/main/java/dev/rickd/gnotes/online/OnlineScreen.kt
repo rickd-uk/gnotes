@@ -36,11 +36,23 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel? = null, onBack: () -> Unit) {
+fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel? = null, editorViewModel: AccountEditorViewModel? = null, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val workState = workViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val editorState = editorViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val editing = editorState?.open == true
     val recovering = workState?.open == true
+    LaunchedEffect(state.session?.accountId, state.session?.epoch, editorViewModel) { editorViewModel?.accountChanged(state.session) }
+    DisposableEffect(lifecycle, editorViewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) editorViewModel?.setVisible(true)
+            if (event == Lifecycle.Event.ON_PAUSE) editorViewModel?.setVisible(false)
+        }
+        lifecycle.addObserver(observer)
+        editorViewModel?.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        onDispose { lifecycle.removeObserver(observer); editorViewModel?.setVisible(false) }
+    }
     LaunchedEffect(state.session?.accountId, state.session?.epoch) { workViewModel?.accountChanged(state.session) }
     DisposableEffect(lifecycle, workViewModel) {
         val observer = LifecycleEventObserver { _, event ->
@@ -51,14 +63,18 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
         workViewModel?.setVisible(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose { lifecycle.removeObserver(observer); workViewModel?.close() }
     }
-    DisposableEffect(lifecycle, viewModel, recovering) {
+    DisposableEffect(lifecycle, viewModel, recovering, editing) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.setVisible(!recovering)
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.setVisible(!recovering && !editing)
             if (event == Lifecycle.Event.ON_PAUSE) viewModel.setVisible(false)
         }
         lifecycle.addObserver(observer)
-        viewModel.setVisible(!recovering && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        viewModel.setVisible(!recovering && !editing && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose { lifecycle.removeObserver(observer); viewModel.setVisible(false) }
+    }
+    if (editing && editorViewModel != null) {
+        AccountEditorScreen(editorViewModel)
+        return
     }
     if (recovering && workViewModel != null) {
         AccountWorkScreen(workViewModel)
@@ -85,7 +101,11 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
         }) { padding ->
             Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("gnotes.rickd.dev · Read-only preview", style = MaterialTheme.typography.labelMedium)
+                Text("gnotes.rickd.dev · " + if (editorViewModel == null) "Read-only preview" else "Account draft preview", style = MaterialTheme.typography.labelMedium)
+                if (editorViewModel != null && state.session != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(enabled = !state.busy, onClick = { state.session?.let { editorViewModel.show(it, null) } }) { Text("New account draft") }
+                    TextButton(enabled = !state.busy, onClick = { state.session?.let(editorViewModel::showDrafts) }) { Text("Account drafts") }
+                }
                 state.lastCheckedAt?.let { checked ->
                     Text("Last checked ${formatTime(Instant.ofEpochMilli(checked))}" +
                         if (state.updateFailed) " · Update unavailable" else " · Auto-updates while open",
@@ -104,13 +124,15 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                         if (state.resumePending) Button(enabled = !state.busy, onClick = viewModel::retrySavedSession) {
                             Text("Retry saved sign-in")
                         }
-                        SignInForm(state.busy, viewModel)
+                        SignInForm(state.busy, viewModel, editorViewModel != null)
                     }
                     state.selectedId != null -> {
                         val note = state.notes.firstOrNull { it.id == state.selectedId && it.kind == "note" }
                         if (note != null) SelectionContainer {
                             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                if (editorViewModel != null && !note.readOnly && note.state in setOf("active", "archived"))
+                                    Button(onClick = { state.session?.let { editorViewModel.show(it, note.id) } }, modifier = Modifier.testTag("edit-account-note")) { Text("Edit account draft") }
                                 Text(note.title.orEmpty().ifBlank { "Untitled note" }, style = MaterialTheme.typography.headlineSmall)
                                 Text(status(note), style = MaterialTheme.typography.labelLarge)
                                 note.createdAt?.let { Text("Created ${formatTime(Instant.parse(it))}", style = MaterialTheme.typography.labelMedium) }
@@ -192,7 +214,7 @@ private fun status(note: OnlineNote) = buildList {
 }.joinToString(" · ")
 
 @Composable
-private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
+private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel, editingAvailable: Boolean) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var username by remember { mutableStateOf("") }
@@ -201,7 +223,7 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel) {
     var code by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Read your online notes", style = MaterialTheme.typography.headlineSmall)
-        Text("Your on-device notebook stays separate. Online editing and two-way sync are coming later.")
+        Text(if (editingAvailable) "Your on-device notebook stays separate. Account drafts save on this phone; uploads are not enabled yet." else "Your on-device notebook stays separate. Online editing and two-way sync are coming later.")
         OutlinedTextField(value = username, onValueChange = { if (it.length <= 128) username = it },
             label = { Text("Username") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("online-username"),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))

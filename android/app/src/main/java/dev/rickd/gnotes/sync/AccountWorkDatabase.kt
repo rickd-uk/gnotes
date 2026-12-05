@@ -68,6 +68,17 @@ abstract class AccountWorkDao {
     @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND noteId > :after ORDER BY noteId LIMIT :limit")
     abstract suspend fun draftIds(scope: String, after: String, limit: Int): List<String>
 
+    @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.generation') > json_extract(encoded, '$.ack') ORDER BY noteId LIMIT 100")
+    abstract suspend fun editDraftIds(scope: String): List<String>
+
+    @Transaction
+    open suspend fun saveEditor(scope: AccountScope, id: String, generation: Long, baseVersion: Long?, text: DraftText): AccountDraft {
+        active(scope)
+        val current = checkNotNull(draft(scope.key, id)).draft()
+        check(current.baseVersion == baseVersion) { "Editor base changed; reopen after review" }
+        return save(scope, id, generation, text)
+    }
+
     @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.status') = 'conflict' AND json_extract(encoded, '$.pause_reason') = 'version_conflict' ORDER BY noteId LIMIT 100")
     abstract suspend fun conflictIds(scope: String): List<String>
 

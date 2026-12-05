@@ -27,6 +27,12 @@ suite pass. All 40 selected native cases have passing results across suites; the
 final screen run took 34.528s. See PROGRESS.md.
 The normal online reader remains read-only and no upload worker is enabled.
 
+The next candidate, `0.2.13-account-editor` (versionCode 16), adds account draft
+creation and title/Markdown editing with serialized local saving and preserved
+tags. Uploads remain disabled. Host checks pass (142 regular JVM cases, builds,
+lint); installation/native editor checks await an unlocked Pixel. Installed
+preview remains 0.2.12. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md).
+
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take
 priority over early feature count.

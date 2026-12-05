@@ -40,6 +40,7 @@ class ExistingAccountWorkAccess(
     private suspend fun forRecovery(): AccountWorkDatabase = gate.withLock {
         database ?: (openExisting() ?: checkNotNull(createForRecovery) { "Recovery storage is unavailable" }.invoke()).also { database = it }
     }
+    fun editorAccess(): AccountEditorAccess = RoomAccountEditorAccess(client) { forRecovery() }
     private fun controller() = AccountRecoveryController(AccountRecoverySource { error("This action does not read live drafts") }, client)
     private suspend fun identity(expected: OnlineSession): OnlineSession {
         val session = client.session()

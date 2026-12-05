@@ -1,5 +1,75 @@
 # gnotes status
 
+Session saved and signed off — 2026-12-05: owner requested git commit (`gc`)
+and save progress/bye (`;`). Saving the 0.2.13-account-editor candidate in a local
+commit with its tests and documentation. No push, tag, deployment, device update
+or future maintenance is authorized by this sign-off. Stop work after committing.
+
+Resume point: installed Pixel app is still verified 0.2.12/versionCode 15. The
+0.2.13/versionCode 16 candidate builds and passes 142 regular JVM tests, zero-error
+lint, alignment and whitespace checks, but its six new native checks have only
+compiled. Pixel was locked at last preflight; wait for an explicitly resumed task
+and a free/unlocked shared device before install -r and instrumentation. Preserve
+GNotes data; coordinate with the separate getOutMoreApp. Uploads stay disabled.
+After native editor validation, explicit synchronization/receipt settlement,
+foreground access polling, full offline create/reopen and daily-use release gates
+remain. Production is verified rc.26; SSH alias is KG; Forgejo key remains pending.
+Earlier uncommitted/waiting-action statements below describe historical checkpoints.
+
+
+Committed recovery checkpoint; account editor candidate — 2026-12-05:
+owner requested gc and next (`& >`). Created local commit 044df59,
+Connect Android access checks and preserved conflict decisions (24 files).
+No push/tag/deployment was requested or performed.
+
+Implemented 0.2.13-account-editor/versionCode 16 as the next local-save checkpoint.
+MainActivity shares the existing lazy encrypted account-work database between
+recovery and the new account editor. The online screen exposes New account draft,
+Account drafts and Edit account draft on readable active/archived notes. Plain
+Markdown/title fields use the website-inspired theme, IME-aware scrolling and
+Back/Done save completion. Existing tags are kept. Account drafts lists up to
+100 unsynced IDs/statuses without exposing title/body before fresh access checks.
+Creating/opening requires a current connected session; an already-open draft can
+keep saving locally offline. New creates missing on the server reopen as retained
+local drafts. Older datasets remain quarantined, restrictions/conflicts block
+normal editing, and local notebook notes are never assigned to the account.
+
+A single writer commits immutable full draft snapshots; newer typing waits and
+saves next without canceling an entered transaction. Back/Done waits for confirmed
+saving; errors retain the newest buffer and expose Retry saving. Foreground return
+hides fields until identity/access is rechecked after entered saves finish.
+Background/account changes hide or block text without canceling disk preservation.
+Each disk save checks account/epoch, generation and expected server base in one
+transaction. A refreshed clean base cannot accept an old editor buffer as a new
+revision. Frozen upload requests and retry/sign-in holds are kept unchanged.
+Status explicitly distinguishes local saving from synchronization. No upload call,
+worker or implicit replay is connected. Tags are preserved, not editable here.
+
+Validation: 142 regular JVM tests pass (143 total, one opt-in integration skipped),
+including six editor save ordering/failure/lifecycle/list-selection regressions.
+Both APKs build; lint has zero errors; 16-KiB native zip alignment and whitespace
+checks pass. Three native SQLCipher tests and two narrow/large-text editor tests,
+plus an integrated reader-to-editor test, compile but have NOT run yet. They
+cover offline saves/reopen, frozen-request/tag retention, privacy/epoch isolation,
+stale-base rejection and visible local-save flows. Existing client protocol source
+is unchanged; no new real-account proofs or production note writes were used.
+App candidate SHA-256:
+192a3592486cc310f8431849a715f6de43e4c864eb63c5d9653acd92d0314427.
+
+Pixel preflight reports mKeyguardShowing=true. Asked the owner to unlock it and
+leave it free for update/device checks. Awaiting that action; no 0.2.13 install
+or device mutation was made. Installed GNotes remains verified 0.2.12. New editor
+changes are uncommitted; 0.2.11–0.2.12 recovery work is saved in 044df59. Production
+remains rc.26; Forgejo key pending. Use ssh KG. Next: install -r and run the new
+editor/storage/entry checks plus existing screen regression on a free unlocked
+Pixel, then connect explicit synchronization/receipt settlement and complete
+foreground access polling, offline create/reopen and daily-use release gates.
+Current editor checks access on open/resume, not continuously while typing; the
+reader poll pauses while editing. Unconfirmed buffers still need process-death/
+full-storage recovery work. This is not a primary-use or complete sync release.
+Details: android/ACCOUNT-EDITOR.md. Older checkpoint statements are historical.
+
+
 Android 0.2.12 verification complete — 2026-12-05: owner requested next (`>`)
 and unlocked the Pixel. Installed the test-only keep-awake APK with adb install -r.
 All 12 screen cases passed together in the final confirmation run (34.528s):

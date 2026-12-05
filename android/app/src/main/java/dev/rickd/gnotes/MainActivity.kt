@@ -49,6 +49,12 @@ class MainActivity : ComponentActivity() {
             override fun <T : ViewModel> create(modelClass: Class<T>): T = AccountWorkViewModel(checkNotNull(online.accountWorkAccess)) as T
         }
     }
+    private val accountEditor by viewModels<AccountEditorViewModel> {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = AccountEditorViewModel(accountAccess.editorAccess()) as T
+        }
+    }
     private val online by viewModels<OnlineViewModel> {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -102,7 +108,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             var showOnline by rememberSaveable { mutableStateOf(false) }
-            if (showOnline) OnlineScreen(online, accountRecovery) { showOnline = false }
+            if (showOnline) OnlineScreen(online, accountRecovery, accountEditor) { showOnline = false }
             else GNotesApp(notebook) { showOnline = true }
         }
     }
