@@ -1,5 +1,26 @@
 # gnotes status
 
+Encrypted migration candidate prepared — 2026-12-06: six new native cases use
+Room's checked-in historical schemas with SQLCipher. They exercise notebook 1→2
+and account-work 1→3/2→3, including exact note/draft contents, generations,
+active/quarantined partitions, frozen requests, v2 upload holds, legacy JSON
+without newer optional fields, and independent retained editor buffers. The
+upgraded stores must support idempotent recovery copies/staging and subsequent
+edits without changing the earlier frozen request.
+
+Failure cases check wrong-key preservation, refusal of unsupported future schema
+versions, and rollback of a migration whose resulting schema fails validation.
+Fixtures use random synthetic database names; no normal app files are opened.
+Historical schemas are packaged only in the test APK. The production app source,
+version and APK remain unchanged at 0.2.19.
+
+Test APK build passed without Kotlin warnings; lint has zero errors and whitespace
+checks pass. Pixel execution has NOT run: ADB reports no devices. Requested USB
+reconnection/unlock. Next: install only the test APK and run EncryptedMigrationTest
+(6), EncryptedNotebookTest (2), AccountWorkTest (4) and RecoveryStagingTest (7),
+19 targeted cases, then record actual results. Saving this prepared checkpoint
+locally; no push, tag or deployment. Earlier verified gates remain valid.
+
 Filesystem failure checkpoint — 2026-12-06: three new native cases exercise
 real write denial in isolated synthetic buffer directories, with kernel EACCES
 verified directly. A failed initial buffer write cannot commit the main draft;

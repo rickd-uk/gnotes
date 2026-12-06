@@ -252,3 +252,17 @@ power-loss checks remain separate.
 All three cases passed on the Pixel within a clean 20-case run with the eight
 buffer-storage and nine editor-screen regressions (49.006s). Build and lint passed.
 The normal app APK/version remain unchanged at 0.2.19.
+
+### Encrypted schema migration checks
+
+`EncryptedMigrationTest` creates SQLCipher fixtures from the checked-in historical
+Room schemas packaged in the test APK. It opens notebook schema 1 with the current
+schema-2 database and account-work schemas 1/2 with the current schema-3 database.
+Assertions cover complete note/draft data, legacy optional-field defaults,
+generations, active/quarantined partitions, frozen operations, v2 upload holds,
+retained encrypted buffers, and usable/idempotent new recovery tables after reopen.
+Separate notebook cases check wrong-key preservation, refusal of a future schema,
+and rollback after failed schema validation. Every database has a random synthetic
+name; normal app files are never opened. Build and lint pass; Pixel execution is
+pending USB reconnection. These are storage upgrades, separate from a complete
+signed-APK upgrade or abrupt-power-loss drill.
