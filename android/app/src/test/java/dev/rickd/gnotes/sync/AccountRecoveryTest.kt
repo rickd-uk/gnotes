@@ -50,6 +50,49 @@ class AccountRecoveryTest {
         assertEquals("Newer phone text", value.drafts.single().text.markdown)
         assertEquals("Frozen phone text", value.operations.single().text.markdown)
     }
+    private fun withBuffer(text: DraftText = DraftText("Buffer", "Newest Markdown 東京".repeat(1000), listOf("buffer-tag"))): AccountRecoveryBundle {
+        val original = bundle("quarantined"); val draft = original.drafts.single()
+        val buffer = EditorBuffer(scope, draft.noteId, "83000000-0000-4000-8000-000000000003", draft.generation, draft.baseVersion, draft.text, text)
+        return AccountRecoveryBundle(scope, original.partitionState, original.drafts, original.operations, original.control, listOf(buffer))
+    }
+    @Test fun portableBufferRoundTripKeepsIndependentAnchorLatestTextAndFrozenOperation() {
+        val original = withBuffer()
+        val restored = AccountRecoveryArchive.decrypt(AccountRecoveryArchive.encrypt(original, password()), password())
+        assertEquals(original.editorBuffers.single().json(), restored.editorBuffers.single().json())
+        assertEquals(original.drafts, restored.drafts); assertEquals(original.operations, restored.operations)
+        assertEquals(original.control, restored.control); assertEquals("quarantined", restored.partitionState)
+        assertTrue(AccountRecoveryArchive.decrypt(AccountRecoveryFixtures.archive(), AccountRecoveryFixtures.PASSWORD.toCharArray()).editorBuffers.isEmpty())
+    }
+    @Test fun portableBufferCannotClaimAnotherScopeOrMissingDraft() {
+        val original = withBuffer(); val buffer = original.editorBuffers.single()
+        assertTrue(runCatching { AccountRecoveryBundle(scope, "active", emptyList(), emptyList(), UploadControl(), listOf(buffer)) }.isFailure)
+        assertTrue(runCatching { AccountRecoveryBundle(scope.copy(epoch = UUID.randomUUID().toString()), "active",
+            original.drafts, emptyList(), UploadControl(), listOf(buffer)) }.isFailure)
+        assertTrue(runCatching { AccountRecoveryBundle(scope, "active", original.drafts, original.operations, UploadControl(), listOf(buffer, buffer)) }.isFailure)
+    }
+    @Test fun malformedPortableExtensionIsRejectedWithoutIgnoringIt() {
+        val magic = "GNOTESAW".toByteArray()
+        val plain = RecoveryArchive.decryptPayload(AccountRecoveryFixtures.archive(), AccountRecoveryFixtures.PASSWORD.toCharArray(), magic)
+        try {
+            val bytes = ByteArrayOutputStream().apply { write(plain) }
+            DataOutputStream(bytes).apply { writeInt(0x45424631); writeInt(-1) }
+            val encrypted = RecoveryArchive.encryptPayload(bytes.toByteArray(), password(), magic)
+            assertTrue(runCatching { AccountRecoveryArchive.decrypt(encrypted, password()) }.isFailure)
+        } finally { plain.fill(0) }
+    }
+    @Test fun restrictedExportProofIsBoundToTheNewestBufferText() = runTest {
+        val client = Client().apply {
+            identity = identity.copy(capabilities = identity.capabilities + "local_recovery")
+            current = current.copy(kind = "private", title = null, markdown = null, tags = emptyList())
+        }
+        val first = controller(withBuffer(), client, StandardTestDispatcher(testScheduler))
+        val required = runCatching { first.export(scope, Document(), password()) }.exceptionOrNull() as LocalRecoveryProofRequired
+        val changed = controller(withBuffer(DraftText("Changed", "New buffer after proof request", emptyList())), client, StandardTestDispatcher(testScheduler))
+        val proof = LocalRecoveryProof("Synthetic password".toCharArray(), charArrayOf(), "1234".toCharArray())
+        val document = Document()
+        assertTrue(runCatching { changed.export(scope, document, password(), LocalRecoveryAuthorization(required.check, proof)) }.exceptionOrNull() is LocalRecoveryContextChanged)
+        assertEquals(0, document.writes); assertTrue(proof.password.all { it == '\u0000' })
+    }
 
     @Test fun payloadLimitAndTruncatedInputAreRejected() {
         val drafts = (1..17).map { AccountDraft(UUID.randomUUID().toString(), 1, 0,

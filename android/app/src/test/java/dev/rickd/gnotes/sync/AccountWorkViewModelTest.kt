@@ -27,6 +27,23 @@ class AccountWorkViewModelTest {
     }
     @After fun cleanup() { models.clear(); Dispatchers.resetMain() }
     private suspend fun TestScope.show() { model.show(OnlineFixtures.session); advanceUntilIdle() }
+    @Test fun portableBufferSelectionSurvivesProofPromptAndCopiesOnlyTheSelectedBuffer() = runTest {
+        val draft = access.reviewBundle.drafts.single()
+        val buffer = EditorBuffer(scope, draft.noteId, "83000000-0000-4000-8000-000000000003", draft.generation, draft.baseVersion,
+            draft.text, DraftText("Newest buffer", "Keep all newer text", listOf("tag")))
+        access.portableBuffers = listOf(buffer)
+        access.retained = listOf(RecoveryStageSummary(access.stageId, scope.accountId, scope.epoch, 1, 1, 0))
+        show(); model.requestReview(access.stageId); model.runRecovery("Synthetic archive passphrase".toCharArray()); advanceUntilIdle()
+        model.selectRecoveryNote(draft.noteId)
+        model.requestBufferCopy("90000000-0000-4000-8000-000000000009"); assertNull(model.state.value.request)
+        access.requireProof = true
+        model.requestBufferCopy(buffer.token); model.runRecovery("Synthetic archive passphrase".toCharArray()); advanceUntilIdle()
+        assertEquals(buffer.token, model.state.value.request!!.bufferToken)
+        val proof = LocalRecoveryProof("Synthetic account password".toCharArray(), "123456".toCharArray(), "1234".toCharArray())
+        model.runRecovery("Synthetic archive passphrase".toCharArray(), proof); advanceUntilIdle()
+        assertEquals(1, access.bufferCopies); assertEquals(0, access.copies)
+        assertTrue(proof.password.all { it == '\u0000' })
+    }
 
     @Test fun pickerSurvivesSystemFileSelectionAndBackgroundNeverRetainsPassphraseDialog() = runTest {
         show()

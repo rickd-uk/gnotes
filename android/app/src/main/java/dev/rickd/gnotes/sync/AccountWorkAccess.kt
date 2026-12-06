@@ -7,7 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 data class AccountPartitionSummary(val scope: AccountScope, val work: WorkSummary)
-data class AccountArchiveSummary(val drafts: Int, val pending: Int, val needsReview: Int, val olderDataset: Boolean)
+data class AccountArchiveSummary(val drafts: Int, val pending: Int, val needsReview: Int, val olderDataset: Boolean, val editorBuffers: Int = 0)
 
 /** Foreground account work. No method starts uploads; conflict decisions preserve recovery evidence. */
 interface AccountWorkAccess {
@@ -25,6 +25,8 @@ interface AccountWorkAccess {
     suspend fun stage(expected: OnlineSession, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null): String = throw UnsupportedOperationException()
     suspend fun review(expected: OnlineSession, stageId: String, passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null): RecoveryStageReview = throw UnsupportedOperationException()
     suspend fun copyToNotebook(expected: OnlineSession, stageId: String, noteId: String, generation: Long, passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null): String = throw UnsupportedOperationException()
+    suspend fun copyBufferToNotebook(expected: OnlineSession, stageId: String, noteId: String, token: String, generation: Long,
+        passphrase: CharArray, authorization: LocalRecoveryAuthorization? = null): String = throw UnsupportedOperationException()
 }
 
 /** Opening existing work is lazy; an empty reader never creates an account-work database. */
@@ -150,8 +152,12 @@ class ExistingAccountWorkAccess(
     override suspend fun export(scope: AccountScope, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization?) {
         try {
             val database = checkNotNull(existing()) { "No account drafts on this phone" }
-            check(buffers.ids(scope).isEmpty()) { "Recover retained editor buffers from Account drafts before exporting" }
-            AccountRecoveryController(RoomAccountRecoverySource(database), client).export(scope, document, passphrase, authorization)
+            val source = AccountRecoverySource { selected -> RoomAccountEditorAccess.snapshotWithBuffers {
+                val snapshot = database.work().recoverySnapshot(selected)
+                val retained = buffers.ids(selected).map { checkNotNull(buffers.read(selected, it)) }
+                AccountRecoveryBundle(snapshot.scope, snapshot.partitionState, snapshot.drafts, snapshot.operations, snapshot.control, retained)
+            } }
+            AccountRecoveryController(source, client).export(scope, document, passphrase, authorization)
         } finally { passphrase.fill('\u0000'); authorization?.proof?.clear() }
     }
     override suspend fun verify(expected: OnlineSession, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization?): AccountArchiveSummary {
@@ -162,7 +168,7 @@ class ExistingAccountWorkAccess(
                 .openForAccount(expected.accountId, document, passphrase, authorization)
             val current = identity(expected)
             return AccountArchiveSummary(bundle.drafts.size, bundle.operations.size,
-                bundle.drafts.count { it.status != "ready" }, bundle.scope.epoch != current.epoch)
+                bundle.drafts.count { it.status != "ready" }, bundle.scope.epoch != current.epoch, bundle.editorBuffers.size)
         } finally { passphrase.fill('\u0000'); authorization?.proof?.clear() }
     }
     override suspend fun stages(expected: OnlineSession): List<RecoveryStageSummary> {
@@ -205,6 +211,21 @@ class ExistingAccountWorkAccess(
                     // Source provenance is committed atomically with the local note. A lost
                     // acknowledgment/retry returns its prior ID and never replaces later edits.
                     copyLocal("account-recovery|${expected.accountId}|${row.id}|$noteId", draft.text)
+                }
+            } finally { row.archive.fill(0) }
+        } finally { passphrase.fill('\u0000'); authorization?.proof?.clear() }
+    }
+    override suspend fun copyBufferToNotebook(expected: OnlineSession, stageId: String, noteId: String, token: String,
+        generation: Long, passphrase: CharArray, authorization: LocalRecoveryAuthorization?): String {
+        try {
+            identity(expected)
+            val row = checkNotNull(existing()?.recoveryStages()?.stage(expected.accountId, stageId))
+            try {
+                return controller().withOpenedArchive(expected.accountId, row.document(), passphrase, action = "copy",
+                    authorization = authorization, selectedNoteId = noteId, expectedGeneration = generation, selectedBuffer = token) { bundle, _ ->
+                    row.validate(bundle)
+                    val buffer = bundle.editorBuffers.single { it.noteId == noteId && it.token == token }
+                    copyLocal("account-buffer-recovery|${expected.accountId}|${row.id}|$token", buffer.text)
                 }
             } finally { row.archive.fill(0) }
         } finally { passphrase.fill('\u0000'); authorization?.proof?.clear() }

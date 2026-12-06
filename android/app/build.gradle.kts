@@ -13,8 +13,8 @@ android {
         applicationId = "dev.rickd.gnotes.preview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.2.17-editor-buffers"
+        versionCode = 21
+        versionName = "0.2.18-portable-buffers"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

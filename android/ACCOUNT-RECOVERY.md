@@ -306,3 +306,21 @@ The screen run covers 320dp/1.3x text, review/copy consent, secret clearing and
 existing reader/sign-out flows. Normal app reopened afterward. These results do
 not close the broader lifecycle, landscape, full-picker, app-lock or daily-use
 gates. Exact installed APK hash and run details are in PROGRESS.md.
+# Portable editor buffers: 0.2.18
+
+Account backups now include retained editor buffers alongside committed drafts
+and immutable operations, under the same scoped snapshot/proof checks. Source
+buffers remain on-device. Verification reports their count; retained-file review
+offers **Save editor buffer as local copy**. This creates only an on-device title/
+Markdown copy, preserves later edits on retry and keeps complete tags/metadata
+in the original encrypted file. Private/owned-deleted and older-dataset contents
+still require fresh authorization; unknown/transferred ownership fails closed.
+
+The existing GNOTESAW envelope and 16-MiB payload limit remain. An optional
+big-endian `0x45424631` (EBF1) extension follows operations: count (1–20), then
+length-prefixed UTF-8 EditorBuffer JSON records. Scope, unique note/token and
+presence of the referenced draft are validated. Snapshot/artifact digests cover
+all buffer bytes. New readers accept legacy files without the extension; older
+readers reject extended files instead of silently omitting buffers. Oversize or
+corrupt backups fail without truncation or deleting originals. No SQL schema or
+server protocol change is required. Exact validation is in PROGRESS.md.

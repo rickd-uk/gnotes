@@ -120,18 +120,20 @@ class EditorBufferStorageTest {
         assertTrue(runCatching { buffers().stage(first, text) }.isFailure)
         assertArrayEquals(corrupt, file.readBytes())
     }
-    @Test fun fullBufferQuotaAndBackupGuardPreserveEvidenceWithoutEvictionOrFalseExport() = runBlocking {
+    @Test fun fullBufferQuotaAndPortableBackupPreserveEvidenceWithoutEviction() = runBlocking {
         val first = access().open(session, remote.id)
         val retained = buffers().stage(first, text)
         val work = ExistingAccountWorkAccess(client, buffers = buffers()) { db }
         assertEquals(1, work.inspect(session).single().work.retainedBuffers)
-        var wrote = false
+        var archive = ByteArray(0)
         val document = object : RecoveryDocument {
-            override fun read() = ByteArrayInputStream(byteArrayOf())
-            override fun write(archive: ByteArray) { wrote = true }
+            override fun read() = ByteArrayInputStream(archive)
+            override fun write(bytes: ByteArray) { archive = bytes.copyOf() }
         }
-        assertTrue(runCatching { work.export(scope, document, "Synthetic long passphrase".toCharArray()) }.isFailure)
-        assertFalse(wrote)
+        work.export(scope, document, "Synthetic long passphrase".toCharArray())
+        val exported = AccountRecoveryArchive.decrypt(archive, "Synthetic long passphrase".toCharArray())
+        assertEquals(retained.json(), exported.editorBuffers.single().json())
+        assertEquals(retained.token, buffers().read(scope, first.id)!!.token)
         for (i in 1 until EncryptedEditorBuffers.MAX_FILES) buffers().stage(first.copy(id = UUID.randomUUID().toString()), text)
         assertTrue(runCatching { buffers().stage(first.copy(id = UUID.randomUUID().toString()), text) }.isFailure)
         assertEquals(EncryptedEditorBuffers.MAX_FILES, buffers().ids(scope).size)

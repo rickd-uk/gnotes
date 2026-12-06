@@ -68,8 +68,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    explicit separate-draft recovery for changed bases. Host checks pass (170
    regular JVM cases, both APKs, zero-error lint); all 64 selected native cases
    passed together in 127.257s with data preserved, including isolated process
-   death and database-quota recovery. Portable restricted/older-dataset buffer recovery,
-   broader reboot/full-storage/app-lock and daily-use gates remain open.
+   death and database-quota recovery. Candidate 0.2.18 adds portable retained-buffer
+   backup/review and proof-gated local copies. Host checks pass (175 regular JVM
+   cases, builds, lint, actual Kotlin/Go/TLS proof integration); 67 native checks
+   await an unlocked Pixel. Broader reboot/full-storage/app-lock and daily-use
+   gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

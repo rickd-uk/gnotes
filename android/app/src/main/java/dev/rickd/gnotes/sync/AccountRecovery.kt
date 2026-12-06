@@ -12,10 +12,11 @@ import kotlinx.serialization.json.*
 /** Recovery evidence only. Decoding never activates a partition or queues an upload. */
 class AccountRecoveryBundle(
     val scope: AccountScope, val partitionState: String, drafts: List<AccountDraft>,
-    operations: List<UploadOperation>, val control: UploadControl,
+    operations: List<UploadOperation>, val control: UploadControl, editorBuffers: List<EditorBuffer> = emptyList(),
 ) {
     val drafts = drafts.toList()
     val operations = operations.toList()
+    val editorBuffers = editorBuffers.toList()
     init { validate() }
     internal fun validate() {
         require(partitionState in setOf("active", "quarantined"))
@@ -26,6 +27,9 @@ class AccountRecoveryBundle(
         require(byId.size == drafts.size)
         require(operations.map { it.operationId }.toSet().size == operations.size)
         require(operations.map { it.noteId }.toSet().size == operations.size)
+        require(editorBuffers.size <= 20 && editorBuffers.map { it.token }.toSet().size == editorBuffers.size &&
+            editorBuffers.map { it.noteId }.toSet().size == editorBuffers.size)
+        require(editorBuffers.all { it.scope == scope && it.noteId in byId })
         for (draft in drafts) {
             require(draft.remoteVersion == null || draft.remoteVersion > 0)
             require(draft.remote == null || draft.remoteVersion != null)
@@ -85,6 +89,11 @@ object AccountRecoveryArchive {
             output.field(it.operationId); output.field(it.noteId); output.writeLong(it.generation)
             output.writeLong(it.baseVersion ?: 0); output.field(it.text.json().toString())
         }
+        if (bundle.editorBuffers.isNotEmpty()) {
+            output.writeInt(0x45424631) // EBF1: optional, bounded editor-buffer extension. Old readers reject trailing data.
+            output.writeInt(bundle.editorBuffers.size)
+            bundle.editorBuffers.forEach { output.field(it.json()) }
+        }
         require(bytes.size() <= MAX)
         return bytes.toByteArray()
         } finally { bytes.clear() }
@@ -96,7 +105,7 @@ object AccountRecoveryArchive {
     }
     internal fun snapshotDigest(bundle: AccountRecoveryBundle): String {
         val ordered = AccountRecoveryBundle(bundle.scope, bundle.partitionState, bundle.drafts.sortedBy { it.noteId },
-            bundle.operations.sortedBy { it.operationId }, bundle.control)
+            bundle.operations.sortedBy { it.operationId }, bundle.control, bundle.editorBuffers.sortedBy { it.noteId })
         val plain = encode(ordered)
         return try {
             java.security.MessageDigest.getInstance("SHA-256").run {
@@ -124,8 +133,13 @@ object AccountRecoveryArchive {
                 UploadOperation(scope, id, note, generation, base,
                     DraftText.parse(Json.parseToJsonElement(input.field()).jsonObject))
             }
+            val buffers = if (input.available() == 0) emptyList() else {
+                require(input.readInt() == 0x45424631)
+                val countBuffers = input.readInt().also { require(it in 1..20) }
+                List(countBuffers) { EditorBuffer.parse(input.field()) }
+            }
             require(input.available() == 0)
-            return AccountRecoveryBundle(scope, state, drafts, operations, control)
+            return AccountRecoveryBundle(scope, state, drafts, operations, control, buffers)
         } finally { plain.fill(0) }
     }
 }
@@ -158,7 +172,8 @@ class AccountRecoveryController(
             val current = try { client.read(session, draft.noteId) }
             catch (failure: OnlineFailure) {
                 if (failure.status == 404 && failure.code == "note_unavailable" &&
-                    draft.base == null && draft.remoteVersion == null && draft.status == "ready") continue
+                    draft.base == null && draft.remoteVersion == null && draft.status == "ready" &&
+                    bundle.editorBuffers.none { it.noteId == draft.noteId && it.baseVersion != null }) continue
                 throw failure // Unknown/transferred ownership is never inferred from a file.
             }
             require(current.id == draft.noteId)
@@ -207,7 +222,7 @@ class AccountRecoveryController(
     /** Retains the exact authenticated bytes only inside an authorized, bounded operation. */
     internal suspend fun <T> withOpenedArchive(accountId: String, document: RecoveryDocument, passphrase: CharArray,
         action: String = "review", authorization: LocalRecoveryAuthorization? = null,
-        selectedNoteId: String? = null, expectedGeneration: Long? = null,
+        selectedNoteId: String? = null, expectedGeneration: Long? = null, selectedBuffer: String? = null,
         consume: suspend (AccountRecoveryBundle, ByteArray) -> T): T {
         try { return withContext(dispatcher) {
             MobileProtocol.uuid(accountId)
@@ -220,8 +235,10 @@ class AccountRecoveryController(
                 require(bundle.scope.accountId == accountId) { "Recovery file belongs to another account" }
                 if (selectedNoteId != null) {
                     require(action == "copy" && expectedGeneration != null)
-                    if (bundle.drafts.single { it.noteId == selectedNoteId }.generation != expectedGeneration) throw LocalRecoveryContextChanged()
-                } else require(expectedGeneration == null)
+                    val generation = if (selectedBuffer == null) bundle.drafts.single { it.noteId == selectedNoteId }.generation
+                        else bundle.editorBuffers.single { it.token == selectedBuffer && it.noteId == selectedNoteId }.generation
+                    if (generation != expectedGeneration) throw LocalRecoveryContextChanged()
+                } else require(expectedGeneration == null && selectedBuffer == null)
                 authorize(bundle, recoveryArtifactDigest(encrypted), action, authorization, selectedNoteId)
                 currentCoroutineContext().ensureActive()
                 consume(bundle, encrypted)

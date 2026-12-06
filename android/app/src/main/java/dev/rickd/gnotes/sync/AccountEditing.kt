@@ -222,5 +222,8 @@ class RoomAccountEditorAccess(private val client: AccountUploadClient,
         return AccountDraftSync(result.copy(committed = committed, paused = paused), drafts(session),
             selected.dirty, selected.status != "ready" || selected.pauseReason != null)
     }
-    companion object { private val WRITES = Mutex() }
+    companion object {
+        private val WRITES = Mutex()
+        internal suspend fun <T> snapshotWithBuffers(action: suspend () -> T): T = WRITES.withLock { action() }
+    }
 }

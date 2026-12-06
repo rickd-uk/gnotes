@@ -1,5 +1,43 @@
 # gnotes status
 
+0.2.18 portable-buffer candidate — 2026-12-06: owner requested next, then asked
+to continue toward completion while conserving the remaining token budget.
+Portable account export now snapshots committed drafts/frozen operations and
+retained editor buffers under the editor-write gate. Authenticated EBF1 archive
+extension preserves full anchor/text/tags/token metadata; legacy files still read,
+older readers reject extended files and oversize/corrupt files fail without
+truncation. Existing 16-MiB archive payload limit remains. Originals are never
+cleared by export. No database migration or server API change is required.
+
+Private/owned-deleted notes and earlier-dataset buffers use existing account/
+privacy/MFA proof gates. Snapshot/artifact digests cover buffer bytes. Selected
+buffer token/note/generation survive proof prompts and are revalidated before
+copying. Retained-file review offers Save editor buffer as local copy; provenance
+makes retries idempotent and preserves later notebook edits. Full title/Markdown
+are copied; complete tags/metadata stay in the encrypted file. No account data is
+activated or uploaded. Unknown/transferred ownership remains forbidden.
+
+Validation: 175 regular JVM tests pass (176 total, one opt-in skipped), both APKs
+build, lint has zero errors, 16-KiB alignment and whitespace checks pass. Expanded
+actual Kotlin/Go/TLS private-buffer archive/proof/copy integration passed in 13.45s.
+New native tests cover private older-epoch export, owned deletion, retained-file
+reopen, selected buffer generation distinct from the main draft, idempotent local
+copy, unknown ownership rejection, corrupt-buffer refusal and narrow-screen entry.
+They compile but have NOT run. Existing quota test now asserts complete buffer
+inclusion and original retention instead of the former export refusal.
+Selected native suite is 67 cases. An initial test compilation namespace typo
+was corrected before the passing builds; no host test failures remain.
+
+Pixel preflight reports showing=true. Requested unlock/readiness; no 0.2.18
+installation or device mutation has occurred. Installed remains verified 0.2.17.
+Candidate app SHA-256:
+572e71ee98cc86a5dd9347b14d070f3d07ddaf202a593faf4d5087c4dbeb560b.
+Saving this bounded checkpoint locally before awaiting device validation. Next:
+install -r, run all 67 native checks and fix any failures, then reopen GNotes.
+Broader reboot/physical-storage/app-lock and integrated daily-use release gates
+remain; this is not a primary-use release. Production stays rc.26; SSH KG; Forgejo
+key pending. Earlier checkpoint statements below are historical.
+
 Android 0.2.17 installed and verified — 2026-12-06: owner confirmed the unlocked
 Pixel was ready (`.`). Installed app/test APKs with adb install -r, preserving
 data. Initial 64-case run (127.383s) passed 63 cases; the database-quota case

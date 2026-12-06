@@ -91,7 +91,7 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                             Text(if (partition.work.quarantined) "Earlier server dataset · Review needed" else "Account drafts",
                                 style = MaterialTheme.typography.titleMedium)
                             Text("${partition.work.drafts} drafts · ${partition.work.dirty} unsynced · ${partition.work.queued} queued")
-                            if (partition.work.retainedBuffers > 0) Text("${partition.work.retainedBuffers} retained editor buffers. Recover them from Account drafts before exporting; these on-device buffers are not in account backups yet.")
+                            if (partition.work.retainedBuffers > 0) Text("${partition.work.retainedBuffers} retained editor buffers will be included in the encrypted account backup. Original buffers stay on this phone.")
                             if (partition.work.paused > 0) Text("${partition.work.paused} need attention · ${partition.work.restricted} restricted")
                             Text("Dataset ${partition.scope.epoch.take(8)}", style = MaterialTheme.typography.labelSmall)
                             if (!partition.work.quarantined) {
@@ -105,7 +105,7 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                                 Text("Refresh conflict, privacy and deletion status. Your unsynced text stays on this phone.",
                                     style = MaterialTheme.typography.bodySmall)
                             }
-                            Button(enabled = enabled && partition.work.retainedBuffers == 0, modifier = Modifier.fillMaxWidth(), onClick = {
+                            Button(enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = {
                                 if (viewModel.beginPicker(AccountRecoveryAction.EXPORT, partition.scope))
                                     create.launch("gnotes-account-${LocalDate.now()}.gnotes-account")
                             }) { Text("Save encrypted account backup") }
@@ -135,6 +135,7 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Verified recovery file", style = MaterialTheme.typography.titleMedium)
                             Text("${verified.drafts} drafts · ${verified.pending} pending operations · ${verified.needsReview} need review")
+                            if (verified.editorBuffers > 0) Text("${verified.editorBuffers} retained editor buffers included")
                             if (verified.olderDataset) Text("This file belongs to an earlier server dataset. Keep it for explicit recovery.")
                             Text("Your existing notes and upload queue have been kept.")
                         }
@@ -172,8 +173,8 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(when (request.action) {
-                            AccountRecoveryAction.EXPORT -> "Choose a passphrase of at least 12 characters. GNotes cannot recover it. This backup contains committed drafts at the time of export."
-                            AccountRecoveryAction.COPY -> "Save this draft's title and Markdown in the local notebook. It stays separate from your account and will not upload. Account tags remain in the recovery file. Enter its passphrase to recheck access and confirm. A previous copy and any later edits to it are kept."
+                            AccountRecoveryAction.EXPORT -> "Choose a passphrase of at least 12 characters. GNotes cannot recover it. This backup contains committed drafts and retained editor buffers at the time of export."
+                            AccountRecoveryAction.COPY -> (if (request.bufferToken != null) "Save the selected retained editor buffer's complete title and Markdown in the local notebook. " else "Save this draft's title and Markdown in the local notebook. ") + "It stays separate from your account and will not upload. Account tags remain in the recovery file. Enter its passphrase to recheck access and confirm. A previous copy and any later edits to it are kept."
                             else -> "Enter the file's passphrase. You must be signed in to its original account with current access to its notes. The file's pending operations will not be replayed."
                         })
                         if (needsProof) state.message?.let { Text(it, modifier = Modifier.testTag("account-proof-message")) }
@@ -254,6 +255,14 @@ private fun RecoveryReviewContent(state: AccountWorkState, viewModel: AccountWor
             item {
                 Button(onClick = viewModel::requestCopy, enabled = !state.busy && state.request == null,
                     modifier = Modifier.fillMaxWidth()) { Text("Save a local recovery copy") }
+            }
+            items(review.bundle.editorBuffers.filter { it.noteId == selected.noteId }, key = { "buffer-${it.token}" }) { buffer ->
+                Text("Retained editor buffer", style = MaterialTheme.typography.titleMedium)
+                Text(buffer.text.title.take(4096), modifier = Modifier.testTag("portable-buffer-title"))
+                SelectionContainer { Text(buffer.text.markdown.take(8000), modifier = Modifier.testTag("portable-buffer-body")) }
+                Text("The complete Markdown will be copied. ${buffer.text.tags.size} account tags remain in the encrypted file.", style = MaterialTheme.typography.labelSmall)
+                Button(onClick = { viewModel.requestBufferCopy(buffer.token) }, enabled = !state.busy && state.request == null,
+                    modifier = Modifier.fillMaxWidth().testTag("copy-portable-buffer")) { Text("Save editor buffer as local copy") }
             }
         }
     }

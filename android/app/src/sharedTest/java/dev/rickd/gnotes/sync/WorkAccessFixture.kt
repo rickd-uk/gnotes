@@ -28,10 +28,12 @@ class WorkAccessFixture : AccountWorkAccess {
     var stagesSaved = 0
     var reviews = 0
     var copies = 0
+    var portableBuffers = emptyList<EditorBuffer>()
+    var bufferCopies = 0
     val stageId = "50000000-0000-4000-8000-000000000005"
     val reviewBundle get() = AccountRecoveryBundle(AccountScope.from(OnlineFixtures.session), "quarantined",
         listOf(AccountDraft(OnlineFixtures.NOTE_ID, 1, 0, DraftText("Recovered synthetic draft", "Keep synthetic phone text", listOf("tag")),
-            9, DraftText.from(OnlineFixtures.note))), emptyList(), UploadControl())
+            9, DraftText.from(OnlineFixtures.note))), emptyList(), UploadControl(), portableBuffers)
     var requireProof = false
     var proofSubmissions = 0
     var lastProof: LocalRecoveryProof? = null
@@ -58,6 +60,12 @@ class WorkAccessFixture : AccountWorkAccess {
         blocked?.await(); recoveryFailure?.let { throw it }; authorize("copy", authorization); copies++
         check(noteId == OnlineFixtures.NOTE_ID && generation == 1L)
         return "60000000-0000-4000-8000-000000000006"
+    }
+    override suspend fun copyBufferToNotebook(expected: OnlineSession, stageId: String, noteId: String, token: String,
+        generation: Long, passphrase: CharArray, authorization: LocalRecoveryAuthorization?): String {
+        blocked?.await(); recoveryFailure?.let { throw it }; authorize("copy", authorization)
+        require(portableBuffers.any { it.token == token && it.noteId == noteId && it.generation == generation })
+        bufferCopies++; return "60000000-0000-4000-8000-000000000006"
     }
     override suspend fun inspect(expected: OnlineSession): List<AccountPartitionSummary> {
         inspections++; inspectFailure?.let { throw it }; return partitions

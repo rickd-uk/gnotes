@@ -31,6 +31,24 @@ class AccountWorkScreenTest {
         override fun write(archive: ByteArray) = Unit
     }
     @After fun cleanup() { compose.runOnIdle { models.clear() } }
+    @Test fun retainedPortableBufferHasItsOwnPreviewAndExplicitLocalCopyAction() {
+        val original = access.reviewBundle.drafts.single()
+        val buffer = EditorBuffer(scope, original.noteId, "83000000-0000-4000-8000-000000000003", original.generation,
+            original.baseVersion, original.text, DraftText("Portable buffer title", "Newest portable body", listOf("tag")))
+        access.portableBuffers = listOf(buffer)
+        access.retained = listOf(RecoveryStageSummary(access.stageId, scope.accountId, scope.epoch, 1, 1, 0))
+        show()
+        compose.runOnIdle {
+            model.requestReview(access.stageId); model.runRecovery("Synthetic archive passphrase".toCharArray())
+        }
+        compose.runOnIdle { model.selectRecoveryNote(original.noteId) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("portable-buffer-title"))
+        compose.onNodeWithTag("portable-buffer-title").assertTextContains("Portable buffer title", substring = true)
+        compose.onNodeWithTag("copy-portable-buffer").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(buffer.token, model.state.value.request!!.bufferToken) }
+        compose.runOnIdle { model.runRecovery("Synthetic archive passphrase".toCharArray()) }
+        compose.runOnIdle { assertEquals(1, access.bufferCopies); assertEquals(0, access.copies) }
+    }
     private fun show() {
         compose.runOnUiThread {
             compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

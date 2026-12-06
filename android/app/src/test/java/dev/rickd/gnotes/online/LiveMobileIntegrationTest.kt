@@ -232,9 +232,11 @@ class LiveMobileIntegrationTest {
             assertEquals("unavailable", retainedWork.draft(scope, otherRecoveryId)!!.status)
             assertEquals(frozenRequests, retainedWork.operations)
             assertTrue(retainedWork.drafts.values.all { it.text == preserved })
+            val retainedBuffer = EditorBuffer(scope, privateRecoveryId, UUID.randomUUID().toString(), 1, 1, preserved,
+                DraftText("Portable private buffer", "Newest private buffer from actual Kotlin client", listOf("kept-buffer-tag")))
             val proofBundle = AccountRecoveryBundle(scope, "quarantined", listOf(privateRecoveryId, deletedRecoveryId).map {
                 AccountDraft(it, 1, 0, preserved, 1, preserved, status = "restricted")
-            }, emptyList(), UploadControl())
+            }, emptyList(), UploadControl(), listOf(retainedBuffer))
             val proofArchive = AccountRecoveryArchive.encrypt(proofBundle, "Synthetic archive passphrase".toCharArray())
             val document = object : dev.rickd.gnotes.data.RecoveryDocument {
                 override fun read() = ByteArrayInputStream(proofArchive)
@@ -246,16 +248,17 @@ class LiveMobileIntegrationTest {
             val opened = controller.openForAccount(scope.accountId, document, "Synthetic archive passphrase".toCharArray(),
                 LocalRecoveryAuthorization(required.check, recoveryProof("d".repeat(32))))
             assertEquals(proofBundle.drafts, opened.drafts)
+            assertEquals(retainedBuffer.json(), opened.editorBuffers.single().json())
             val copyRequired = runCatching {
                 controller.withOpenedArchive(scope.accountId, document, "Synthetic archive passphrase".toCharArray(), action = "copy",
-                    selectedNoteId = privateRecoveryId, expectedGeneration = 1) { _, _ -> error("Proof was not supplied") }
+                    selectedNoteId = privateRecoveryId, expectedGeneration = 1, selectedBuffer = retainedBuffer.token) { _, _ -> error("Proof was not supplied") }
             }.exceptionOrNull() as LocalRecoveryProofRequired
             assertEquals(listOf(privateRecoveryId), copyRequired.check.noteIds)
             var copied: DraftText? = null
             controller.withOpenedArchive(scope.accountId, document, "Synthetic archive passphrase".toCharArray(), action = "copy",
                 authorization = LocalRecoveryAuthorization(copyRequired.check, recoveryProof("e".repeat(32))),
-                selectedNoteId = privateRecoveryId, expectedGeneration = 1) { recovered, _ -> copied = recovered.drafts.single { it.noteId == privateRecoveryId }.text }
-            assertEquals(preserved, copied)
+                selectedNoteId = privateRecoveryId, expectedGeneration = 1, selectedBuffer = retainedBuffer.token) { recovered, _ -> copied = recovered.editorBuffers.single { it.token == retainedBuffer.token }.text }
+            assertEquals(retainedBuffer.text, copied)
             assertEquals("private", api.readAccountNote(session, privateRecoveryId).kind)
             assertEquals("deleted", api.readAccountNote(session, deletedRecoveryId).kind)
         }

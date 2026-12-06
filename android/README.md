@@ -75,8 +75,14 @@ eight new buffer storage/quota/crypto/recovery tests, two isolated-process death
 tests and two retained-buffer screen cases. All 64 selected native cases passed
 together in 127.257s with app data preserved. A quota-test PRAGMA setup error was
 corrected before the isolated pass and final complete run. Normal GNotes reopened.
-Portable restricted/older-dataset buffer recovery and broader durability gates
-remain open. Exact status is in PROGRESS.md.
+Candidate `0.2.18-portable-buffers` (versionCode 21) adds portable buffer export,
+fresh proof-gated review and explicit on-device copies for owned private/deleted
+notes and earlier datasets. Legacy files remain readable; extended files fail
+closed on older readers. Host checks pass (175 regular JVM cases, builds, lint),
+including actual Kotlin/Go/TLS private-buffer proof integration. The 67 selected
+native cases await an unlocked Pixel. Installed preview remains verified 0.2.17.
+Broader reboot/physical-storage/app-lock and daily-use gates remain open.
+Exact status is in PROGRESS.md.
 
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take

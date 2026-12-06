@@ -1,4 +1,4 @@
-# Account draft editor and recovery preview: 0.2.17
+# Account draft editor and recovery preview: 0.2.18
 
 The native editor uses the encrypted account work/outbox store. Version 0.2.14
 adds explicit synchronization from the saved-draft list. Editing and saving alone
@@ -7,6 +7,7 @@ Version 0.2.15 added foreground editor access polling.
 Installed 0.2.16 adds bounded offline account draft creation and reopening.
 Installed 0.2.17 adds encrypted editor buffers; installation/device validation is
 tracked in PROGRESS.md.
+Candidate 0.2.18 includes retained buffers in portable account recovery files.
 
 After sign-in, choose **New account draft** to create a draft for the displayed
 account. Open a readable online note and choose **Edit account draft** to retain
@@ -54,11 +55,16 @@ occurs. Failed main saves preserve newer pending typing without retrying the
 main transaction; a failed buffer update never claims that newest revision durable.
 
 Sync waits while a retained buffer exists. Sign-out counts/discloses and keeps
-buffers. Account backup is disabled until buffers are recovered, so a backup
-cannot silently omit their newer text. Buffers for private/unavailable notes or
-quarantined epochs remain gated and on-device; portable restricted/older-dataset
-buffer recovery remains required before primary use. Losing the phone/device
-key or clearing app data can still lose on-device recovery buffers.
+buffers. Version 0.2.18 snapshots committed drafts, frozen requests and retained
+buffers together for encrypted portable backup; it never clears the originals.
+Private/owned-deleted notes and earlier datasets use the existing fresh account/
+privacy/MFA proof flow. Unknown or transferred ownership remains blocked.
+Retain the file in Recovery, review the original note, then choose **Save editor
+buffer as local copy** to copy its full title/Markdown into the on-device notebook.
+Tags, anchor, token and original frozen requests remain in the encrypted file.
+Copies are idempotent and preserve later local edits; no account work is activated
+or uploaded. Keep the verified file off the phone with its passphrase separately.
+Losing the phone/key or clearing data before external backup can still lose buffers.
 
 After **Done**, open **Account drafts**, choose **Sync draft** beside the desired
 ID, then confirm **Sync this draft**. Only this draft is submitted. The action
@@ -130,7 +136,7 @@ outage: the per-note offline permission is revoked before processing that respon
 
 This is a foreground access/sync checkpoint. Before
 primary use, validate retained-buffer recovery during disk failure/process death,
-complete portable restricted/older-dataset buffer recovery,
+validate portable restricted/older-dataset buffer recovery,
 app-lock and process-death/reboot/migration/full-storage/daily-use checks. The
 online reader's polling pauses while the editor performs its own checks.
 Do not describe this as a daily-use release.

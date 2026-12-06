@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.*
 enum class AccountRecoveryAction { EXPORT, VERIFY, STAGE, REVIEW, COPY }
 data class AccountRecoveryPicker(val action: AccountRecoveryAction, val scope: AccountScope?)
 class AccountRecoveryRequest(val action: AccountRecoveryAction, val scope: AccountScope?, val document: RecoveryDocument?,
-    val stageId: String? = null, val noteId: String? = null, val noteGeneration: Long? = null, val proofCheck: LocalRecoveryCheck? = null) {
-    fun requiringProof(check: LocalRecoveryCheck) = AccountRecoveryRequest(action, scope, document, stageId, noteId, noteGeneration, check)
+    val stageId: String? = null, val noteId: String? = null, val noteGeneration: Long? = null, val proofCheck: LocalRecoveryCheck? = null,
+    val bufferToken: String? = null) {
+    fun requiringProof(check: LocalRecoveryCheck) = AccountRecoveryRequest(action, scope, document, stageId, noteId, noteGeneration, check, bufferToken)
 }
 data class AccountWorkState(
     val open: Boolean = false, val busy: Boolean = false, val username: String = "",
@@ -194,6 +195,13 @@ class AccountWorkViewModel(
         mutableState.update { it.copy(request = AccountRecoveryRequest(AccountRecoveryAction.COPY, null, null,
             review.stageId, draft.noteId, draft.generation)) }
     }
+    fun requestBufferCopy(token: String) {
+        if (!foreground || state.value.busy || state.value.request != null) return
+        val review = state.value.review ?: return
+        val buffer = review.bundle.editorBuffers.singleOrNull { it.noteId == state.value.reviewNoteId && it.token == token } ?: return
+        mutableState.update { it.copy(request = AccountRecoveryRequest(AccountRecoveryAction.COPY, null, null,
+            review.stageId, buffer.noteId, buffer.generation, bufferToken = token)) }
+    }
     private data class Outcome(val message: String, val verified: AccountArchiveSummary? = null,
         val review: RecoveryStageReview? = null, val stages: List<RecoveryStageSummary>? = null)
     fun cancelRequest() { mutableState.update { it.copy(request = null) } }
@@ -224,8 +232,10 @@ class AccountWorkViewModel(
                         AccountRecoveryAction.REVIEW -> Outcome("Choose a draft to review. The retained file and original account work are kept.",
                             review = access.review(session, checkNotNull(request.stageId), passphrase, authorization))
                         AccountRecoveryAction.COPY -> {
-                            access.copyToNotebook(session, checkNotNull(request.stageId), checkNotNull(request.noteId),
+                            if (request.bufferToken == null) access.copyToNotebook(session, checkNotNull(request.stageId), checkNotNull(request.noteId),
                                 checkNotNull(request.noteGeneration), passphrase, authorization)
+                            else access.copyBufferToNotebook(session, checkNotNull(request.stageId), checkNotNull(request.noteId),
+                                request.bufferToken, checkNotNull(request.noteGeneration), passphrase, authorization)
                             Outcome("Local recovery copy saved. Find it in On device. The retained file and original account work are kept.")
                         }
                     }
