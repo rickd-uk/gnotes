@@ -78,6 +78,8 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    verified. Synthetic lock tests and real-activity startup/recreation checks pass.
    An owner-performed Pixel restart passed the isolated encrypted notebook/buffer
    recovery drill (1.742s), followed by real-activity lock checks (1.313s).
+   Three native filesystem-permission cases also verify failed first writes,
+   preservation during failed atomic replacement, and real editor retry behavior.
    Abrupt power loss, physical full-storage, broader migration and integrated
    daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and

@@ -1,5 +1,29 @@
 # gnotes status
 
+Filesystem failure checkpoint — 2026-12-06: three new native cases exercise
+real write denial in isolated synthetic buffer directories, with kernel EACCES
+verified directly. A failed initial buffer write cannot commit the main draft;
+a failed atomic replacement preserves the previous encrypted bytes/token and
+frozen request. Restoring write permission permits complete retry and reopen.
+The real editor UI keeps memory-only text visible, refuses to close unsaved work,
+and reports saved/not-synced after explicit retry. No production code changed.
+
+Final targeted Pixel run passed all 20 cases together in 49.006s:
+EditorFilesystemFailureTest (3), EditorBufferStorageTest (8), and
+AccountEditorScreenTest (9). Test APK build and lint passed (zero errors);
+whitespace check passed. The initial storage assertions expected errno through
+AtomicFile's wrapped exception; they were corrected to verify kernel denial
+directly while retaining every data-preservation assertion. No cases were waived.
+Directory permissions and synthetic data are cleaned up by each fixture.
+
+Only the test APK was replaced; app data and the installed 0.2.19 app/APK remain
+unchanged. APK SHA-256 remains
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+Normal GNotes reopened. No production note writes, uploads, push, tag or deployment.
+Physical full-storage, abrupt power loss, broader migration and integrated
+daily-use release checks remain open. Next bounded gate: schema-migration
+preservation checks against retained encrypted data.
+
 Post-reboot recovery verified — 2026-12-06: owner restarted and unlocked the
 Pixel. RebootRecoveryTest verification passed (1.742s), including the increased
 Android boot counter, the existing device-wrapped key envelope, committed local

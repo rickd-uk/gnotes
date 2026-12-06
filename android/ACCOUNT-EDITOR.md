@@ -236,3 +236,19 @@ On December 6, 2026, the owner restarted and unlocked the Pixel after fixture
 setup. Verification passed in 1.742s with an increased boot counter and removed
 only its synthetic fixtures. Real MainActivity startup/recreation remained locked
 in a separate passing check (1.313s). The normal app reopened afterward.
+
+### Filesystem write failures
+
+`EditorFilesystemFailureTest` removes write permission only from a randomly named
+synthetic buffer directory and verifies kernel `EACCES` directly. It checks that
+a failed first buffer write leaves the main draft untouched, a failed atomic
+replacement preserves the previous encrypted bytes/token and frozen operation,
+and restoring permission allows a complete save and reopen. Its real editor UI
+case checks the memory-only warning, refusal to close unsaved work, explicit retry
+and the final saved status. Cleanup restores directory permission first. These
+cases complement SQLCipher page-quota coverage; physical full-storage and abrupt
+power-loss checks remain separate.
+
+All three cases passed on the Pixel within a clean 20-case run with the eight
+buffer-storage and nine editor-screen regressions (49.006s). Build and lint passed.
+The normal app APK/version remain unchanged at 0.2.19.
