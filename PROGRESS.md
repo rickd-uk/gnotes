@@ -1,5 +1,33 @@
 # gnotes status
 
+Integrated account workflow checkpoint verified — 2026-12-06: unlocked Pixel
+passed all 27 selected native cases together in 50.053s:
+IntegratedAccountWorkflowTest (2), AccountEditorScreenTest (9), AppLockScreenTest
+(3), AccountDraftSyncStorageTest (6), OfflineAccountStorageTest (7).
+The joined flows use real reader/editor screens, models, SQLCipher stores,
+encrypted buffers and OnlineScreen disposal/visibility observers. Synthetic
+server replies and lock callbacks do not replace hardware/TLS or owner daily-use
+validation; no MainActivity authentication bypass or production traffic exists.
+
+A held editor save, newer typing, UI lock and real database-quota failure retain
+the latest complete text/title/tags. Fresh models and reopened storage recover
+the buffer before confirmed sync. Cancel starts no upload; a lost receipt replays
+the identical request and settles it, leaving the other local draft unsent.
+Offline edits persist across lock; a new server privacy restriction on unlock
+hides editor fields, revokes offline permission and keeps full local work and
+the frozen operation without uploading.
+
+Initial 27-case run passed 26; the workflow fixture tried selecting a lazy-list
+row before asynchronous loading finished. Added explicit loaded-list waiting
+and lazy-list scrolling; the final complete run passed with no waived assertions.
+Test APK build, zero-error lint and whitespace checks pass. Only the test APK
+changed; normal GNotes app/data/version remain 0.2.19, APK SHA-256:
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+Normal GNotes reopened. Saving locally; no push, tag or deployment. Production
+signing/key custody, physical full-storage/abrupt power loss and owner daily-use
+acceptance remain separate release gates. Earlier pending-workflow statements
+below are historical.
+
 Integrated account workflow candidate — 2026-12-06: two new native cases join
 the real OnlineScreen, AccountEditorScreen, AppLockGate, retained models,
 SQLCipher reader/work stores and encrypted editor buffers. Server replies and

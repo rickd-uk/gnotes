@@ -86,6 +86,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    the synthetic data. A real debug-signed APK replacement from 0.2.5 to 0.2.19
    passed under an isolated identity, preserving UID, device key, preferences,
    migrated stores and pending work; post-upgrade activity-lock checks also pass.
+   Two joined real-screen/encrypted-storage workflows cover save failure during
+   app locking, newest-buffer recovery, confirmed sync and lost-receipt replay
+   without other uploads, plus offline edits blocked by a later privacy change.
+   Their server responses and lock callbacks are synthetic; owner daily-use
+   acceptance remains separate.
    Production signing/key custody, other historical upgrade paths, abrupt power
    loss, physical full-storage and integrated daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and

@@ -297,5 +297,8 @@ remain unsent. A second joins offline editing, locking and a newly observed priv
 restriction: fields disappear while complete local work stays retained. Real
 OnlineScreen visibility/disposal observers run; server responses and lock callbacks
 are test doubles, and no normal app files or production endpoints are used.
-Build and lint pass; Pixel execution is pending the owner's phone unlock.
-These joined scenarios do not replace manual daily-use or full-storage validation.
+Both cases passed within the complete selected 27-case Pixel run (50.053s),
+alongside editor-screen, app-lock, explicit-sync and offline-storage regressions.
+Build and zero-error lint pass. The fixture explicitly waits for asynchronous
+draft-list loading before selecting a row. These joined scenarios do not replace
+manual daily-use or full-storage validation. Normal app code/version remain 0.2.19.

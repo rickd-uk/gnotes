@@ -108,6 +108,13 @@ class IntegratedAccountWorkflowTest {
         val state = editor.state.value
         !state.saving && !state.failed && state.revision == state.savedRevision
     }
+    private fun openDraftList(id: String) {
+        compose.onNodeWithText("Account drafts").performClick()
+        compose.waitUntil(10000) {
+            val state = editor.state.value
+            state.open && !state.loading && state.draft == null && state.drafts.any { it.id == id }
+        }
+    }
     private fun sync(id: String, confirm: Boolean) {
         compose.onNodeWithTag("sync-draft-$id").performScrollTo().performClick()
         compose.onNodeWithText("Sync this account draft?").assertIsDisplayed()
@@ -151,8 +158,9 @@ class IntegratedAccountWorkflowTest {
         db.close(); db = AccountWorkDatabase.open(context, key, "$name-work.db")
         compose.runOnIdle { saveEntered = null; saveRelease = null; createModels() }
         unlock(); compose.waitUntil(10000) { !online.state.value.busy && online.state.value.session != null }
-        compose.onNodeWithText("Account drafts").performClick()
-        compose.onNodeWithText("Draft ${id.take(8)}", substring = true).performScrollTo().performClick()
+        openDraftList(id)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Draft ${id.take(8)}", substring = true))
+        compose.onNodeWithText("Draft ${id.take(8)}", substring = true).performClick()
         waitEditor()
         assertTrue(editor.state.value.draft!!.restored)
         assertEquals(complete, editor.state.value.draft!!.text.markdown)
@@ -160,7 +168,7 @@ class IntegratedAccountWorkflowTest {
         assertEquals(OnlineFixtures.note.tags, editor.state.value.draft!!.text.tags)
         assertNull(buffers().read(scope, id)); assertTrue(backend.sent.isEmpty())
         compose.onNodeWithText("Done").performClick()
-        compose.onNodeWithText("Account drafts").performClick()
+        openDraftList(id)
         sync(id, confirm = false); assertTrue(backend.sent.isEmpty())
         backend.loseResponse = true
         sync(id, confirm = true)
