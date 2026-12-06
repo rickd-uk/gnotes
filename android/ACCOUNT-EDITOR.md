@@ -285,3 +285,17 @@ verification and real-activity lock checks passed (1.658s/6.696s/1.610s).
 Only synthetic app packages were installed and later removed; the normal app and
 owner data stayed unchanged. See [the repeatable drill](upgrade-drill/README.md).
 Production signing/key custody and other historical upgrade paths remain separate.
+
+### Integrated account workflow checks
+
+`IntegratedAccountWorkflowTest` combines the real reader/editor screens, their
+models, app-lock composition gate, SQLCipher stores and encrypted buffers. One
+case joins an entered save, newer typing, background locking, database-quota
+failure, buffer recovery through fresh models/reopened storage, sync confirmation
+and identical-request replay after a lost receipt. An unrelated local draft must
+remain unsent. A second joins offline editing, locking and a newly observed privacy
+restriction: fields disappear while complete local work stays retained. Real
+OnlineScreen visibility/disposal observers run; server responses and lock callbacks
+are test doubles, and no normal app files or production endpoints are used.
+Build and lint pass; Pixel execution is pending the owner's phone unlock.
+These joined scenarios do not replace manual daily-use or full-storage validation.

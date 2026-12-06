@@ -1,5 +1,29 @@
 # gnotes status
 
+Integrated account workflow candidate — 2026-12-06: two new native cases join
+the real OnlineScreen, AccountEditorScreen, AppLockGate, retained models,
+SQLCipher reader/work stores and encrypted editor buffers. Server replies and
+authentication callbacks are synthetic; no production traffic or main-activity
+authentication bypass is introduced. Every storage path is a random test fixture.
+
+The first case holds an editor save before storage, types newer text, locks
+the UI, releases the write into a real synthetic-database page-quota failure and checks preservation of the latest complete
+buffer. Fresh models and a reopened database must recover it before an explicitly
+confirmed sync; a lost receipt must replay the identical request without uploading
+another local draft. The second saves offline work, locks, then observes a server
+privacy change on unlock: editor fields must disappear while local text and the
+frozen request remain encrypted and unsent. Lock callbacks exercise composition
+disposal through the real OnlineScreen visibility observers.
+
+Test APK build, zero-error lint and whitespace checks pass; the test APK is
+installed, with normal app version/APK/data unchanged at 0.2.19. Pixel is locked;
+requested owner unlock/readiness. Native execution has NOT run. Next selected
+run: IntegratedAccountWorkflowTest (2), AccountEditorScreenTest (9),
+AppLockScreenTest (3), AccountDraftSyncStorageTest (6), OfflineAccountStorageTest
+(7), 27 cases. Saving this prepared checkpoint locally; no push, tag or deployment.
+This is synthetic workflow acceptance, separate from owner daily-use validation,
+production signing and physical full-storage/abrupt-power-loss gates.
+
 Signed APK upgrade rehearsal passed — 2026-12-06: built baseline
 34e0c99591e95c4e0974f2ef54cfdf2cae744f4d (0.2.5 / versionCode 8) and current
 947c5c0b6e6561ae868f1d81c5c2480917f52ce4 (0.2.19 / versionCode 22) under the
