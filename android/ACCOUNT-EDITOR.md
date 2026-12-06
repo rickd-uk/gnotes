@@ -206,3 +206,28 @@ bind database keys to each authentication. All 183 regular JVM checks and 71
 selected Pixel native cases pass together (181.972s), with data preserved.
 The owner confirmed successful real Android fingerprint unlock on the Pixel.
 Phone PIN fallback was not separately verified.
+
+### Opt-in phone reboot recovery drill
+
+`RebootRecoveryTest` uses isolated, named synthetic databases and its own
+device-wrapped key envelope. It never opens normal notebook/account databases,
+uploads data, or deletes the shared Android Keystore wrapping key. It checks a
+committed local note and two account buffers: before the main draft commit and
+after that commit but before buffer cleanup. The frozen upload operation must
+remain identical, latest text must recover at generation 2, and a repeated open
+must not increment generation again. This tests an orderly restart, not abrupt
+power loss or a physically full filesystem.
+
+Run the following from the repository root with the test APK installed:
+
+```sh
+adb shell am instrument -w -e class dev.rickd.gnotes.sync.RebootRecoveryTest -e rebootPhase seed dev.rickd.gnotes.preview.test/androidx.test.runner.AndroidJUnitRunner
+# Restart the phone and unlock Android with the phone PIN, keeping USB connected.
+adb shell am instrument -w -e class dev.rickd.gnotes.sync.RebootRecoveryTest -e rebootPhase verify dev.rickd.gnotes.preview.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Verification requires an increased Android boot counter, an existing key envelope,
+and both existing databases. Successful verification removes only its synthetic
+fixtures; a failure retains them for inspection. Seeding refuses to overwrite a
+previous fixture. Without `rebootPhase` the test skips; `rebootPhase=rehearsal`
+exercises a separate temporary fixture without claiming reboot coverage.

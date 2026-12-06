@@ -1,5 +1,20 @@
 # gnotes status
 
+Reboot recovery drill prepared — 2026-12-06: added an opt-in two-invocation
+native fixture for a real phone restart. The isolated notebook and account
+databases use a separate device-wrapped key envelope; tests never open normal
+app databases or upload data. Verification checks the committed local note,
+retained buffers before/after main-draft commit, frozen operation identity,
+latest complete text, generation idempotence and successful buffer cleanup.
+It refuses to claim reboot coverage unless Android's boot counter increases.
+Only a fully passing verification removes the synthetic fixture.
+
+Test APK build passed. On the Pixel, a no-reboot rehearsal passed (3.270s),
+then the real fixture seed passed (1.656s). The owner has been asked to restart
+and unlock the Pixel; post-reboot verification is pending. App version/APK
+remain 0.2.19, unchanged. This drill covers orderly restart, not abrupt power
+loss or physical full-storage. Commands are in android/ACCOUNT-EDITOR.md.
+
 0.2.19 app-lock checkpoint — 2026-12-06: installed with adb install -r,
 preserving app data. GNotes now starts locked, hides note content while paused,
 and requires fresh phone authentication after backgrounding or activity recreation.
