@@ -1,5 +1,44 @@
 # gnotes status
 
+Android 0.2.17 installed and verified — 2026-12-06: owner confirmed the unlocked
+Pixel was ready (`.`). Installed app/test APKs with adb install -r, preserving
+data. Initial 64-case run (127.383s) passed 63 cases; the database-quota case
+failed during setup because max_page_count returns rows and cannot use execSQL.
+Changed both quota PRAGMA calls to query(), keeping every original assertion.
+The isolated case passed (2.108s), then the complete 64-case run passed together
+in 127.257s. No cases were waived. App source/APK did not change for this fixture fix.
+
+Final suites: AccountEditorScreenTest (9), OnlineScreenTest (6),
+AccountWorkScreenTest (8), EditorBufferProcessTest (2), EditorBufferStorageTest (8),
+OfflineAccountStorageTest (7), EncryptedSessionTest (1), AccountDraftSyncStorageTest
+(6), AccountEditorStorageTest (6), AccountUploaderStorageTest (4), AccountWorkTest
+(4), AccountConflictStorageTest (3). All 12 new native cases executed. Separate
+debug processes were actually killed after buffer commit and after draft commit/
+before cleanup; recovery preserved newest text/frozen requests without repeating
+generation. The quota case enforced its synthetic database's page limit, retained
+the independent encrypted buffer, then reopened and recovered complete text.
+It does not fill the phone's physical filesystem. Wrong-key/tamper rejection,
+quota/no-eviction, stale-base copy/idempotence, private/old-epoch gating, key guard,
+backup refusal and screen confirmation passed. Synthetic fixtures only; no
+production note writes or recovery proofs were used.
+
+Package manager confirms 0.2.17-editor-buffers/versionCode 20. Normal GNotes
+MainActivity reopened after checks. App SHA-256 remains
+295c48e85830183461f55b22fe1953ac26d813a171200e36e4668cf6b3ac2066.
+Host evidence remains 170 regular JVM passes (171 total, one opt-in skipped),
+both APK builds, zero-error lint and signature checks. Test APK rebuilt/linted
+after the fixture fix; 16-KiB alignment and whitespace checks pass. No persistent
+lock/timeout settings changed. Saving the fixture fix and verification in a local
+commit after 90fecd7/a7d860b; no push, tag or deployment requested.
+
+Next: portable recovery for private/unavailable/older-dataset buffers, broader
+reboot/physical-storage/app-lock and integrated daily-use checks. Recovery buffers
+remain on-device; confirmed buffer preservation is distinct from a main-draft save
+or synchronization. Saving text may still be lost before its buffer commit.
+This is a verified recovery-buffer checkpoint, not a primary-use release.
+Production stays rc.26; SSH KG; Forgejo key pending. Earlier locked-device/
+uninstalled-candidate statements below are historical.
+
 Recovery-buffer follow-up prepared — 2026-12-06: local checkpoint 90fecd7 saved
 the verified sync/offline work plus explicitly marked 0.2.17 work in progress.
 Added two retained-buffer screen cases and complete-copy assertion, explicit

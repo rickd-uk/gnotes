@@ -5,7 +5,7 @@ adds explicit synchronization from the saved-draft list. Editing and saving alon
 never upload. Installed/device validation status is recorded in PROGRESS.md.
 Version 0.2.15 added foreground editor access polling.
 Installed 0.2.16 adds bounded offline account draft creation and reopening.
-Candidate 0.2.17 adds encrypted editor buffers; installation/device validation is
+Installed 0.2.17 adds encrypted editor buffers; installation/device validation is
 tracked in PROGRESS.md.
 
 After sign-in, choose **New account draft** to create a draft for the displayed
@@ -180,8 +180,10 @@ isolated Kotlin/Go/TLS integration passes. Seven new offline storage/restart cas
 one offline entry screen and updated credential encryption/revocation coverage
 passed within the complete selected 52-case Pixel run (110.794s). Installation
 preserved app data; normal GNotes reopened. Exact results are in PROGRESS.md.
-Candidate 0.2.17 passes 170 regular JVM cases, builds both APKs and has zero-error
+Version 0.2.17 passes 170 regular JVM cases, builds both APKs and has zero-error
 lint. Eight buffer storage/quota/crypto/recovery cases, two isolated-process death
-cases and two retained-buffer screen cases compile but have not run. The debug
+cases and two retained-buffer screen cases passed within the complete selected
+64-case Pixel run (127.257s), with data preserved. A quota-test setup PRAGMA was
+corrected before the final clean run; all original assertions remain. The debug
 probe service is nonexported, writes synthetic test-key fixtures only and kills
 its own separate process. Normal GNotes and owner notes are not used by it.

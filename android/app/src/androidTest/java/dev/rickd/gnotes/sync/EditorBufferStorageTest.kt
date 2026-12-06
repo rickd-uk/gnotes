@@ -65,14 +65,14 @@ class EditorBufferStorageTest {
         val first = access().open(session, remote.id)
         val sql = db.openHelper.writableDatabase
         val pages = sql.query("PRAGMA page_count").use { check(it.moveToFirst()); it.getLong(0) }
-        sql.execSQL("PRAGMA max_page_count=$pages")
+        sql.query("PRAGMA max_page_count=$pages").use { check(it.moveToFirst()); assertEquals(pages, it.getLong(0)) }
         val large = DraftText("Quota retained", "Full database buffer ".repeat(24000), listOf("tag"))
         val failure = runCatching { access().save(first, large) }.exceptionOrNull()
         assertTrue(failure is EditorSaveFailure && failure.buffered)
         assertTrue(failure!!.cause!!.message.orEmpty().contains("full", ignoreCase = true))
         assertEquals(first.text, db.work().draft(scope.key, first.id)!!.draft().text)
         assertEquals(large, buffers().read(scope, first.id)!!.text)
-        sql.execSQL("PRAGMA max_page_count=1073741823")
+        sql.query("PRAGMA max_page_count=1073741823").use { check(it.moveToFirst()); assertTrue(it.getLong(0) > pages) }
         reopen(); assertEquals(large, access().open(session, first.id).text)
     }
     @Test fun changedBaseRequiresSeparateCopyAndInterruptedCopyNeverReplacesLaterRecoveredEdits() = runBlocking {

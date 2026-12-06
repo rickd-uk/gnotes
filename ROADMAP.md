@@ -4,7 +4,7 @@ Last reviewed: 2026-12-06
 
 Current web release: **v0.8.0-rc.26**, deployed on 2026-12-05,
 including guarded Android local recovery authorization and password visibility
-controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.16-offline-drafts** is
+controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.17-editor-buffers** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
 reader offers account draft editing saved locally, followed by confirmed
@@ -64,10 +64,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Pixel native cases passed together in 110.794s with data preserved. Continue
    integrated durability/recovery and daily-use gates with the
    existing conflict/epoch/recovery guards. See [ACCOUNT-EDITOR.md](android/ACCOUNT-EDITOR.md).
-   Candidate 0.2.17 adds encrypted on-device editor buffers, guarded replay and
+   Installed 0.2.17 adds encrypted on-device editor buffers, guarded replay and
    explicit separate-draft recovery for changed bases. Host checks pass (170
-   regular JVM cases, both APKs, zero-error lint); 64 native cases compile and
-   await an unlocked Pixel. Portable restricted/older-dataset buffer recovery,
+   regular JVM cases, both APKs, zero-error lint); all 64 selected native cases
+   passed together in 127.257s with data preserved, including isolated process
+   death and database-quota recovery. Portable restricted/older-dataset buffer recovery,
    broader reboot/full-storage/app-lock and daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/

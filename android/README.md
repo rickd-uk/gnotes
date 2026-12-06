@@ -5,7 +5,7 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.16-offline-drafts` includes HTTPS sign-in/MFA, an online
+`0.2.17-editor-buffers` includes HTTPS sign-in/MFA, an online
 reader with an encrypted clean cache, native account drafts and explicit sync.
 See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
@@ -54,7 +54,7 @@ lint pass. All 43 selected Pixel native cases passed together in 100.862s,
 including the six new access/storage/screen/lifecycle checks; app data was
 preserved. Broader durability/daily-use gates remain open.
 
-Installed preview `0.2.16-offline-drafts` (versionCode 19) adds offline creation and
+Earlier checkpoint `0.2.16-offline-drafts` (versionCode 19) adds offline creation and
 reopening of eligible saved account drafts after restart. A verified encrypted
 account/dataset context expires within 24 hours and sign-in expiry; each draft's
 own permission also expires. Offline access is explicitly marked unknown, known
@@ -66,14 +66,15 @@ in 110.794s with app data preserved. Open online notes while connected once to
 verify remembered sign-in and establish offline access. See PROGRESS.md and
 [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for policy and release gates.
 
-Candidate `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device editor
+Installed preview `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device editor
 buffers before main draft commits, guarded reopen recovery and explicit separate
 draft copies for changed bases. Sync and account export wait for retained buffers;
 failed preservation keeps the editor open. Host checks pass (170 regular JVM
 cases, both APKs, zero-error lint). The expanded 64-case native suite includes
 eight new buffer storage/quota/crypto/recovery tests, two isolated-process death
-tests and two retained-buffer screen cases. They compile but have not run.
-Installed preview remains verified 0.2.16.
+tests and two retained-buffer screen cases. All 64 selected native cases passed
+together in 127.257s with app data preserved. A quota-test PRAGMA setup error was
+corrected before the isolated pass and final complete run. Normal GNotes reopened.
 Portable restricted/older-dataset buffer recovery and broader durability gates
 remain open. Exact status is in PROGRESS.md.
 

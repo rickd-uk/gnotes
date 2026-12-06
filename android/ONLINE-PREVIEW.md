@@ -1,4 +1,9 @@
-# Online reader and account draft preview: 0.2.16
+# Online reader and account draft preview: 0.2.17
+
+Installed 0.2.17 adds encrypted editor-buffer preservation and guarded recovery
+before main draft saves. All 64 selected native cases passed together in 127.257s
+with data preserved. Sync and account export wait while a retained buffer needs
+recovery. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for limits and status.
 
 Installed 0.2.16 adds a bounded offline account-draft entry after saved-sign-in
 restart: the website cache stays hidden, eligible saved drafts can reopen and
