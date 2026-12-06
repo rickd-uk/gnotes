@@ -1,4 +1,4 @@
-# Account draft editor and recovery preview: 0.2.18
+# Account draft editor and recovery preview: 0.2.19
 
 The native editor uses the encrypted account work/outbox store. Version 0.2.14
 adds explicit synchronization from the saved-draft list. Editing and saving alone
@@ -198,3 +198,10 @@ private-buffer proof integration. All 67 selected native cases pass together in
 179.419s, including private/older-dataset portable recovery, corrupted-buffer
 refusal and explicit local-copy selection. Data was preserved; exact results
 are in PROGRESS.md.
+
+Version 0.2.19 adds a phone-authenticated UI gate before any normal note screen.
+It hides note UI on pause and requires authentication after backgrounding or
+activity recreation. Existing model saves may finish while locked; this does not
+bind database keys to each authentication. All 183 regular JVM checks and 71
+selected Pixel native cases pass together (181.972s), with data preserved.
+Real Android fingerprint/PIN prompt confirmation remains pending with the owner.

@@ -1,5 +1,36 @@
 # gnotes status
 
+0.2.19 app-lock checkpoint — 2026-12-06: installed with adb install -r,
+preserving app data. GNotes now starts locked, hides note content while paused,
+and requires fresh phone authentication after backgrounding or activity recreation.
+Android owns fingerprint/face/phone credentials; no app PIN or persisted unlock
+grant is introduced. API 30+ uses strong biometric/device credential authentication;
+older supported versions use the system credential screen. Stale callbacks and
+background biometric results fail closed; a device credential result may bridge
+its activity return for at most five seconds while the phone remains unlocked.
+
+This is a UI/lifecycle gate, not per-operation Keystore authentication or key
+eviction. Existing activity models/connections remain so in-flight saves can
+finish. Note UI and lazy models are not created before the first unlock. Existing
+saveable navigation survives hiding; no new plaintext editor state is persisted.
+FLAG_SECURE remains enabled. A phone screen lock is required.
+
+Validation: 183 regular JVM tests pass (184 total, one opt-in skipped), both APKs
+build, lint has zero errors and 16-KiB alignment/whitespace checks pass. All 71
+selected Pixel native cases passed together in 181.972s: the previous 67 recovery/
+editor/sync cases plus three synthetic lock-screen cases and a real MainActivity
+startup/recreation lock case. Synthetic authentication tests do not verify the
+actual Android credential prompt. The normal app was reopened for the owner;
+real fingerprint/PIN confirmation is pending. No production note writes or
+recovery proofs were performed by the tests.
+
+Installed version: 0.2.19-app-lock / versionCode 22. APK SHA-256:
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+Saving locally; no push, tag or server deployment. Production stays rc.26;
+SSH KG; Forgejo key pending. Broader reboot/physical-storage/migration and
+integrated daily-use release gates remain. This is not yet a primary-use release.
+Earlier checkpoint statements below are historical.
+
 0.2.18 portable buffers installed and verified — 2026-12-06: owner confirmed
 Pixel readiness (`.`). Installed both APKs with adb install -r, preserving data.
 All 67 selected native cases passed together in 179.419s, with no waivers:

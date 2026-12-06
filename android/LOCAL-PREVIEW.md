@@ -77,10 +77,18 @@ It does not export the online reader's disposable cache or native session.
 Version 1 rejects notebooks over 10,000 notes/16 MiB encoded payload or a field
 over 4 MiB; it never truncates or skips notes to fit those limits.
 
-Device key wrapping currently does not require a separate biometric prompt or
-per-operation device authentication. Screenshots are blocked, but installed
-keyboards can receive entered text and clipboard handling belongs to Android.
-Device/app-lock policy and keyboard privacy remain daily-use release gates.
+Version 0.2.19 requires phone authentication before showing notes, hides the UI
+when paused and locks again after backgrounding or activity recreation. Tap
+**Unlock GNotes** and use the Android fingerprint/face or screen-lock prompt.
+A phone screen lock is required; **Phone security settings** opens Android settings.
+The unlock grant is never persisted. Real fingerprint/PIN confirmation on the
+owner's Pixel is pending; automated lock and regression checks pass.
+
+This UI gate does not add per-operation authentication to device key wrapping
+or evict existing keys/connections while locked. In-flight model saves can finish.
+Screenshots are blocked, but installed keyboards can receive entered text and
+clipboard handling belongs to Android. Broader daily-use and keyboard privacy
+checks remain open.
 
 ## Build and install
 

@@ -2,6 +2,13 @@ package dev.rickd.gnotes
 
 import android.os.Bundle
 import android.content.Context
+import android.content.Intent
+import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
+import android.os.CancellationSignal
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,6 +30,38 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val appLock = dev.rickd.gnotes.security.AppLock()
+    private val keyguard get() = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    private var promptCancellation: CancellationSignal? = null
+    private var credentialToken: Long? = null
+    private val credentialLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        credentialToken?.let { token ->
+            if (result.resultCode == RESULT_OK) appLock.succeeded(token, credential = true) else appLock.failed(token)
+        }
+        credentialToken = null
+    }
+    @Suppress("DEPRECATION")
+    private fun authenticate() {
+        val token = appLock.begin(keyguard.isDeviceSecure) ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val signal = CancellationSignal(); promptCancellation = signal
+                BiometricPrompt.Builder(this).setTitle("Unlock GNotes")
+                    .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build().authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            appLock.succeeded(token, result.authenticationType == BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL)
+                        }
+                        override fun onAuthenticationError(code: Int, message: CharSequence) { appLock.failed(token) }
+                    })
+            } else {
+                val intent = keyguard.createConfirmDeviceCredentialIntent("Unlock GNotes", "Confirm your phone screen lock")
+                if (intent == null) appLock.failed(token)
+                else { credentialToken = token; credentialLauncher.launch(intent) }
+            }
+        } catch (_: Exception) { appLock.failed(token) }
+    }
     private val mobileApi get() = api(applicationContext)
     companion object {
         private var processApi: MobileApi? = null
@@ -115,9 +154,16 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
-            var showOnline by rememberSaveable { mutableStateOf(false) }
-            if (showOnline) OnlineScreen(online, accountRecovery, accountEditor) { showOnline = false }
-            else GNotesApp(notebook) { showOnline = true }
+            dev.rickd.gnotes.ui.AppLockGate(appLock, ::authenticate,
+                { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }) {
+                var showOnline by rememberSaveable { mutableStateOf(false) }
+                if (showOnline) OnlineScreen(online, accountRecovery, accountEditor) { showOnline = false }
+                else GNotesApp(notebook) { showOnline = true }
+            }
         }
     }
+    override fun onResume() { super.onResume(); appLock.resume(keyguard.isDeviceLocked) }
+    override fun onPause() { appLock.pause(); super.onPause() }
+    override fun onStop() { appLock.stop(); super.onStop() }
+    override fun onDestroy() { appLock.lock(); promptCancellation?.cancel(); super.onDestroy() }
 }

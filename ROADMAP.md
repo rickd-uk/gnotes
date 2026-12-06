@@ -4,7 +4,7 @@ Last reviewed: 2026-12-06
 
 Current web release: **v0.8.0-rc.26**, deployed on 2026-12-05,
 including guarded Android local recovery authorization and password visibility
-controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.18-portable-buffers** is
+controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.19-app-lock** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
 reader offers account draft editing saved locally, followed by confirmed
@@ -72,8 +72,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    backup/review and proof-gated local copies. Host checks pass (175 regular JVM
    cases, builds, lint, actual Kotlin/Go/TLS proof integration); all 67 selected
    native checks passed together in 179.419s with app data preserved.
-   Broader reboot/full-storage/app-lock and daily-use
-   gates remain open.
+   Installed 0.2.19 adds a phone-authenticated startup/background app lock.
+   All 183 regular JVM checks and 71 selected Pixel cases pass (181.972s).
+   Real fingerprint/PIN prompt confirmation is pending; synthetic lock tests
+   and real-activity startup/recreation checks pass. Broader reboot/full-storage/
+   migration and daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.
