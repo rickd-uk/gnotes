@@ -204,4 +204,5 @@ It hides note UI on pause and requires authentication after backgrounding or
 activity recreation. Existing model saves may finish while locked; this does not
 bind database keys to each authentication. All 183 regular JVM checks and 71
 selected Pixel native cases pass together (181.972s), with data preserved.
-Real Android fingerprint/PIN prompt confirmation remains pending with the owner.
+The owner confirmed successful real Android fingerprint unlock on the Pixel.
+Phone PIN fallback was not separately verified.

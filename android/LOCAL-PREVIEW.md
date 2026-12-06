@@ -81,8 +81,8 @@ Version 0.2.19 requires phone authentication before showing notes, hides the UI
 when paused and locks again after backgrounding or activity recreation. Tap
 **Unlock GNotes** and use the Android fingerprint/face or screen-lock prompt.
 A phone screen lock is required; **Phone security settings** opens Android settings.
-The unlock grant is never persisted. Real fingerprint/PIN confirmation on the
-owner's Pixel is pending; automated lock and regression checks pass.
+The unlock grant is never persisted. The owner confirmed successful fingerprint unlock on the Pixel; phone PIN
+fallback was not separately verified. Automated lock and regression checks pass.
 
 This UI gate does not add per-operation authentication to device key wrapping
 or evict existing keys/connections while locked. In-flight model saves can finish.

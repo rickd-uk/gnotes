@@ -74,8 +74,8 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    native checks passed together in 179.419s with app data preserved.
    Installed 0.2.19 adds a phone-authenticated startup/background app lock.
    All 183 regular JVM checks and 71 selected Pixel cases pass (181.972s).
-   Real fingerprint/PIN prompt confirmation is pending; synthetic lock tests
-   and real-activity startup/recreation checks pass. Broader reboot/full-storage/
+   Owner confirmed real fingerprint unlock; phone PIN fallback is not separately
+   verified. Synthetic lock tests and real-activity startup/recreation checks pass. Broader reboot/full-storage/
    migration and daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/

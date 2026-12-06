@@ -21,7 +21,8 @@ selected Pixel native cases passed together in 181.972s: the previous 67 recover
 editor/sync cases plus three synthetic lock-screen cases and a real MainActivity
 startup/recreation lock case. Synthetic authentication tests do not verify the
 actual Android credential prompt. The normal app was reopened for the owner;
-real fingerprint/PIN confirmation is pending. No production note writes or
+owner confirmed successful fingerprint unlock on the Pixel. Phone PIN fallback
+was not separately verified. No production note writes or
 recovery proofs were performed by the tests.
 
 Installed version: 0.2.19-app-lock / versionCode 22. APK SHA-256:
