@@ -60,3 +60,30 @@ adb shell am start -n dev.rickd.gnotes.preview/dev.rickd.gnotes.MainActivity
 On failure, preserve the drill installation for inspection. This test does not
 claim coverage of abrupt power loss, physical full-storage, every historical APK,
 or a future production signing-key transition.
+
+## Optimized release variant
+
+`python3 android/upgrade-drill/prepare.py --minified` exports the same baseline
+and a current build with `testBuildType = "release"`. Only in that temporary
+export, the release variant uses the debug signing configuration so the real
+signed replacement can be rehearsed without a production key. R8 optimization
+stays enabled and the production release source set is unchanged.
+
+Build the baseline as above. In the current export use:
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ANDROID_HOME=/opt/android-sdk ./gradlew :app:assembleRelease :app:assembleReleaseAndroidTest :app:lintRelease
+```
+
+Current APK paths become `app/build/outputs/apk/release/app-release.apk` and
+`app/build/outputs/apk/androidTest/release/app-release-androidTest.apk`. Apply the
+same identity/certificate verification, baseline seeding, replacement, post-upgrade
+checks and cleanup. The single `EditorBufferProcessTest` instrumentation fixture
+is excluded from this export because it requires a service in `src/debug`; no
+debug-only service is added to the release app. Other instrumentation sources are
+compiled against the release variant. R8 mapping files stay in the temporary
+build's outputs for diagnosing optimized stack traces. This does not configure
+production signing in the repository or change the owner's installed preview.
+The export applies `release-test-rules.pro` only to instrumentation: it suppresses
+the compile-time JDK enum referenced by Error Prone annotations in test dependencies,
+matching R8's generated missing rule. Production app keep rules are unchanged.

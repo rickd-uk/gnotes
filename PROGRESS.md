@@ -1,5 +1,43 @@
 # gnotes status
 
+Optimized release candidate prepared — 2026-12-06: normal app
+:app:assembleRelease/:app:lintRelease passed with R8 enabled and zero lint errors.
+Unsigned APK: android/app/build/outputs/apk/release/app-release-unsigned.apk;
+SHA-256 cb58434560a62d51b3d78769efc01a45a1b02c395acdac666df507ef844eed67.
+16-KiB alignment passed. R8 mapping/usage/configuration files are in the matching
+build/outputs/mapping/release directory. No production key was generated or
+signing configuration changed. Asked whether the owner already has a production
+signing keystore; that input is pending.
+
+Extended the isolated upgrade drill with --minified. Exported current source
+7a69368df764f6fa7231e83921571fa2b6b633c6 to
+/tmp/gnotes-apk-upgrade-rw9qgndj/current. Only this temporary export uses debug
+signing for release and testBuildType=release. The debug-service-dependent process
+fixture is excluded from instrumentation; no debug service enters the release app.
+The optimized app and its mapped instrumentation built; release lint has zero
+errors. An initial test-R8 build needed its generated missing rule for the
+compile-time javax.lang.model.element.Modifier reference in Error Prone test
+annotations. Added that narrow rule to instrumentation only; app keep rules stay
+unchanged. Runner/fixture class names and target package are verified in outputs.
+
+Reinstalled the previously verified 0.2.5 isolated baseline; fresh seed passed
+(1.650s). Upgraded that synthetic package in place to the optimized version 22
+and installed release instrumentation. Certificate matches the baseline debug
+certificate. Isolated optimized APK SHA-256:
+9951476c70709f20592e5e4ec7af10717262141a628ddf95fea40ffcd4f3dba9.
+Verification invocation returned Process crashed before any test results; this
+is NOT a pass. ADB then reported no devices, preventing crash-trace collection
+and retry. The waiting logcat command was interrupted; no command remains active.
+
+Requested USB reconnect/unlock. Resume by collecting the isolated package crash
+trace and diagnosing/rerunning ApkUpgradeVerificationTest, then MainActivityLockTest.
+The optimized isolated app and its test package are still installed with synthetic
+fixtures; do NOT seed/downgrade them again. Remove only those drill packages after
+all checks pass. Normal GNotes package/APK/data are unchanged at 0.2.19. Updated
+stale Android README/local-preview headers to reflect current verified checkpoints.
+Saving locally; no push, tag or deployment. Optimized runtime, production signing,
+physical storage/power-loss and owner daily-use gates remain open.
+
 Integrated account workflow checkpoint verified — 2026-12-06: unlocked Pixel
 passed all 27 selected native cases together in 50.053s:
 IntegratedAccountWorkflowTest (2), AccountEditorScreenTest (9), AppLockScreenTest

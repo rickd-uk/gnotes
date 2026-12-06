@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Export isolated APK-upgrade builds. Does not install, clear, or uninstall any app."""
 import io
+import argparse
 import json
 import subprocess
 import tarfile
@@ -41,6 +42,9 @@ def export(ref, destination):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--minified", action="store_true", help="Test the optimized release variant with rehearsal-only debug signing")
+    args = parser.parse_args()
     # Export committed app sources, never accidentally build an uncommitted production change.
     subprocess.run(["git", "-C", str(REPO), "diff", "--quiet", "HEAD", "--",
                     "android/app/src/main", "android/app/build.gradle.kts"], check=True)
@@ -51,11 +55,23 @@ def main():
     for kind, ref in refs.items():
         destination = root / kind
         export(ref, destination)
+        if kind == "current" and args.minified:
+            gradle = destination / "app/build.gradle.kts"
+            text = gradle.read_text()
+            assert text.count("android {\n") == 1 and text.count("        release {\n") == 1
+            text = text.replace("android {\n", 'android {\n    testBuildType = "release"\n', 1)
+            text = text.replace("        release {\n", '        release {\n            signingConfig = signingConfigs.getByName("debug")\n            testProguardFiles("upgrade-drill-test-rules.pro")\n', 1)
+            gradle.write_text(text)
+            (destination / "app/upgrade-drill-test-rules.pro").write_bytes((source / "release-test-rules.pro").read_bytes())
+            # This one instrumentation fixture needs a service that is intentionally debug-only.
+            # Excluding the fixture keeps the release app's production source set unchanged.
+            (destination / "app/src/androidTest/java/dev/rickd/gnotes/sync/EditorBufferProcessTest.kt").unlink()
         tests = destination / "app/src/androidTest/java/dev/rickd/gnotes/testing"
         tests.mkdir(parents=True, exist_ok=True)
         for filename in ["UpgradeFixtures.kt", "BaselineSeedTest.kt" if kind == "baseline" else "ApkUpgradeVerificationTest.kt"]:
             (tests / filename).write_bytes((source / filename).read_bytes())
-    evidence = {"root": str(root), "package": PACKAGE, **refs}
+    evidence = {"root": str(root), "package": PACKAGE,
+                "current_build_type": "release" if args.minified else "debug", **refs}
     (root / "sources.json").write_text(json.dumps(evidence, indent=2) + "\n")
     print(json.dumps(evidence, indent=2))
 

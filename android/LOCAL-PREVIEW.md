@@ -2,14 +2,15 @@
 
 The first application milestone is a native Kotlin/Compose notebook, separate
 from the website's notes. Application ID: `dev.rickd.gnotes.preview`; launcher
-name: **GNotes Preview**. Current installed build: `0.2.10-recovery-proof-ui`. All 33 selected Pixel checks
-pass (24 storage, nine screen); the normal app reopened with data preserved. Android 8.0/API 26 or
-later is required; compile/target SDK is 36. It uses the debug signing key for
+name: **GNotes Preview**. Current installed build: `0.2.19-app-lock` (versionCode
+22), with app data preserved. Exact device/host validation for each checkpoint is
+recorded in [PROGRESS.md](../PROGRESS.md). Android 8.0/API 26 or later is required;
+compile/target SDK is 36. It uses the debug signing key for
 development; a durable production signing arrangement remains a release gate.
 
-The installed recovery-proof dialog/controller is capability-gated. Server rc.25
-does not yet provide the new endpoint; a server release is required for real-account
-private/deleted recovery. Host and synthetic device checks pass.
+The installed recovery-proof dialog/controller is capability-gated. Production
+server rc.26 provides guarded authorization for owned private/deleted recovery.
+Synthetic host/device tests exercise the proof gates without writing owner notes.
 
 ## What works
 
@@ -108,6 +109,19 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Keep the same debug signing key for updates with `adb install -r`. Never uninstall
 to fix a signing mismatch if the preview holds notes you need. Release APKs are
 unsigned until a production signing arrangement is configured.
+
+The optimized 0.2.19 release candidate builds with `:app:assembleRelease` and
+passes `:app:lintRelease` (zero errors). It is unsigned at
+`app/build/outputs/apk/release/app-release-unsigned.apk`; its R8 mappings are in
+`app/build/outputs/mapping/release/`. Preserve the matching mapping with any
+distributed APK. A build does not establish runtime or production-signing readiness.
+The [isolated upgrade drill](upgrade-drill/README.md#optimized-release-variant)
+supports release instrumentation without adding debug services to the app.
+Its optimized runtime verification is pending crash diagnosis after ADB lost
+the Pixel. Existing preview app/data remain unchanged. Production key custody
+and a compatible update/recovery path must be settled before installing an
+owner-signed candidate over or alongside the preview; never uninstall retained
+notes to work around a signature mismatch.
 
 ## Verification
 

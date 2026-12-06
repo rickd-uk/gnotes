@@ -5,14 +5,19 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.18-portable-buffers` includes HTTPS sign-in/MFA, an online
+Installed `0.2.19-app-lock` (versionCode 22) includes HTTPS sign-in/MFA, an online
 reader with an encrypted clean cache, native account drafts and explicit sync.
 See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
 and encrypted remembered sign-in. App updates preserve existing data.
 Storage/recovery and native screen checks cover encrypted migration, controller
-restart, account recovery provider streams, larger text and preserving sign-out. Owner
-remembered-sign-in/restart confirmation remains pending.
+restart, account recovery provider streams, larger text and preserving sign-out.
+Phone authentication guards note screens; the owner confirmed fingerprint unlock.
+An owner-performed reboot, historical-schema migrations and an isolated signed
+APK upgrade passed. Joined screen/storage workflows cover interrupted-save
+recovery, confirmed sync/lost receipts and offline edits followed by privacy
+changes. Exact evidence is in [PROGRESS.md](../PROGRESS.md). Production signing,
+physical full-storage/abrupt power loss and owner daily-use acceptance remain open.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
 
 Earlier checkpoint: `0.2.11-access-check` (versionCode 14) added an explicit
@@ -75,15 +80,15 @@ eight new buffer storage/quota/crypto/recovery tests, two isolated-process death
 tests and two retained-buffer screen cases. All 64 selected native cases passed
 together in 127.257s with app data preserved. A quota-test PRAGMA setup error was
 corrected before the isolated pass and final complete run. Normal GNotes reopened.
-Installed preview `0.2.18-portable-buffers` (versionCode 21) adds portable buffer export,
+Earlier checkpoint `0.2.18-portable-buffers` (versionCode 21) adds portable buffer export,
 fresh proof-gated review and explicit on-device copies for owned private/deleted
 notes and earlier datasets. Legacy files remain readable; extended files fail
 closed on older readers. Host checks pass (175 regular JVM cases, builds, lint),
 including actual Kotlin/Go/TLS private-buffer proof integration. All 67 selected
 native cases passed together in 179.419s; installation preserved app data and
 normal GNotes reopened afterward.
-Broader reboot/physical-storage/app-lock and daily-use gates remain open.
-Exact status is in PROGRESS.md.
+The later 0.2.19 verification supersedes this checkpoint's remaining reboot and
+app-lock checks. Exact current status is in [PROGRESS.md](../PROGRESS.md).
 
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take
