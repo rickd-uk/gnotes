@@ -1,5 +1,21 @@
 # gnotes status
 
+Post-reboot recovery verified — 2026-12-06: owner restarted and unlocked the
+Pixel. RebootRecoveryTest verification passed (1.742s), including the increased
+Android boot counter, the existing device-wrapped key envelope, committed local
+note, both encrypted editor-buffer states, unchanged frozen upload operations,
+generation-2 recovery and idempotent reopen. Successful verification removed only
+its isolated synthetic databases and fixture directory. No normal notes or
+production data were written or uploaded.
+
+Real MainActivity startup/recreation lock check also passed after reboot (1.313s).
+Normal GNotes reopened locked. App/APK remain 0.2.19, unchanged; fingerprint
+unlock was already owner-confirmed before reboot. The drill's test APK build,
+lint, rehearsal and seed all passed. Orderly phone reboot recovery is now covered
+for these fixtures; abrupt power loss, physical full-storage, broader migration
+and integrated daily-use release checks remain. No push, tag or deployment.
+Earlier pending-reboot statements below are historical.
+
 Reboot recovery drill prepared — 2026-12-06: added an opt-in two-invocation
 native fixture for a real phone restart. The isolated notebook and account
 databases use a separate device-wrapped key envelope; tests never open normal

@@ -75,8 +75,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Installed 0.2.19 adds a phone-authenticated startup/background app lock.
    All 183 regular JVM checks and 71 selected Pixel cases pass (181.972s).
    Owner confirmed real fingerprint unlock; phone PIN fallback is not separately
-   verified. Synthetic lock tests and real-activity startup/recreation checks pass. Broader reboot/full-storage/
-   migration and daily-use gates remain open.
+   verified. Synthetic lock tests and real-activity startup/recreation checks pass.
+   An owner-performed Pixel restart passed the isolated encrypted notebook/buffer
+   recovery drill (1.742s), followed by real-activity lock checks (1.313s).
+   Abrupt power loss, physical full-storage, broader migration and integrated
+   daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

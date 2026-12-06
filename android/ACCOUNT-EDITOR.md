@@ -231,3 +231,8 @@ and both existing databases. Successful verification removes only its synthetic
 fixtures; a failure retains them for inspection. Seeding refuses to overwrite a
 previous fixture. Without `rebootPhase` the test skips; `rebootPhase=rehearsal`
 exercises a separate temporary fixture without claiming reboot coverage.
+
+On December 6, 2026, the owner restarted and unlocked the Pixel after fixture
+setup. Verification passed in 1.742s with an increased boot counter and removed
+only its synthetic fixtures. Real MainActivity startup/recreation remained locked
+in a separate passing check (1.313s). The normal app reopened afterward.
