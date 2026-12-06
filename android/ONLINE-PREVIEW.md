@@ -1,4 +1,8 @@
-# Online reader and account draft preview: 0.2.17
+# Online reader and account draft preview: 0.2.18
+
+Installed 0.2.18 includes retained editor buffers in portable account recovery
+files and supports proof-gated review and explicit on-device copies. All 67
+selected native cases passed together in 179.419s with data preserved.
 
 Installed 0.2.17 adds encrypted editor-buffer preservation and guarded recovery
 before main draft saves. All 64 selected native cases passed together in 127.257s

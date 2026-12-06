@@ -1,5 +1,35 @@
 # gnotes status
 
+0.2.18 portable buffers installed and verified — 2026-12-06: owner confirmed
+Pixel readiness (`.`). Installed both APKs with adb install -r, preserving data.
+All 67 selected native cases passed together in 179.419s, with no waivers:
+AccountEditorScreenTest (9), OnlineScreenTest (6), AccountWorkScreenTest (9),
+PortableEditorBufferTest (2), EditorBufferProcessTest (2), EditorBufferStorageTest
+(8), OfflineAccountStorageTest (7), EncryptedSessionTest (1),
+AccountDraftSyncStorageTest (6), AccountEditorStorageTest (6),
+AccountUploaderStorageTest (4), AccountWorkTest (4), AccountConflictStorageTest (3).
+Verified private/owned-deleted earlier-dataset buffer export, retained-file reopen,
+buffer generation distinct from main draft, full-copy/idempotence preserving later
+edits, unknown-ownership rejection, corrupt-buffer refusal and narrow-screen
+selection. Updated quota test confirms portable inclusion while keeping originals.
+All fixtures were synthetic; no production note writes or recovery proofs.
+
+Package manager confirms 0.2.18-portable-buffers/versionCode 21; normal GNotes
+MainActivity reopened. App SHA-256 remains
+572e71ee98cc86a5dd9347b14d070f3d07ddaf202a593faf4d5087c4dbeb560b.
+Host evidence: 175 regular JVM passes (176 total, one opt-in skipped), both APKs,
+zero-error lint, alignment/signature/whitespace checks and expanded actual
+Kotlin/Go/TLS private-buffer proof/copy integration (13.45s). Saving verification
+locally after feature commit cb8d14b; no push, tag or server deployment requested.
+
+Owner reports 12% context remaining; this portable recovery checkpoint is complete.
+Next development when requested: broader reboot/physical-storage/
+app-lock and integrated daily-use release gates. Portable recovery is complete
+within existing 16-MiB archive/ownership limits; sync stays explicit, originals
+are retained and unknown/transferred ownership fails closed. This is not yet a
+primary-use release. Production stays rc.26; SSH KG; Forgejo key pending.
+Earlier locked-device/uninstalled-candidate statements below are historical.
+
 0.2.18 portable-buffer candidate — 2026-12-06: owner requested next, then asked
 to continue toward completion while conserving the remaining token budget.
 Portable account export now snapshots committed drafts/frozen operations and

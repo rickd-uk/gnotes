@@ -7,7 +7,7 @@ Version 0.2.15 added foreground editor access polling.
 Installed 0.2.16 adds bounded offline account draft creation and reopening.
 Installed 0.2.17 adds encrypted editor buffers; installation/device validation is
 tracked in PROGRESS.md.
-Candidate 0.2.18 includes retained buffers in portable account recovery files.
+Installed 0.2.18 includes retained buffers in portable account recovery files.
 
 After sign-in, choose **New account draft** to create a draft for the displayed
 account. Open a readable online note and choose **Edit account draft** to retain
@@ -136,7 +136,7 @@ outage: the per-note offline permission is revoked before processing that respon
 
 This is a foreground access/sync checkpoint. Before
 primary use, validate retained-buffer recovery during disk failure/process death,
-validate portable restricted/older-dataset buffer recovery,
+complete broader reboot/storage-failure testing,
 app-lock and process-death/reboot/migration/full-storage/daily-use checks. The
 online reader's polling pauses while the editor performs its own checks.
 Do not describe this as a daily-use release.
@@ -193,3 +193,8 @@ cases and two retained-buffer screen cases passed within the complete selected
 corrected before the final clean run; all original assertions remain. The debug
 probe service is nonexported, writes synthetic test-key fixtures only and kills
 its own separate process. Normal GNotes and owner notes are not used by it.
+Version 0.2.18 passes 175 regular JVM checks, builds/lint and real Kotlin/Go/TLS
+private-buffer proof integration. All 67 selected native cases pass together in
+179.419s, including private/older-dataset portable recovery, corrupted-buffer
+refusal and explicit local-copy selection. Data was preserved; exact results
+are in PROGRESS.md.

@@ -5,7 +5,7 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.17-editor-buffers` includes HTTPS sign-in/MFA, an online
+`0.2.18-portable-buffers` includes HTTPS sign-in/MFA, an online
 reader with an encrypted clean cache, native account drafts and explicit sync.
 See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
@@ -66,7 +66,7 @@ in 110.794s with app data preserved. Open online notes while connected once to
 verify remembered sign-in and establish offline access. See PROGRESS.md and
 [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for policy and release gates.
 
-Installed preview `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device editor
+Earlier checkpoint `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device editor
 buffers before main draft commits, guarded reopen recovery and explicit separate
 draft copies for changed bases. Sync and account export wait for retained buffers;
 failed preservation keeps the editor open. Host checks pass (170 regular JVM
@@ -75,12 +75,13 @@ eight new buffer storage/quota/crypto/recovery tests, two isolated-process death
 tests and two retained-buffer screen cases. All 64 selected native cases passed
 together in 127.257s with app data preserved. A quota-test PRAGMA setup error was
 corrected before the isolated pass and final complete run. Normal GNotes reopened.
-Candidate `0.2.18-portable-buffers` (versionCode 21) adds portable buffer export,
+Installed preview `0.2.18-portable-buffers` (versionCode 21) adds portable buffer export,
 fresh proof-gated review and explicit on-device copies for owned private/deleted
 notes and earlier datasets. Legacy files remain readable; extended files fail
 closed on older readers. Host checks pass (175 regular JVM cases, builds, lint),
-including actual Kotlin/Go/TLS private-buffer proof integration. The 67 selected
-native cases await an unlocked Pixel. Installed preview remains verified 0.2.17.
+including actual Kotlin/Go/TLS private-buffer proof integration. All 67 selected
+native cases passed together in 179.419s; installation preserved app data and
+normal GNotes reopened afterward.
 Broader reboot/physical-storage/app-lock and daily-use gates remain open.
 Exact status is in PROGRESS.md.
 
