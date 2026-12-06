@@ -83,8 +83,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Historical-schema migration checks now cover notebook 1→2 and account-work
    1→3/2→3, including legacy payloads, retained buffers, frozen requests and upload
    holds. Wrong keys, future schema refusal and failed-validation rollback preserve
-   the synthetic data. Abrupt power loss, physical full-storage, complete signed-APK
-   upgrades and integrated daily-use gates remain open.
+   the synthetic data. A real debug-signed APK replacement from 0.2.5 to 0.2.19
+   passed under an isolated identity, preserving UID, device key, preferences,
+   migrated stores and pending work; post-upgrade activity-lock checks also pass.
+   Production signing/key custody, other historical upgrade paths, abrupt power
+   loss, physical full-storage and integrated daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

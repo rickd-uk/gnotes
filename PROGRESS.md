@@ -1,5 +1,35 @@
 # gnotes status
 
+Signed APK upgrade rehearsal passed — 2026-12-06: built baseline
+34e0c99591e95c4e0974f2ef54cfdf2cae744f4d (0.2.5 / versionCode 8) and current
+947c5c0b6e6561ae868f1d81c5c2480917f52ce4 (0.2.19 / versionCode 22) under the
+isolated application ID dev.rickd.gnotes.preview.upgradedrill. App sources differ
+only in package identity/label; synthetic fixtures are instrumentation-only.
+Verified both APK signatures and matching debug certificate SHA-256:
+a96a2e2bfe783a2a4a44ac5ca008cad1fe568f0acca97a74fbb2a96dde44f39d.
+
+Installed the baseline, seeded actual schema-1 notebook/schema-2 account-work
+stores, then upgraded with adb install -r without clearing data or uninstalling
+between versions. Baseline seed passed (1.658s); upgraded verification passed
+(6.696s). UID, wrapped device secret, preferences nonce, marker file, complete
+note/draft data, active/quarantined partitions, retry hold and frozen operation
+survived. Migrated schemas are 2/3. Recovery copies/staged archives and a complete
+editor-buffer save worked after reopen, preserving the earlier frozen request.
+Real MainActivity startup/recreation lock check also passed (1.610s).
+
+Both app/test APK pairs built; current lint has zero errors. Reproducible export
+tool, fixture code and commands are in android/upgrade-drill/. Export artifacts:
+/tmp/gnotes-apk-upgrade-bgou3o7_; baseline APK SHA-256:
+de2f7244144ceec8dbf4f0c5b1c39e790fd22992c6b0e4d6a3bd3cd89c786672;
+current isolated APK SHA-256:
+0cfb7d721856cd8d5c29a8c68107e2093f9fc4fa9708d17a22ad64dccbe56a81.
+Removed only the two synthetic drill packages after all checks passed and brought
+normal GNotes forward. Its package/APK/data are unchanged at 0.2.19. No production
+note writes, network uploads, push, tag or deployment. This verifies a real debug-
+signed upgrade path; durable production signing/key custody, other historical
+APK paths, abrupt power loss, physical full-storage and integrated daily-use
+checks remain. Earlier pending-upgrade statements below are historical.
+
 Encrypted historical-schema migrations verified — 2026-12-06: after the owner
 reconnected the Pixel, installed only the test APK and ran all 19 selected native
 cases together. Final clean run passed in 106.161s: EncryptedMigrationTest (6),

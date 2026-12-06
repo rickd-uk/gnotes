@@ -273,3 +273,15 @@ All six migration cases passed on the Pixel within the complete selected 19-case
 run (106.161s), alongside encrypted-notebook, account-work and recovery-staging
 regressions. Build and lint passed. Only the test APK changed; normal GNotes and
 its data remain at 0.2.19.
+
+### Signed APK upgrade rehearsal
+
+The Pixel passed a real `adb install -r` upgrade from 0.2.5/versionCode 8 to
+0.2.19/versionCode 22 under a separate debug-signed application identity. The
+same UID, device-wrapped secret, preferences nonce, complete notes/drafts, retry
+hold and frozen request survived. Notebook/account schemas migrated from 1/2 to
+2/3; new recovery tables and editor buffers worked after reopen. The seed,
+verification and real-activity lock checks passed (1.658s/6.696s/1.610s).
+Only synthetic app packages were installed and later removed; the normal app and
+owner data stayed unchanged. See [the repeatable drill](upgrade-drill/README.md).
+Production signing/key custody and other historical upgrade paths remain separate.
