@@ -19,12 +19,15 @@ class EncryptedSessionTest {
         val file = File(context.noBackupFilesDir, name)
         val store = EncryptedSessionStore(context, alias, name)
         val saved = SavedSession("synthetic_session_123456789", OnlineFixtures.session.accountId,
-            System.currentTimeMillis() + 60000)
+            System.currentTimeMillis() + 60000, OfflineAccount(OnlineFixtures.session.epoch,
+                "Offline account fixture", setOf("read", "edit", "create"), System.currentTimeMillis()))
         try {
             assertNull(store.load())
             store.save(saved)
             val ciphertext = file.readBytes()
             assertFalse(ciphertext.toString(Charsets.ISO_8859_1).contains(saved.cookie))
+            assertFalse(ciphertext.toString(Charsets.ISO_8859_1).contains(saved.offline!!.epoch))
+            assertFalse(ciphertext.toString(Charsets.ISO_8859_1).contains(saved.offline!!.username))
             assertEquals(saved, EncryptedSessionStore(context, alias, name).load())
             file.writeBytes(ciphertext.copyOf().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() })
             assertNull(store.load())

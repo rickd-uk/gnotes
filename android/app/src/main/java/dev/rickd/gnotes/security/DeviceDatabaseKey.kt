@@ -37,7 +37,7 @@ class DeviceDatabaseKey(private val context: Context) {
             val db = context.getDatabasePath(it)
             listOf(db, File(db.path + "-wal"), File(db.path + "-shm"))
         }
-        check(paths.none(File::exists)) {
+        check(paths.none(File::exists) && File(context.noBackupFilesDir, EncryptedEditorBuffers.DIRECTORY).listFiles().isNullOrEmpty()) {
             "Database exists without its device key; recovery required"
         }
         val wrappingKey = (store.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator

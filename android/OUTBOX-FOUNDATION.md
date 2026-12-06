@@ -1,5 +1,13 @@
 # Android account draft and upload foundation
 
+Current integration, December 6: 0.2.14 connects the uploader to confirmed
+**Sync draft** in the account draft list, targeting one saved draft at a time.
+It settles immutable requests before newer saved revisions, preserves persisted
+holds and enables no worker. Successful explicit credential/MFA sign-in can clear
+authentication holds without uploading. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md)
+and PROGRESS.md for current validation. The foundation descriptions below record
+earlier checkpoints.
+
 December 1, 2026. Version 0.2.4 added internal storage/protocol support; 0.2.5 adds
 a serialized uploader and explicit conflict decision methods. The normal app still
 offers local editing and a read-only online reader. No account editor, worker or
@@ -60,6 +68,13 @@ acknowledged generation, removes only that operation and atomically enqueues any
 newer generation with a fresh UUID and the acknowledged base version. Failed
 inserts/acknowledgments roll back the entire transition. A delayed or repeated
 receipt cannot replace newer typing or incorrectly mark it synchronized.
+
+In 0.2.14, a new empty editor draft is retained without an operation until its first
+meaningful title/body save. Empty saves do not freeze new invalid payloads. Legacy
+empty creates from 0.2.13 remain immutable until a definitive server 400
+invalid_request; only then can confirmed per-draft sync transactionally replace
+that blank request with a newer meaningful generation, retaining all user text.
+An uncertain result or mismatched error status cannot authorize replacement.
 
 Remote conflict, privacy, deletion, read-only and trash observations pause
 uploads and preserve local recovery data and frozen operations. Privacy removes

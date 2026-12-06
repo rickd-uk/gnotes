@@ -81,6 +81,14 @@ class LiveMobileIntegrationTest {
         assertTrue(updated.any { it.title == "New after foreground poll" && it.markdown == "Incremental update works" })
         assertTrue(api.changes(session, page.cursor).records.isEmpty())
         val scope = AccountScope.from(session)
+        val emptyCreate = UploadOperation(scope, UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, null,
+            DraftText("", "", emptyList()))
+        val emptyFailure = assertThrows(OnlineFailure::class.java) { api.submit(session, emptyCreate) }
+        assertEquals(400, emptyFailure.status); assertEquals("invalid_request", emptyFailure.code)
+        val corrected = emptyCreate.copy(operationId = UUID.randomUUID().toString(), generation = 2,
+            text = DraftText("First meaningful save", "Valid create after rejected empty request", emptyList()))
+        api.submit(session, corrected)
+        assertEquals(corrected.text.markdown, api.readNote(session, corrected.noteId).markdown)
         val create = UploadOperation(scope, UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, null,
             DraftText("Android upload 東京", "Durable retry ".repeat(2000), listOf("android")))
         var loseResponse = true

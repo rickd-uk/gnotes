@@ -46,6 +46,16 @@ class AccountUploaderTest {
         assertEquals(listOf(first, first), client.sent)
         assertFalse(store.draft(scope, first.noteId)!!.dirty)
     }
+    @Test fun selectedDraftSyncNeverSubmitsOtherQueuedDrafts() = runTest {
+        val store = store(); val client = Client(session)
+        val other = "90000000-0000-4000-8000-000000000009"
+        store.seed(scope, AccountDraft(other, 1, 0, local, 9, base))
+        val otherRequest = store.pending(scope, other)
+        assertEquals(1, AccountUploader(store, client).synchronize(scope, noteId = OnlineFixtures.NOTE_ID).committed)
+        assertEquals(listOf(OnlineFixtures.NOTE_ID), client.sent.map { it.noteId })
+        assertEquals(otherRequest, store.pending(scope, other))
+        assertTrue(store.draft(scope, other)!!.dirty)
+    }
 
     @Test fun rateLimitAndAuthHoldsSurviveRunsAndDifferentAccountCannotResume() = runTest {
         val store = store(); val client = Client(session); var clock = 100000L

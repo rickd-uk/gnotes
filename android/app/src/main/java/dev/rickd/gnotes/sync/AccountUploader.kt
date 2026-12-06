@@ -8,7 +8,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Persisted between runs, including process restart. */
 data class UploadControl(val reason: String? = null, val retryAt: Long = 0, val failures: Int = 0)
-data class WorkSummary(val drafts: Int, val dirty: Int, val queued: Int, val paused: Int, val restricted: Int, val quarantined: Boolean)
+data class WorkSummary(val drafts: Int, val dirty: Int, val queued: Int, val paused: Int, val restricted: Int, val quarantined: Boolean, val retainedBuffers: Int = 0)
 data class ReconciliationRun(val checked: Int, val nextAfter: String? = null)
 data class UploadRun(val state: String, val committed: Int = 0, val paused: Int = 0, val retryAt: Long? = null)
 data class ConflictReview(val scope: AccountScope, val noteId: String, val generation: Long,
@@ -34,6 +34,7 @@ interface AccountWorkStore {
     suspend fun summary(scope: AccountScope): WorkSummary
 }
 interface AccountUploadClient {
+    suspend fun offlineSession(): OnlineSession? = null
     suspend fun session(): OnlineSession
     suspend fun submit(session: OnlineSession, operation: UploadOperation): UploadReceipt
     suspend fun read(session: OnlineSession, id: String): OnlineNote
@@ -43,6 +44,7 @@ interface AccountUploadClient {
     }
 }
 class MobileUploadClient(private val api: MobileApi, private val dispatcher: CoroutineDispatcher = Dispatchers.IO) : AccountUploadClient {
+    override suspend fun offlineSession() = withContext(dispatcher) { api.offlineSession() }
     override suspend fun session() = withContext(dispatcher) { api.session() }
     override suspend fun submit(session: OnlineSession, operation: UploadOperation) = withContext(dispatcher) { api.submit(session, operation) }
     override suspend fun read(session: OnlineSession, id: String) = withContext(dispatcher) { api.readAccountNote(session, id) }
@@ -53,7 +55,7 @@ class MobileUploadClient(private val api: MobileApi, private val dispatcher: Cor
 
 }
 
-/** Serialized foreground operations. The production UI invokes access checks only; uploads remain internal. */
+/** Serialized foreground operations; uploads require an explicit user action. */
 class AccountUploader(
     private val store: AccountWorkStore, private val client: AccountUploadClient,
     private val now: () -> Long = System::currentTimeMillis,
@@ -104,8 +106,9 @@ class AccountUploader(
         ReconciliationRun(checked, ids.take(limit).lastOrNull()?.takeIf { ids.size > limit })
     }
 
-    suspend fun synchronize(scope: AccountScope, limit: Int = 50): UploadRun = gate.withLock {
+    suspend fun synchronize(scope: AccountScope, limit: Int = 50, noteId: String? = null): UploadRun = gate.withLock {
         require(limit in 1..100)
+        noteId?.let { MobileProtocol.uuid(it) }
         var committed = 0
         var paused = 0
         try {
@@ -114,7 +117,7 @@ class AccountUploader(
             if (control.reason == "retry" && now() < control.retryAt) return@withLock UploadRun("retry", retryAt = control.retryAt)
             if (control.reason != null && control.reason != "retry") return@withLock UploadRun(control.reason)
             var session = identity(scope)
-            val ids = store.pendingIds(scope)
+            val ids = if (noteId == null) store.pendingIds(scope) else listOf(noteId)
             for (id in ids.take(limit)) {
                 currentCoroutineContext().ensureActive()
                 val operation = store.pending(scope, id) ?: continue

@@ -40,7 +40,8 @@ class EncryptedSessionStore(context: Context, private val alias: String = ALIAS,
                 val json = Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject
                 SavedSession(json.getValue("cookie").jsonPrimitive.content,
                     json.getValue("account").jsonPrimitive.content,
-                    json.getValue("expires").jsonPrimitive.long).also { it.validate(System.currentTimeMillis()) }
+                    json.getValue("expires").jsonPrimitive.long,
+                    json["offline"]?.takeUnless { it == JsonNull }?.jsonObject?.let(OfflineAccount::parse)).also { it.validate(System.currentTimeMillis()) }
             } finally { plain.fill(0) }
         } catch (_: Exception) {
             clear()
@@ -58,6 +59,7 @@ class EncryptedSessionStore(context: Context, private val alias: String = ALIAS,
             }.generateKey()
         val plain = buildJsonObject {
             put("cookie", session.cookie); put("account", session.accountId); put("expires", session.expiresAt)
+            session.offline?.let { put("offline", it.json()) }
         }.toString().toByteArray()
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")

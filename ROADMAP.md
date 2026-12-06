@@ -1,13 +1,15 @@
 # gnotes roadmap
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-06
 
 Current web release: **v0.8.0-rc.26**, deployed on 2026-12-05,
 including guarded Android local recovery authorization and password visibility
-controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.12-conflict-review** is
+controls. GitHub release is published; Forgejo synchronization awaits its SSH key. Native Android **0.2.16-offline-drafts** is
 installed on the Pixel with app data preserved. Its account draft/outbox,
 serialized uploader and conflict-decision internals are tested; the normal online
-reader is still read-only. See PROGRESS.md for exact validation and checkpoint
+reader offers account draft editing saved locally, followed by confirmed
+per-draft foreground sync. No automatic uploads or worker run.
+See PROGRESS.md for exact validation and checkpoint
 status. The owner intends the native app to become their primary notes client.
 
 Deployment checkpoint: priorities 1 and 2 from the 2026-10-31 project review are live in **v0.8.0-rc.13**: server-controlled note/draft revisions and conflict-copy recovery, serialized lifecycle saves, bounded keepalive requests, reconnect recovery, and quiet failed-close feedback with retained text and Retry. Page shutdown delivery remains best effort; unconfirmed text stays only in the current tab's memory. Browser/CI reliability and off-server backup automation/alerts follow. See [PROGRESS.md](PROGRESS.md) for validation and verified deployment/backup evidence. The v0.8.0-rc.14 UI follow-up is deployed: enabled note actions show directly in editors on screens at least 1024 px wide, smaller screens retain More, and Latest/tag pills have 2 px outer margins.
@@ -42,13 +44,25 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Server rc.26 supports restricted recovery. Broader durability/daily-use gates
    remain in step 3. See [ACCOUNT-RECOVERY.md](android/ACCOUNT-RECOVERY.md) and
    [RECOVERY-AUTHORIZATION.md](android/RECOVERY-AUTHORIZATION.md).
-2. Account editor local-save checkpoint is implemented in the 0.2.13 candidate.
+2. Account editor local-save checkpoint is installed and verified in 0.2.13.
    New/edit account drafts autosave on the phone through a serialized writer,
    preserve tags/frozen requests and bind disk saves to generation/server base.
    All 142 regular JVM checks, both APK builds and zero-error lint pass. Native
-   editor/storage/entry tests compile; install/checks await an unlocked Pixel.
-   Uploads remain disabled. Next connect explicit synchronization/receipt settlement,
-   foreground access-change polling and full offline creation/reopen, with the
+   editor/storage/entry and existing screen regressions passed together on the
+   Pixel: 18 cases in 45.104s, with app data preserved on December 6.
+   Version 0.2.14 adds confirmed per-draft synchronization/receipt settlement from
+   the saved-draft list, preserving frozen requests and persistent holds. Host
+   checks pass (150 regular JVM cases, APK builds, zero-error lint); see PROGRESS.md
+   for Pixel results. No automatic upload runs. Installed 0.2.15 adds foreground
+   editor access polling; host checks pass (156 regular JVM cases, builds, lint),
+   and all 43 selected native cases pass together in 100.862s, with app data
+   preserved. Installed 0.2.16 adds offline creation/reopen with encrypted account/
+   dataset context and per-note permission, bounded to 24 hours and sign-in expiry.
+   Known restrictions and revocation remain enforced; the website cache is hidden
+   offline and uploads stay explicit. Host checks pass (164 regular JVM cases,
+   builds, zero-error lint, isolated Kotlin/Go/TLS integration); all 52 selected
+   Pixel native cases passed together in 110.794s with data preserved. Continue
+   integrated durability/recovery and daily-use gates with the
    existing conflict/epoch/recovery guards. See [ACCOUNT-EDITOR.md](android/ACCOUNT-EDITOR.md).
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/

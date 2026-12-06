@@ -11,6 +11,8 @@ data class AccountArchiveSummary(val drafts: Int, val pending: Int, val needsRev
 
 /** Foreground account work. No method starts uploads; conflict decisions preserve recovery evidence. */
 interface AccountWorkAccess {
+    suspend fun observed(expected: OnlineSession, notes: List<OnlineNote>, complete: Boolean = false) {}
+    suspend fun authenticated(expected: OnlineSession) {}
     suspend fun inspect(expected: OnlineSession): List<AccountPartitionSummary>
     suspend fun reconcile(expected: OnlineSession, scope: AccountScope, after: String = ""): ReconciliationRun
     suspend fun conflicts(expected: OnlineSession, scope: AccountScope): List<String>
@@ -30,6 +32,7 @@ class ExistingAccountWorkAccess(
     private val client: AccountUploadClient,
     private val createForRecovery: (suspend () -> AccountWorkDatabase)? = null,
     private val copyLocal: suspend (String, DraftText) -> String = { _, _ -> error("Local recovery copies are unavailable") },
+    private val buffers: EditorBufferStore = NoEditorBuffers,
     private val openExisting: suspend () -> AccountWorkDatabase?,
 ) : AccountWorkAccess {
     private val gate = Mutex()
@@ -40,7 +43,19 @@ class ExistingAccountWorkAccess(
     private suspend fun forRecovery(): AccountWorkDatabase = gate.withLock {
         database ?: (openExisting() ?: checkNotNull(createForRecovery) { "Recovery storage is unavailable" }.invoke()).also { database = it }
     }
-    fun editorAccess(): AccountEditorAccess = RoomAccountEditorAccess(client) { forRecovery() }
+    fun editorAccess(): AccountEditorAccess = RoomAccountEditorAccess(client, buffers = buffers) { forRecovery() }
+    override suspend fun observed(expected: OnlineSession, notes: List<OnlineNote>, complete: Boolean) {
+        val db = existing() ?: return
+        db.work().observeAccountPage(AccountScope.from(expected), notes, complete, System.currentTimeMillis())
+    }
+    override suspend fun authenticated(expected: OnlineSession) {
+        val session = identity(expected)
+        if (session.epoch != expected.epoch) return
+        val db = existing() ?: return
+        // Credential/MFA success only, never saved-session restoration or a sync tap.
+        // Clears authentication holds without sending any operations or bypassing backoff.
+        AccountUploader(RoomAccountWorkStore(db), client).resumeAfterSignIn(AccountScope.from(session))
+    }
     private fun controller() = AccountRecoveryController(AccountRecoverySource { error("This action does not read live drafts") }, client)
     private suspend fun identity(expected: OnlineSession): OnlineSession {
         val session = client.session()
@@ -64,7 +79,7 @@ class ExistingAccountWorkAccess(
         return dao.partitions(session.accountId).map {
             val scope = AccountScope(it.accountId, it.epoch)
             require(it.scope == scope.key)
-            AccountPartitionSummary(scope, store.summary(scope))
+            AccountPartitionSummary(scope, store.summary(scope).copy(retainedBuffers = buffers.ids(scope).size))
         }.also {
             if (identity(session).epoch != session.epoch) throw OnlineFailure("Server dataset changed. Refresh your online notes.", 409, code = "epoch_mismatch")
         }
@@ -135,6 +150,7 @@ class ExistingAccountWorkAccess(
     override suspend fun export(scope: AccountScope, document: RecoveryDocument, passphrase: CharArray, authorization: LocalRecoveryAuthorization?) {
         try {
             val database = checkNotNull(existing()) { "No account drafts on this phone" }
+            check(buffers.ids(scope).isEmpty()) { "Recover retained editor buffers from Account drafts before exporting" }
             AccountRecoveryController(RoomAccountRecoverySource(database), client).export(scope, document, passphrase, authorization)
         } finally { passphrase.fill('\u0000'); authorization?.proof?.clear() }
     }

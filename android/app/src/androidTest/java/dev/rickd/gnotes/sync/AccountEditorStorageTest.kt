@@ -15,11 +15,13 @@ class AccountEditorStorageTest {
     private var identity = session
     private var offline = false
     private var remote = OnlineFixtures.note
+    private var offlineAfterRead = false
     private val client = object : AccountUploadClient {
         override suspend fun session(): OnlineSession { if (offline) throw IOException("Offline"); return identity }
         override suspend fun read(session: OnlineSession, id: String): OnlineNote {
             if (offline) throw IOException("Offline")
             if (id != remote.id) throw OnlineFailure("Unavailable", 404, code = "note_unavailable")
+            if (offlineAfterRead) offline = true
             return remote
         }
         override suspend fun submit(session: OnlineSession, operation: UploadOperation): UploadReceipt = error("Editor must never upload")
@@ -31,10 +33,11 @@ class AccountEditorStorageTest {
         try {
             var access = RoomAccountEditorAccess(client) { database }
             val draft = access.open(session, null)
-            val frozen = database.work().operation(draft.scope.key, draft.id)!!.operation(draft.scope)
+            assertNull(database.work().operation(draft.scope.key, draft.id))
             offline = true
             val text = DraftText("Phone title", "Offline account Markdown", emptyList())
             val saved = access.save(draft, text)
+            val frozen = database.work().operation(draft.scope.key, draft.id)!!.operation(draft.scope)
             database.close(); database = AccountWorkDatabase.open(context, key, name)
             access = RoomAccountEditorAccess(client) { database }; offline = false
             val reopened = access.open(session, draft.id)
@@ -84,5 +87,48 @@ class AccountEditorStorageTest {
             identity = session.copy(accountId = UUID.randomUUID().toString())
             assertTrue(runCatching { access.open(session, first.id) }.isFailure)
         } finally { database.close(); context.deleteDatabase(name); key.fill(0) }
+    }
+    @Test fun accessChecksPreserveDirtyTextAndFrozenRequestWhenNoteBecomesPrivate() = runBlocking {
+        val name = "test-editor-poll-${UUID.randomUUID()}.db"
+        val key = ByteArray(32).also(SecureRandom()::nextBytes)
+        var db = AccountWorkDatabase.open(context, key, name)
+        try {
+            val access = RoomAccountEditorAccess(client) { db }
+            val first = access.open(session, remote.id)
+            val saved = access.save(first, DraftText("Keep phone", "Keep all Markdown", listOf("tag")))
+            val frozen = db.work().operation(saved.scope.key, saved.id)!!.operation(saved.scope)
+            remote = remote.copy(version = 10, kind = "private", title = null, markdown = null, tags = emptyList())
+            assertTrue(runCatching { access.check(session, saved) }.isFailure)
+            db.close(); db = AccountWorkDatabase.open(context, key, name)
+            val kept = db.work().draft(saved.scope.key, saved.id)!!.draft()
+            assertEquals("restricted", kept.status); assertEquals(saved.text, kept.text)
+            assertNull(kept.remote); assertEquals(frozen, db.work().operation(saved.scope.key, saved.id)!!.operation(saved.scope))
+        } finally { db.close(); context.deleteDatabase(name); key.fill(0) }
+    }
+    @Test fun outageAfterPrivateResponseCannotBecomeAnOrdinaryOfflineWarning() = runBlocking {
+        val name = "test-editor-response-${UUID.randomUUID()}.db"
+        val key = ByteArray(32).also(SecureRandom()::nextBytes)
+        val db = AccountWorkDatabase.open(context, key, name)
+        try {
+            val access = RoomAccountEditorAccess(client) { db }
+            val first = access.open(session, remote.id)
+            remote = remote.copy(version = 10, kind = "private", title = null, markdown = null, tags = emptyList())
+            offlineAfterRead = true
+            val failure = runCatching { access.check(session, first) }.exceptionOrNull()
+            assertTrue(failure is IllegalStateException); assertTrue(failure!!.cause is IOException)
+            assertNull(db.work().operation(first.scope.key, first.id))
+        } finally { db.close(); context.deleteDatabase(name); key.fill(0) }
+    }
+    @Test fun capabilityLossBlocksAccessCheckWithoutCreatingAnOperation() = runBlocking {
+        val name = "test-editor-capability-${UUID.randomUUID()}.db"
+        val key = ByteArray(32).also(SecureRandom()::nextBytes)
+        val db = AccountWorkDatabase.open(context, key, name)
+        try {
+            val access = RoomAccountEditorAccess(client) { db }
+            val first = access.open(session, remote.id)
+            identity = session.copy(capabilities = setOf("read"))
+            assertTrue(runCatching { access.check(session, first) }.isFailure)
+            assertNull(db.work().operation(first.scope.key, first.id))
+        } finally { db.close(); context.deleteDatabase(name); key.fill(0) }
     }
 }

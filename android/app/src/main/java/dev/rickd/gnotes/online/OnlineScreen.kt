@@ -92,7 +92,7 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                 Row(Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 8.dp)) {
                     val enabled = !state.busy && !state.signOutPrompt
                     TextButton(enabled = enabled, onClick = viewModel::refresh, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Refresh") }
-                    if (workViewModel != null) TextButton(enabled = enabled, onClick = {
+                    if (workViewModel != null) TextButton(enabled = enabled && !state.offline, onClick = {
                         state.session?.let(workViewModel::show)
                     }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Recovery") }
                     TextButton(enabled = enabled, onClick = viewModel::logout, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Sign out") }
@@ -113,8 +113,8 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                 }
                 if (state.workCheckFailed) Text("Account drafts could not be checked. They are kept on this phone; use Recovery to retry.",
                     style = MaterialTheme.typography.bodySmall)
-                else if (state.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.quarantined }) {
-                    Text("${state.accountWork.sumOf { it.work.dirty }} unsynced account drafts · Recovery available", style = MaterialTheme.typography.labelMedium)
+                else if (state.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.retainedBuffers > 0 || it.work.quarantined }) {
+                    Text("${state.accountWork.sumOf { it.work.dirty }} unsynced account drafts · ${state.accountWork.sumOf { it.work.retainedBuffers }} retained editor buffers · Recovery available", style = MaterialTheme.typography.labelMedium)
                 }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -125,6 +125,10 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                             Text("Retry saved sign-in")
                         }
                         SignInForm(state.busy, viewModel, editorViewModel != null)
+                    }
+                    state.offline -> {
+                        Text("Account: ${state.session?.username.orEmpty()}", style = MaterialTheme.typography.labelLarge)
+                        Text("Open Account drafts for eligible saved notes, or create a New account draft. Changes stay on this phone until you reconnect and explicitly sync.")
                     }
                     state.selectedId != null -> {
                         val note = state.notes.firstOrNull { it.id == state.selectedId && it.kind == "note" }
@@ -190,7 +194,7 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (state.workCheckFailed) "Pending drafts could not be checked. Signing out keeps account work encrypted on this phone."
-                        else "${state.accountWork.sumOf { it.work.drafts }} account drafts · ${state.accountWork.sumOf { it.work.dirty }} unsynced · ${state.retainedRecoveryFiles} retained recovery files. Signing out keeps them encrypted on this phone and pauses uploads.")
+                        else "${state.accountWork.sumOf { it.work.drafts }} account drafts · ${state.accountWork.sumOf { it.work.dirty }} unsynced · ${state.accountWork.sumOf { it.work.retainedBuffers }} retained editor buffers · ${state.retainedRecoveryFiles} retained recovery files. Signing out keeps them encrypted on this phone and pauses uploads.")
                     Text("Save an account recovery backup before changing devices or clearing app data.")
                     if (workViewModel != null) OutlinedButton(onClick = {
                         viewModel.cancelSignOut(); state.session?.let(workViewModel::show)
@@ -223,7 +227,7 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel, editingAvailab
     var code by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Read your online notes", style = MaterialTheme.typography.headlineSmall)
-        Text(if (editingAvailable) "Your on-device notebook stays separate. Account drafts save on this phone; uploads are not enabled yet." else "Your on-device notebook stays separate. Online editing and two-way sync are coming later.")
+        Text(if (editingAvailable) "Your on-device notebook stays separate. Account drafts save on this phone; choose Sync draft in Account drafts to upload saved changes." else "Your on-device notebook stays separate. Online editing and two-way sync are coming later.")
         OutlinedTextField(value = username, onValueChange = { if (it.length <= 128) username = it },
             label = { Text("Username") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("online-username"),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))

@@ -91,6 +91,7 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                             Text(if (partition.work.quarantined) "Earlier server dataset · Review needed" else "Account drafts",
                                 style = MaterialTheme.typography.titleMedium)
                             Text("${partition.work.drafts} drafts · ${partition.work.dirty} unsynced · ${partition.work.queued} queued")
+                            if (partition.work.retainedBuffers > 0) Text("${partition.work.retainedBuffers} retained editor buffers. Recover them from Account drafts before exporting; these on-device buffers are not in account backups yet.")
                             if (partition.work.paused > 0) Text("${partition.work.paused} need attention · ${partition.work.restricted} restricted")
                             Text("Dataset ${partition.scope.epoch.take(8)}", style = MaterialTheme.typography.labelSmall)
                             if (!partition.work.quarantined) {
@@ -104,7 +105,7 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                                 Text("Refresh conflict, privacy and deletion status. Your unsynced text stays on this phone.",
                                     style = MaterialTheme.typography.bodySmall)
                             }
-                            Button(enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = {
+                            Button(enabled = enabled && partition.work.retainedBuffers == 0, modifier = Modifier.fillMaxWidth(), onClick = {
                                 if (viewModel.beginPicker(AccountRecoveryAction.EXPORT, partition.scope))
                                     create.launch("gnotes-account-${LocalDate.now()}.gnotes-account")
                             }) { Text("Save encrypted account backup") }

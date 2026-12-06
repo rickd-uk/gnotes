@@ -36,6 +36,19 @@ class OnlineViewModelTest {
         assertEquals(OnlineFixtures.session, model.state.value.session)
         assertTrue(password.all { it == '\u0000' } && code.all { it == '\u0000' })
     }
+    @Test fun onlyCredentialSuccessNotSessionRestoreOrFailedMfaResumesSyncHolds() = runTest {
+        val work = WorkAccessFixture()
+        val restored = model(Gateway().apply { restore = true }, Store(), work)
+        advanceUntilIdle(); restored.refresh(); advanceUntilIdle()
+        assertEquals(0, work.authentications)
+        val gateway = Gateway().apply { authenticated = false }
+        val fresh = model(gateway, Store(), work); advanceUntilIdle()
+        fresh.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        assertEquals(0, work.authentications)
+        gateway.authenticated = true
+        fresh.login("synthetic", "password".toCharArray(), "123456".toCharArray()); advanceUntilIdle()
+        assertEquals(1, work.authentications)
+    }
 
     @Test fun restoredSessionRevalidatesAndLoadsFreshSnapshotBeforeDisplayingNotes() = runTest {
         val gateway = Gateway().apply { restore = true }
@@ -266,6 +279,58 @@ class OnlineViewModelTest {
         model.confirmSignOut(); advanceUntilIdle(); assertEquals(1, work.retained.size)
     }
 
+    @Test fun offlineRestartShowsOnlyScopedDraftEntryAndRefreshRequiresFreshSnapshot() = runTest {
+        val gateway = Gateway().apply {
+            restore = true; sessionFailure = IOException("Offline restart")
+            offlineIdentity = OnlineFixtures.session.copy(csrf = "")
+        }
+        val store = Store().apply { rows.value = listOf(OnlineFixtures.note) }
+        val model = model(gateway, store); advanceUntilIdle()
+        assertTrue(model.state.value.offline); assertTrue(model.state.value.notes.isEmpty())
+        assertEquals(OnlineFixtures.session.accountId, model.state.value.session!!.accountId)
+        assertEquals(0, gateway.downloads)
+        gateway.sessionFailure = null; model.refresh(); advanceUntilIdle()
+        assertFalse(model.state.value.offline); assertFalse(model.state.value.resumePending)
+        assertEquals(listOf(OnlineFixtures.note), model.state.value.notes)
+        assertEquals(1, gateway.downloads)
+    }
+    @Test fun expiredOfflineContextAndExplicitDenialCannotFallBackToOldCache() = runTest {
+        val gateway = Gateway().apply {
+            restore = true; sessionFailure = IOException("Offline")
+            offlineIdentity = OnlineFixtures.session.copy(csrf = "")
+        }
+        val model = model(gateway, Store()); advanceUntilIdle(); assertTrue(model.state.value.offline)
+        gateway.offlineIdentity = null; model.refresh(); advanceUntilIdle()
+        assertNull(model.state.value.session); assertTrue(model.state.value.notes.isEmpty())
+        gateway.offlineIdentity = OnlineFixtures.session.copy(csrf = "")
+        gateway.sessionFailure = OnlineFailure("Revoked", 401)
+        model.retrySavedSession(); advanceUntilIdle()
+        assertNull(model.state.value.session); assertFalse(model.state.value.offline)
+        assertNull(gateway.offlineIdentity)
+    }
+    @Test fun failedRestrictionPersistenceRevokesOfflineCredentialsAndHidesOldContent() = runTest {
+        val gateway = Gateway()
+        val work = WorkAccessFixture()
+        val model = model(gateway, Store(), work); advanceUntilIdle()
+        model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        gateway.offlineIdentity = OnlineFixtures.session.copy(csrf = "")
+        work.observationFailure = IOException("Disk unavailable")
+        gateway.nextRecords = listOf(OnlineFixtures.note.copy(version = 10, kind = "private", title = null, markdown = null, tags = emptyList()))
+        model.refresh(); advanceUntilIdle()
+        assertNull(model.state.value.session); assertTrue(model.state.value.notes.isEmpty())
+        assertNull(gateway.offlineIdentity); assertTrue(gateway.forgotten > 0)
+    }
+    @Test fun retainedBufferAloneRequiresPreservingSignOutDisclosure() = runTest {
+        val gateway = Gateway(); val work = WorkAccessFixture().apply {
+            partitions = listOf(AccountPartitionSummary(AccountScope.from(OnlineFixtures.session), WorkSummary(1, 0, 0, 0, 0, false, 1)))
+        }
+        val model = model(gateway, Store(), work); advanceUntilIdle()
+        model.login("synthetic", "password".toCharArray(), charArrayOf()); advanceUntilIdle()
+        model.logout(); advanceUntilIdle()
+        assertTrue(model.state.value.signOutPrompt); assertEquals(0, gateway.forgotten)
+        model.confirmSignOut(); advanceUntilIdle(); assertEquals(1, work.pauses)
+    }
+
     private class Store : OnlineStore {
         val rows = MutableStateFlow<List<OnlineNote>>(emptyList())
         var failReplace = false
@@ -277,6 +342,8 @@ class OnlineViewModelTest {
         override fun observe(session: OnlineSession): Flow<List<OnlineNote>> = rows
     }
     private class Gateway : OnlineGateway {
+        var offlineIdentity: OnlineSession? = null
+        override fun offlineSession() = offlineIdentity
         var restore = false
         override fun restoreSession() = restore
         var authenticated = true
@@ -288,7 +355,7 @@ class OnlineViewModelTest {
         var changesCalls = 0
         val seenCursors = mutableListOf<String>()
         var nextRecords = emptyList<OnlineNote>()
-        override fun forgetSession() { forgotten++ }
+        override fun forgetSession() { forgotten++; offlineIdentity = null }
         override fun login(username: String, password: CharArray, code: CharArray) = authenticated
         var sessionFailure: Exception? = null
         override fun session(): OnlineSession { sessionFailure?.let { throw it }; return OnlineFixtures.session }

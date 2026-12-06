@@ -1,6 +1,7 @@
 package dev.rickd.gnotes
 
 import android.os.Bundle
+import android.content.Context
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,7 +23,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private val mobileApi by lazy { MobileApi(sessions = dev.rickd.gnotes.security.EncryptedSessionStore(applicationContext)) }
+    private val mobileApi get() = api(applicationContext)
+    companion object {
+        private var processApi: MobileApi? = null
+        @Synchronized private fun api(context: Context): MobileApi = processApi ?: MobileApi(
+            sessions = dev.rickd.gnotes.security.EncryptedSessionStore(context.applicationContext)
+        ).also { processApi = it }
+    }
     private val accountAccess by lazy {
         val context = applicationContext
         val notebookModel = notebook
@@ -35,7 +42,8 @@ class MainActivity : ComponentActivity() {
             } finally { secret.fill(0) }
         }
         ExistingAccountWorkAccess(MobileUploadClient(mobileApi), createForRecovery = { openWork() },
-            copyLocal = { source, text -> notebookModel.recoverAccountCopy(source, text.title, text.markdown) }) {
+            copyLocal = { source, text -> notebookModel.recoverAccountCopy(source, text.title, text.markdown) },
+            buffers = dev.rickd.gnotes.security.EncryptedEditorBuffers(context, { DeviceDatabaseKey(context).loadOrCreate() })) {
             val file = context.getDatabasePath(AccountWorkDatabase.NAME)
             if (!file.exists()) {
                 check(!File(file.path + "-wal").exists() && !File(file.path + "-shm").exists()) { "Account recovery files require attention" }

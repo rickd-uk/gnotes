@@ -63,4 +63,49 @@ class SavedSessionTest {
         assertThrows(java.io.IOException::class.java) { offline.logout(OnlineFixtures.session) }
         assertNull(store.saved)
     }
+    @Test fun verifiedOfflineContextSurvivesRestartButCannotExtendItsWindowOrSurviveLogout() {
+        val store = Store(); var time = clock
+        var online = true
+        val transport = MobileTransport { _, path, _, _, _ ->
+            if (!online) throw java.io.IOException("Offline")
+            reply(if (path == "/api/auth/login") "{}" else OnlineFixtures.sessionJson.toString(), login = path == "/api/auth/login")
+        }
+        val api = MobileApi(transport, store) { time }
+        api.login("user", "secret".toCharArray(), charArrayOf()); assertNull(api.offlineSession())
+        api.session(); assertEquals(clock, store.saved!!.offline!!.verifiedAt)
+        online = false; time += 1000
+        val restarted = MobileApi(transport, store) { time }
+        assertTrue(restarted.restoreSession()); assertEquals(OnlineFixtures.session.accountId, restarted.offlineSession()!!.accountId)
+        assertEquals("", restarted.offlineSession()!!.csrf)
+        assertThrows(java.io.IOException::class.java) { restarted.session() }
+        assertEquals(clock, store.saved!!.offline!!.verifiedAt)
+        time = clock + OfflineAccount.WINDOW
+        assertNull(restarted.offlineSession()); assertNotNull(store.saved) // Online sign-in is still valid.
+        time = clock - 1; assertNull(restarted.offlineSession())
+        time = clock + 1000; restarted.forgetSession(); assertNull(restarted.offlineSession()); assertNull(store.saved)
+    }
+    @Test fun legacyCredentialsHaveNoOfflineGrantUntilSuccessfulVerification() {
+        val store = Store().apply { saved = SavedSession(cookie, OnlineFixtures.session.accountId, clock + 60000) }
+        val api = MobileApi(MobileTransport { _, _, _, _, _ -> reply(OnlineFixtures.sessionJson.toString()) }, store) { clock }
+        assertTrue(api.restoreSession()); assertNull(api.offlineSession())
+        api.session(); assertEquals(OnlineFixtures.session.epoch, api.offlineSession()!!.epoch)
+    }
+    @Test fun definitiveDenialRevokesOfflineContextWithoutCredentialRetry() {
+        val grant = OfflineAccount(OnlineFixtures.session.epoch, "Synthetic", setOf("read", "edit"), clock)
+        val store = Store().apply { saved = SavedSession(cookie, OnlineFixtures.session.accountId, clock + 60000, grant) }
+        var requests = 0
+        val api = MobileApi(MobileTransport { _, _, _, _, _ -> requests++; reply("{}", 403) }, store) { clock }
+        api.restoreSession(); assertNotNull(api.offlineSession())
+        assertThrows(OnlineFailure::class.java) { api.session() }
+        assertNull(api.offlineSession()); assertNull(store.saved!!.offline); assertEquals(1, requests)
+    }
+    @Test fun cachedOfflineContextCannotOutliveCredentialDeletionOrAnotherAccountSignIn() {
+        val grant = OfflineAccount(OnlineFixtures.session.epoch, "Synthetic", setOf("read", "edit"), clock)
+        val store = Store().apply { saved = SavedSession(cookie, OnlineFixtures.session.accountId, clock + 60000, grant) }
+        val api = MobileApi(MobileTransport { _, _, _, _, _ -> throw java.io.IOException() }, store) { clock }
+        api.restoreSession(); assertNotNull(api.offlineSession())
+        store.clear(); assertNull(api.offlineSession())
+        store.saved = SavedSession("different_cookie_123456789", "90000000-0000-4000-8000-000000000009", clock + 60000, grant)
+        assertNull(api.offlineSession())
+    }
 }

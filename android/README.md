@@ -5,33 +5,75 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-`0.2.12-conflict-review` includes HTTPS sign-in/MFA and a separate read-only online
-reader with an encrypted clean cache. See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
+`0.2.16-offline-drafts` includes HTTPS sign-in/MFA, an online
+reader with an encrypted clean cache, native account drafts and explicit sync.
+See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
-and encrypted remembered sign-in. Version 0.2.12 is installed with app data retained;
+and encrypted remembered sign-in. App updates preserve existing data.
 Storage/recovery and native screen checks cover encrypted migration, controller
 restart, account recovery provider streams, larger text and preserving sign-out. Owner
 remembered-sign-in/restart confirmation remains pending.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
 
-The previous fully verified preview is `0.2.11-access-check` (versionCode 14), adding an explicit
+Earlier checkpoint: `0.2.11-access-check` (versionCode 14) added an explicit
 current-access check for retained account drafts. Production rc.26 now supports
 restricted recovery authorization. All 35 selected Pixel tests pass, including
 current-access paging and encrypted preservation across reopen. See [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md).
 
-The installed preview, `0.2.12-conflict-review` (versionCode 15), connects comparison
+Earlier checkpoint: `0.2.12-conflict-review` (versionCode 15) connected comparison
 and explicit phone/website choices to the durable controller. A retained encrypted
 recovery file preserves the complete original draft/request before either choice.
 Host checks, all 28 device storage/recovery cases and the complete 12-case screen
 suite pass. All 40 selected native cases have passing results across suites; the
 final screen run took 34.528s. See PROGRESS.md.
-The normal online reader remains read-only and no upload worker is enabled.
+No upload worker is enabled.
 
-The next candidate, `0.2.13-account-editor` (versionCode 16), adds account draft
+Earlier checkpoint: `0.2.13-account-editor` (versionCode 16) added account draft
 creation and title/Markdown editing with serialized local saving and preserved
-tags. Uploads remain disabled. Host checks pass (142 regular JVM cases, builds,
-lint); installation/native editor checks await an unlocked Pixel. Installed
-preview remains 0.2.12. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md).
+tags. Uploads were disabled in that version. Host checks passed (142 regular JVM cases, builds,
+lint). All 18 selected Pixel editor/storage/reader/recovery screen checks passed
+together in 45.104s on December 6, with app data preserved. This supersedes the
+0.2.12 checkpoint. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md).
+
+Earlier checkpoint: `0.2.14-explicit-sync` (versionCode 17). Finish editing, open
+**Account drafts**, choose **Sync draft** beside one draft ID, then confirm.
+Only that saved draft is submitted; pending receipts are settled before newer
+saved text is uploaded. Retry/authentication holds, conflicts and earlier datasets
+retain their safeguards. Saves, sign-in and backgrounding never start uploads.
+Host validation passes: 150 regular JVM checks, both APK builds and zero-error
+lint. Installed on the Pixel with app data preserved; all 37 selected native cases
+passed together in 88.889s. Isolated Kotlin/Go/TLS integration also passed,
+including rejection/recovery of legacy empty-create requests.
+Exact results are in PROGRESS.md.
+Earlier checkpoint `0.2.15-editor-access` (versionCode 18) adds 15-second foreground
+identity/capability/note-access checks while editing. Entered saves finish before
+the check; definitive changes hide fields and retain drafts. Periodic outages
+show unknown access while allowing loaded drafts to save locally. Open/resume
+still requires fresh access. All 156 regular JVM cases, builds and zero-error
+lint pass. All 43 selected Pixel native cases passed together in 100.862s,
+including the six new access/storage/screen/lifecycle checks; app data was
+preserved. Broader durability/daily-use gates remain open.
+
+Installed preview `0.2.16-offline-drafts` (versionCode 19) adds offline creation and
+reopening of eligible saved account drafts after restart. A verified encrypted
+account/dataset context expires within 24 hours and sign-in expiry; each draft's
+own permission also expires. Offline access is explicitly marked unknown, known
+restrictions stay blocked, sign-out revokes access and no upload starts. The
+website cache stays hidden offline. Reconnect with Refresh before explicit sync.
+All 164 regular JVM checks, APK builds and zero-error lint pass; the isolated
+Kotlin/Go/TLS integration passed. All 52 selected native cases passed together
+in 110.794s with app data preserved. Open online notes while connected once to
+verify remembered sign-in and establish offline access. See PROGRESS.md and
+[ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for policy and release gates.
+
+Candidate `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device editor
+buffers before main draft commits, guarded reopen recovery and explicit separate
+draft copies for changed bases. Sync and account export wait for retained buffers;
+failed preservation keeps the editor open. Host checks pass (170 regular JVM
+cases, both APKs, zero-error lint). New native storage and isolated-process death
+cases compile but have not run. Installed preview remains verified 0.2.16.
+Portable restricted/older-dataset buffer recovery and broader durability gates
+remain open. Exact status is in PROGRESS.md.
 
 The owner intends to use this as their primary notes app and expand it over time.
 Reliable local saving, recovery, privacy, and compatibility with the website take

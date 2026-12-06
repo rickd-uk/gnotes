@@ -1,8 +1,10 @@
-# Account draft editor preview: 0.2.13
+# Account draft editor, sync and offline preview: 0.2.16
 
-This candidate connects the native editor to the existing encrypted account
-work/outbox store. It does not submit operations to the server. Installed/device
-validation status is recorded in PROGRESS.md.
+The native editor uses the encrypted account work/outbox store. Version 0.2.14
+adds explicit synchronization from the saved-draft list. Editing and saving alone
+never upload. Installed/device validation status is recorded in PROGRESS.md.
+Version 0.2.15 added foreground editor access polling.
+Installed 0.2.16 adds bounded offline account draft creation and reopening.
 
 After sign-in, choose **New account draft** to create a draft for the displayed
 account. Open a readable online note and choose **Edit account draft** to retain
@@ -14,16 +16,51 @@ keeps the newest full title/Markdown/tags and saves it next. Back/Done waits for
 confirmed saves; a storage failure keeps the newest text in the editor and offers
 Retry saving. Unconfirmed text can still be lost if the process/device dies;
 full-storage/process-kill release gates remain open. Saved status explicitly says
-**Saved on this phone · Not synced**. No network upload or worker starts.
+**Saved on this phone · Not synced**. Saving does not start a network upload.
 
 **Account drafts** lists up to 100 unsynced current-dataset draft IDs and review
 status, including new notes absent from the server. Titles/bodies are withheld
 until explicitly opened with fresh access checks. New drafts are retained even
 when empty; explicit discard and richer draft-list presentation are later work.
 
-Opening/creating requires a verified current account/session and connection.
-Already-open drafts can keep saving offline. Reopening or returning from the
-background rechecks identity and note access before showing editable text.
+After **Done**, open **Account drafts**, choose **Sync draft** beside the desired
+ID, then confirm **Sync this draft**. Only this draft is submitted. The action
+settles its immutable pending request and, if needed, submits its newer saved
+revision, bounded to two uploader passes per confirmation (including the existing
+guarded CSRF retry within a pass). This includes a new draft
+whose initial frozen create payload predates typing. A lost response retains the
+same operation UUID/payload for replay; it never creates a replacement request
+merely because delivery is uncertain. Other drafts are not drained.
+
+New empty drafts are saved without freezing an invalid request. The first
+meaningful title/text save creates the request; empty/whitespace-only drafts stay
+local and explain that text is required before syncing. For a legacy empty create
+from 0.2.13, only a definitive 400 invalid_request rejection permits replacing that
+blank operation with a fresh create containing the newer saved text. That
+replacement is transactional, current-dataset scoped, requires a newer generation
+and no known remote/base, and also works after reopening a persisted rejection.
+A timeout, lost response or mismatched 503 invalid_request cannot retire it.
+
+The list reports confirmed receipts and whether that selected draft still has
+unsynced work or needs Recovery. A bounded list omitting a draft is not proof of
+sync. Conflicts/restrictions keep local text and frozen requests; confirmed
+conflicts use the existing Recovery comparison and preserved-choice flow.
+Return to online notes for a fresh server view; a historical receipt does not
+authorize displaying a note that has since become private or unavailable.
+
+Retry delays and authentication holds persist. Repeated taps do not bypass them.
+Successful explicit password/MFA sign-in clears sign-in/access-denied holds after
+fresh account/epoch verification without sending anything; restoring a saved
+session does not clear holds. Sync is unavailable while an editor buffer is open.
+Background/account changes cancel the remaining sync work, retaining unconfirmed
+requests for another explicit attempt. No background worker or automatic upload
+on sign-in, save, reopen, resume or conflict choice is enabled.
+
+Opening/creating first checks the current account online. On a connection failure,
+0.2.16 can use an unexpired encrypted offline context for that exact account and
+dataset. Eligible saved drafts can reopen and new account drafts can be created,
+including after restarting offline. The screen explicitly marks unknown website
+access. Returning from the background checks again before showing editable text.
 Private/deleted/read-only/Trash notes, old epochs, unresolved conflicts and
 uncertain operations cannot silently become ordinary editable drafts. Missing
 never-uploaded creates remain local drafts; missing previously known notes are
@@ -38,16 +75,70 @@ Backgrounding hides text and lets an entered disk write finish. Account changes
 block editing instead of showing the prior account's buffer under a new account.
 No editor text uses Android saved instance state; MainActivity retains FLAG_SECURE.
 
-This is the local-save editor checkpoint, not complete two-way editing. Before
-primary use, connect explicit synchronization and receipt settlement, editor
-feedback for conflicts/restrictions, foreground access-change polling, fully
-supported offline creation/reopen, retained-buffer recovery during disk failure,
-app-lock and process-death/reboot/migration/full-storage/daily-use checks. This
-candidate verifies access on open/resume, not continuously while typing; the
-online reader's polling is paused while the editor is open. Do not describe it
-as a completed synchronization or daily-use release.
+While an editable draft is visible and the activity is resumed, 0.2.15 checks
+current identity, capabilities and note access every 15 seconds. The check lets
+entered/queued disk saves finish before observing the server. Fields stay composed
+and become temporarily read-only during that check, avoiding a stale buffer save
+against an advancing base. Checks do not retry failed saves or upload anything.
+Definitive restrictions, conflicts, changed bases, expired sessions or dataset/
+account changes hide the fields and keep the draft for reopening/Recovery.
+Checks stop when hidden, below resumed, closed or blocked; results from canceled
+checks cannot unblock a changed account or overwrite newer text.
 
-Validation includes JVM save ordering/failure/lifecycle checks and compiled native
+A periodic connection failure before a current note response shows **Current
+website access is unknown**. In 0.2.16, a valid offline context and per-note
+permission also allow resume without a connection. A failure after a note response
+cannot conceal a newly observed privacy, deletion or base change as an ordinary
+outage: the per-note offline permission is revoked before processing that response.
+
+This is a foreground access/sync checkpoint. Before
+primary use, validate the integrated offline behavior and complete retained-buffer recovery during disk failure,
+app-lock and process-death/reboot/migration/full-storage/daily-use checks. The
+online reader's polling pauses while the editor performs its own checks.
+Do not describe this as a daily-use release.
+
+Offline access lasts at most 24 hours after verification and never beyond the
+saved sign-in's expiry. The encrypted credential envelope stores the verified
+account/dataset, username, read/create/edit capabilities and verification time;
+no CSRF token is reused offline. Old credential files have no offline grant until
+a successful online check. Clock rollback before verification blocks access.
+Offline reads recheck the durable credential, so deletion or another account's
+sign-in cannot leave a cached offline context usable. Activity instances share
+the process's API identity; sign-out clears its memory and encrypted key.
+
+Each encrypted draft separately records when its own access was verified. Offline
+typing does not refresh this timestamp. Unrelated session checks cannot extend an
+old note's permission. Reader snapshot/change/selection observations update known
+drafts too; missing previously known notes in a complete snapshot lose permission,
+while never-uploaded creates remain local. If those observations cannot persist,
+credentials are invalidated instead of leaving an unsafe offline grant. No local
+notebook notes or disposable website cache are assigned to the account.
+
+Offline Account drafts lists up to 100 eligible saved draft IDs, including clean
+drafts previously opened in the native account editor. It does not expose the
+entire downloaded website library. Conflicted, restricted, paused, unverified or
+expired drafts and quarantined datasets remain gated. Offline access cannot
+activate a different known dataset. Sign-out preserves work while revoking access.
+After reconnecting, use **Refresh**, then explicitly **Sync draft**; offline mode
+disables Sync and Recovery. No automatic replay is introduced. Privacy, deletion
+or server restore changes that happen while disconnected remain unknown until
+reconnection; offline access is explicitly bounded, not a fresh server permission.
+
+Validation includes JVM save ordering/failure/lifecycle checks and passing native
 checks for offline disk saves, encrypted reopen, tag/frozen-operation retention,
 privacy/epoch isolation, stale-base rejection, narrow/large-text fields and the
-reader-to-editor entry. Exact execution results are in PROGRESS.md.
+reader-to-editor entry. Version 0.2.13 passed all 18 selected Pixel cases in
+45.104s. Version 0.2.14 adds native encrypted reopen/lost-response replay,
+selected-draft isolation, conflict/authentication holds and confirmation/retry
+screen checks. Final 0.2.14 passed all 37 selected Pixel cases together in 88.889s,
+with app data preserved, plus 150 regular JVM tests, both APK builds, zero-error
+lint and the isolated Kotlin/Go/TLS integration. Exact results are in PROGRESS.md.
+Version 0.2.15 passes 156 regular JVM cases, builds both APKs and has zero-error
+lint. Installed on the Pixel with app data preserved; all 43 selected native cases
+passed together in 100.862s, including all six new access/storage/screen/lifecycle
+cases. Exact execution results are in PROGRESS.md.
+Version 0.2.16 passes 164 regular JVM checks, both APK builds and zero-error lint;
+isolated Kotlin/Go/TLS integration passes. Seven new offline storage/restart cases,
+one offline entry screen and updated credential encryption/revocation coverage
+passed within the complete selected 52-case Pixel run (110.794s). Installation
+preserved app data; normal GNotes reopened. Exact results are in PROGRESS.md.

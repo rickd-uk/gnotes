@@ -73,12 +73,16 @@ data class AccountDraft(
     val text: DraftText, val baseVersion: Long?, val base: DraftText?,
     val status: String = "ready", val remoteVersion: Long? = null, val remote: DraftText? = null,
     val pauseReason: String? = null,
+    val offlineVerifiedAt: Long = 0,
+    val recoveredBuffer: String? = null,
 ) {
     init {
         MobileProtocol.uuid(noteId)
         require(generation >= 0 && acknowledgedGeneration in 0..generation)
         require((baseVersion == null) == (base == null) && (baseVersion == null || baseVersion > 0))
         require(status in setOf("ready", "conflict", "restricted", "unavailable", "blocked"))
+        require(offlineVerifiedAt >= 0)
+        recoveredBuffer?.let { MobileProtocol.uuid(it) }
     }
     val dirty get() = generation > acknowledgedGeneration
     fun edit(expectedGeneration: Long, next: DraftText): AccountDraft {
@@ -120,7 +124,7 @@ data class AccountDraft(
         require(note.version != remoteVersion || (sameVisibility && next.remote == remote)) {
             "Conflicting remote states share one version"
         }
-        return next
+        return next.copy(offlineVerifiedAt = 0)
     }
     fun json() = buildJsonObject {
         put("id", noteId); put("generation", generation); put("ack", acknowledgedGeneration)
@@ -128,6 +132,8 @@ data class AccountDraft(
         put("base", base?.json() ?: JsonNull); put("status", status)
         put("remote_version", remoteVersion?.let(::JsonPrimitive) ?: JsonNull); put("remote", remote?.json() ?: JsonNull)
         put("pause_reason", pauseReason?.let(::JsonPrimitive) ?: JsonNull)
+        put("offline_verified", offlineVerifiedAt)
+        recoveredBuffer?.let { put("recovered_buffer", it) }
     }.toString()
     override fun toString() = "AccountDraft(redacted)"
     companion object {
@@ -138,7 +144,9 @@ data class AccountDraft(
             return AccountDraft(j.string("id"), j.getValue("generation").jsonPrimitive.long,
                 j.getValue("ack").jsonPrimitive.long, checkNotNull(text("text")), version("base_version"), text("base"),
                 j.string("status"), version("remote_version"), text("remote"),
-                j["pause_reason"]?.takeUnless { it == JsonNull }?.jsonPrimitive?.content)
+                j["pause_reason"]?.takeUnless { it == JsonNull }?.jsonPrimitive?.content,
+                j["offline_verified"]?.jsonPrimitive?.long ?: 0,
+                j["recovered_buffer"]?.jsonPrimitive?.content)
         }
     }
 }

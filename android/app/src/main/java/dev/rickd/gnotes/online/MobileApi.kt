@@ -9,6 +9,7 @@ import dev.rickd.gnotes.online.MobileProtocol.string
 import dev.rickd.gnotes.online.MobileProtocol.nullableString
 
 interface OnlineGateway {
+    fun offlineSession(): OnlineSession? = null
     fun restoreSession(): Boolean = false
     fun forgetSession()
     fun login(username: String, password: CharArray, code: CharArray): Boolean
@@ -28,7 +29,7 @@ class MobileApi(
     private var cookie: String? = null
     private var expiresAt = 0L
     private var expectedAccount: String? = null
-    private var needsSave = false
+    private var offline: OfflineAccount? = null
 
     @Synchronized
     override fun restoreSession(): Boolean {
@@ -36,13 +37,28 @@ class MobileApi(
         try { saved.validate(now()) }
         catch (_: Exception) { forgetSession(); return false }
         cookie = saved.cookie; expiresAt = saved.expiresAt; expectedAccount = saved.accountId
+        offline = saved.offline
         return true
     }
 
     @Synchronized
     override fun forgetSession() {
-        cookie = null; expectedAccount = null; expiresAt = 0; needsSave = false
+        cookie = null; expectedAccount = null; expiresAt = 0; offline = null
         sessions?.clear()
+    }
+
+    @Synchronized
+    override fun offlineSession(): OnlineSession? {
+        if (cookie == null || now() >= expiresAt) return null
+        val account = expectedAccount ?: return null
+        if (sessions != null) {
+            val saved = sessions.load()
+            if (saved == null || saved.cookie != cookie || saved.accountId != account || saved.expiresAt != expiresAt) {
+                offline = null; return null
+            }
+            offline = saved.offline
+        }
+        return runCatching { offline?.session(account, now()) }.getOrNull()
     }
 
     /** false means MFA is required; no session exists at that point. */
@@ -66,7 +82,6 @@ class MobileApi(
             require(session.maxAge > 0)
             expiresAt = now() + minOf(session.maxAge, SavedSession.MAX_LIFETIME / 1000) * 1000
             cookie = session.value
-            needsSave = true
             return true
         } finally { body.fill(0) }
     }
@@ -78,10 +93,12 @@ class MobileApi(
             forgetSession()
             throw OnlineFailure("Account changed. Sign in again.", 401)
         }
-        if (needsSave) {
-            sessions?.save(SavedSession(checkNotNull(cookie), verified.accountId, expiresAt))
+        if (cookie != null) {
+            offline = OfflineAccount(verified.epoch, verified.username,
+                verified.capabilities.intersect(setOf("read", "create", "edit")), now())
+            try { sessions?.save(SavedSession(checkNotNull(cookie), verified.accountId, expiresAt, offline)) }
+            catch (failure: Exception) { forgetSession(); throw failure }
             expectedAccount = verified.accountId
-            needsSave = false
         }
         return verified
     }
@@ -249,6 +266,7 @@ class MobileApi(
         return reply
     }
 
+    @Synchronized
     private fun checked(reply: HttpReply): JsonObject {
         if (reply.status !in 200..299) {
             val message = when (reply.status) {
@@ -263,6 +281,11 @@ class MobileApi(
             val retry = reply.header("Retry-After").firstOrNull()?.toLongOrNull()?.coerceIn(1, 3600)
             val code = runCatching { MobileProtocol.objectFrom(reply.body).getValue("error").jsonObject.string("code") }
                 .getOrNull()?.takeIf { it.matches(Regex("[a-z_]{1,64}")) }
+            if ((reply.status == 403 && code != "csrf_invalid") || code == "epoch_mismatch") {
+                offline = null
+                if (cookie != null && expectedAccount != null)
+                    sessions?.save(SavedSession(checkNotNull(cookie), checkNotNull(expectedAccount), expiresAt))
+            }
             throw OnlineFailure(message, reply.status, retry, code)
         }
         require(reply.header("Content-Type").any { it.substringBefore(';').trim().equals("application/json", true) })

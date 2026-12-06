@@ -1,5 +1,264 @@
 # gnotes status
 
+Local checkpoint requested by commit-age discussion — 2026-12-06: owner asked
+whether the last commit was 15 hours old. Confirmed 7da02a3 from December 5 at
+21:00:39 JST. Saving the validated 0.2.14–0.2.16 work and current 0.2.17 candidate
+in a local checkpoint; no push, tag or server deployment is included.
+
+0.2.17-editor-buffers/versionCode 20 is built but NOT installed or device-verified.
+It stages authenticated encrypted AtomicFile buffers before account draft commits,
+using a domain-separated key derived from the existing device secret. Scope,
+note ID, original generation/base/full text, latest text/tags and a fresh token
+bind recovery. Matching anchors recover on authorized reopen; already committed
+buffers clear without repeating a generation. Changed anchors require an explicit
+separate account-draft copy, with durable provenance making interrupted copy
+acknowledgments idempotent and preserving later edits. No upload starts.
+
+Failed main saves preserve newer pending typing without retrying the main save.
+Only confirmed newest-buffer preservation allows leaving a failed editor; failed
+buffer writes retain memory and keep it open. Sync is held while a buffer remains.
+Sign-out counts/discloses retained buffers and preserves them. Account export is
+blocked until buffers are recovered, rather than omitting newer text. Buffers for
+private/unavailable notes and earlier epochs remain gated and on-device; portable
+restricted-buffer recovery remains a release gate. Limits: 20 files, 32 MiB each,
+64 MiB total, no eviction. Missing device-key envelopes cannot be recreated over
+retained buffers. Text still marked Saving may be lost before a buffer commit;
+this is not a guarantee of persistence for every keystroke or physical full-disk.
+
+Current validation: 170 regular JVM tests pass (171 total, one opt-in skipped),
+both APKs build, lint has zero errors and whitespace checks pass. Six new JVM
+cases cover newest-buffer ordering, failed buffer writes, reopening, confirmation,
+account-change consent and retained-only sign-out disclosure. Eight new native
+buffer/storage/quota/crypto/recovery tests and two debug-only isolated-process
+death tests compile but have NOT run. The latter use a nonexported :bufferProbe
+service, synthetic test-key databases/directories and no owner note data; they
+kill only their own probe process. Selected suite currently totals 62 native
+cases (52 previously verified plus 10 new). Dedicated retained-buffer screen
+coverage and device execution remain next, followed by the broader reboot,
+physical storage failure, app-lock, portable buffer recovery and daily-use gates.
+Installed Pixel remains verified 0.2.16. Production remains rc.26; SSH KG; Forgejo
+key pending. The 0.2.16 results below remain valid for that installed checkpoint.
+
+Android 0.2.16 installed and verified — 2026-12-06: owner confirmed the Pixel was
+ready (`.`), noting its automatic lock. Preflight found it unlocked with normal
+GNotes foreground. Installed app/test APKs with adb install -r, preserving data.
+Ran the screen suites first so their test-only keep-awake flags covered visible
+UI checks; no persistent device timeout/lock settings changed. All 52 selected
+native cases passed together in 110.794s: AccountEditorScreenTest (7),
+OnlineScreenTest (6), AccountWorkScreenTest (8), OfflineAccountStorageTest (7),
+EncryptedSessionTest (1), AccountDraftSyncStorageTest (6), AccountEditorStorageTest
+(6), AccountUploaderStorageTest (4), AccountWorkTest (4), AccountConflictStorageTest
+(3). New offline entry and all seven offline storage/restart checks executed;
+credential encryption/tamper/key-loss/revocation coverage also passed.
+
+Verified offline create/save and encrypted database reopen, first frozen-request
+retention during newer typing, clean saved-note reopen, known-privacy blocking,
+post-response outage denial, legacy/unverified and earlier-dataset gating,
+independent global/per-note expiry, revocation stopping offline saving, complete-
+snapshot absence and actual encrypted-credential plus database restart/logout.
+Synthetic fixtures only; no production note writes or recovery proofs were used.
+Package manager confirms 0.2.16-offline-drafts/versionCode 19. Normal GNotes
+MainActivity reopened after checks. App SHA-256 remains
+5565570d5bc7b2995237f47cf496b3b90732288e92fd56b826eb005e94fa2341.
+Prior host evidence remains 164 regular JVM passes (165 total, one opt-in skipped),
+both APK builds, zero-error lint, signature/alignment and whitespace checks, plus
+actual isolated Kotlin/Go/TLS integration (14.79s). No app source changed in this
+device-validation step. Existing owner credentials acquire an offline context
+when online notes next verifies the remembered sign-in; an old credential alone
+does not authorize offline startup. Eligible saved drafts, not the whole disposable
+website cache, are available offline; access remains bounded to 24 hours/sign-in
+expiry and known restrictions stay blocked. Automatic uploads remain off.
+
+Current work is uncommitted. Next: integrated durability/recovery release gates,
+including retained unsaved buffers, process death/reboot/full-storage/app-lock and
+daily-use checks. This is a verified offline-draft checkpoint, not a primary-use
+release. Production stays rc.26; SSH KG; Forgejo key pending. Earlier locked-device/
+uninstalled-candidate statements below are historical.
+
+Android 0.2.16 offline-drafts candidate — 2026-12-06: owner requested next (`>`).
+Added offline account draft creation/reopen after restart using verified context
+encrypted alongside the saved credential: exact account/dataset, bounded username,
+read/create/edit capabilities and verification time. Offline grants expire within
+24 hours and cookie expiry; clock rollback blocks them. Old credentials gain no
+offline grant until online verification. Offline reads recheck the durable
+credential; deletion/sign-out/different-account sign-in invalidate cached grants.
+MainActivity instances share one process API identity, so local sign-out cannot
+leave another activity's API holding the old credential/grant.
+
+Each draft independently retains an access-verification time in its encrypted
+JSON (older rows default to unverified; no SQL schema migration). Offline typing
+does not renew it. Offline mode lists up to 100 eligible saved draft IDs, including
+clean drafts previously opened in the native editor; it does not display the
+disposable website cache. Known restrictions/conflicts/pauses, expired/unverified
+drafts and earlier datasets remain gated. A grant cannot activate a different
+known dataset. Reader snapshot/change/selection observations update draft access;
+complete-snapshot absence revokes known server notes, preserving never-uploaded
+creates. Failed observation persistence invalidates credentials. Post-response
+failures cannot conceal observed restrictions as ordinary offline fallback.
+
+Offline status explicitly says current website access is unknown. Resume can use
+a valid scoped grant; expired/revoked access blocks editing while retaining text.
+Refresh requires fresh identity and snapshot before returning to online mode.
+Offline Sync/Recovery are disabled; reconnect and explicitly sync to submit.
+Frozen operations, generation/base guards and existing recovery behavior remain.
+No automatic upload, replay or local-notebook assignment is enabled. Offline
+privacy/deletion/restore changes remain unknown until reconnecting; this is bounded
+offline access, not fresh server authorization or a primary-use release.
+
+Validation: 164 regular JVM tests pass (165 total, one opt-in skipped), both APKs
+build, lint has zero errors, 16-KiB alignment and whitespace checks pass. Added
+eight JVM cases for grant persistence/expiry/rollback/legacy credentials/denial,
+durable deletion/account changes, offline startup/reconnect, failed observation
+persistence and editor resume. Isolated actual Kotlin/Go/TLS integration passed
+in 14.79s. Seven new SQLCipher/offline restart cases, one new offline entry screen
+and updated encrypted-credential tamper/key-loss/revocation coverage compile but
+have NOT run. Expanded selected native suite is 52 cases. Candidate app SHA-256:
+5565570d5bc7b2995237f47cf496b3b90732288e92fd56b826eb005e94fa2341.
+
+Pixel preflight reports showing=true. Requested an unlocked/free device for
+install -r and native validation; no 0.2.16 install/device mutation was made.
+Installed preview remains verified 0.2.15. Next: run the 52 native cases, resolve
+failures and reopen normal GNotes with data preserved; then integrated process-
+death/reboot/full-storage/app-lock and daily-use gates. Current work is uncommitted.
+Production remains rc.26; SSH KG; Forgejo key pending. See android/ACCOUNT-EDITOR.md.
+Earlier checkpoint statements below are historical.
+
+Android 0.2.15 installed and verified — 2026-12-06: owner confirmed the Pixel was
+ready (`.`). Preflight found the Pixel unlocked with normal GNotes foreground.
+Installed saved app/test APKs with adb install -r, preserving app data. All 43
+selected native cases passed together in 100.862s: AccountDraftSyncStorageTest
+(6), AccountEditorStorageTest (6), AccountEditorScreenTest (7), OnlineScreenTest
+(5), AccountWorkScreenTest (8), AccountUploaderStorageTest (4), AccountWorkTest
+(4), AccountConflictStorageTest (3). All six new native cases executed, including
+private-response/outage classification, encrypted dirty-text/frozen-request
+preservation, capability loss, automatic privacy blocking, local saving during
+an outage and stopping/restarting polling with the activity's resumed state.
+Synthetic fixtures only; no production note writes or recovery proofs were used.
+Package manager confirms 0.2.15-editor-access/versionCode 18; normal GNotes
+MainActivity reopened after checks. App SHA-256 remains
+81ab460c4b8c8710c819d9a6a6348af2e14d14eb2e64c72d9aefb8b5a5e34372.
+Existing host evidence remains 156 regular JVM passes (157 total, one opt-in
+skipped), both APK builds, zero-error lint and signature/alignment checks.
+Whitespace and 16-KiB alignment rechecked; no app source changed this step.
+Current work is uncommitted. Next: full offline create/reopen with a persisted
+verified account/dataset context and explicit revocation/stale-access policy,
+then broader process-death/full-storage/app-lock/daily-use gates. Automatic
+uploads remain off. Production stays rc.26; SSH KG; Forgejo key pending.
+Earlier locked-device/uninstalled-candidate statements below are historical.
+
+Android 0.2.15 editor-access candidate — 2026-12-06: owner requested next (`>`).
+Added resumed/visible editor access checks every 15 seconds. Entered/queued disk
+saves finish before a check; fields stay composed but temporarily read-only.
+Definitive identity/capability/note access changes hide fields and keep drafts.
+Periodic pre-observation outages retain local editing with an explicit unknown-
+access warning; later failures after observing a note response fail closed so
+privacy/deletion/base changes cannot be disguised as an ordinary network outage.
+Open/resume still requires a fresh check. Background, account changes, blocking
+and closing stop checks; canceled responses cannot unblock a changed account.
+Checks never upload, retry failed saves or replace the newest unsaved buffer.
+
+156 regular JVM tests pass (157 total, one opt-in skipped), both APKs build,
+lint has zero errors, 16-KiB alignment and whitespace checks pass. Six new JVM
+cases cover save/check ordering, outages versus definitive errors, lifecycle/
+account cancellation, failed-buffer preservation and warning recovery. Three
+new real SQLCipher checks and three screen/lifecycle cases compile but have NOT
+run. Candidate app SHA-256:
+81ab460c4b8c8710c819d9a6a6348af2e14d14eb2e64c72d9aefb8b5a5e34372.
+Pixel preflight reports showing=true. Requested an unlocked, free device before
+install -r and instrumentation; no 0.2.15 device changes made yet. Installed
+preview remains verified 0.2.14. Next: run the expanded 43 selected native cases
+on the free unlocked Pixel, then reopen normal GNotes with data preserved.
+
+Full offline create/reopen remains a separate next checkpoint: saved sign-in has
+only an expiring cookie and account ID, not a verified dataset/capability context
+for offline startup. Plan an encrypted scoped context with explicit expiry,
+sign-out/account revocation and stale access/dataset handling before allowing
+offline draft selection. Existing loaded-draft offline saves remain supported;
+no new offline grant or automatic upload was added. Current work is uncommitted;
+production remains rc.26; SSH KG; Forgejo key pending. Broader process-death/
+full-storage/app-lock/daily-use gates remain open. See android/ACCOUNT-EDITOR.md.
+Earlier checkpoint statements below are historical.
+
+Android 0.2.14 explicit sync installed and verified — 2026-12-06: owner requested
+next (`>`). Added confirmed Sync draft per ID in Account drafts. Finish editing
+first; the action targets only that saved current-account/current-epoch draft.
+It settles the immutable original request, then uploads a newer saved revision
+if queued, bounded to two uploader passes. Other drafts are never drained.
+Saved work, frozen request UUID/payload and persistent retry/authentication holds
+are preserved. Successful explicit credential/MFA login verifies identity and can
+clear sign-in/access-denied holds without uploading; saved-session restoration,
+refresh and sync taps cannot clear them. Background/account changes cancel
+remaining sync work and retain uncertain requests for explicit replay. Receipt
+confirmation is reported separately from unsynced/review state; the selected
+draft's actual state determines the result, independent of the 100-entry list.
+Editor saving now also refreshes its generation/pending status after disk commit.
+No worker or automatic upload on save/sign-in/resume/conflict choice is enabled.
+
+Server compatibility review found that 0.2.13 froze an invalid empty create before
+typing. New empty drafts now retain encrypted text without freezing an operation
+until a meaningful title/body save; empty drafts cannot submit. A legacy empty
+create can be replaced transactionally only after a definitive 400 invalid_request
+rejection, with newer meaningful text, no known remote/base and a fresh verified
+account/dataset. A persisted rejection also resumes after reopen; uncertain
+responses, including 503 invalid_request, retain the original UUID/payload.
+The synthetic native server now rejects empty payloads like the actual server.
+Expanded real-server integration verifies the exact 400 rejection and a valid
+fresh-operation create for the same note ID afterward. No server change was needed.
+
+Validation: 150 regular JVM tests pass (151 total, one opt-in skipped), both APKs
+build, lint has zero errors, 16-KiB alignment and whitespace checks pass. Actual
+Kotlin/Go/TLS integration passed in 14.42s against an isolated synthetic server;
+existing protocol source is unchanged. Installed final app/test APKs using
+adb install -r, preserving data. All 37 selected native cases passed together in
+88.889s: AccountDraftSyncStorageTest (6), AccountEditorStorageTest (3),
+AccountEditorScreenTest (4), OnlineScreenTest (5), AccountWorkScreenTest (8),
+AccountUploaderStorageTest (4), AccountWorkTest (4), AccountConflictStorageTest (3).
+Earlier candidates passed 34 cases in 84.368s and 83.55s before the empty-create
+compatibility correction. New native tests prove encrypted reopen after a committed/lost
+create response, persisted backoff, identical replay then newer-text upload,
+other-draft isolation, conflict preservation, authentication holds, epoch
+quarantine, empty staging and definitive-versus-uncertain legacy rejection recovery.
+Confirmation/cancel and retry status run at 320 dp/1.3 font scale.
+Synthetic fixtures only; no production note writes or recovery proofs were used.
+
+Package manager confirms 0.2.14-explicit-sync/versionCode 17; normal GNotes
+MainActivity reopened after checks. Final app SHA-256:
+a3569e7c5dc0284c2e574d9897a7eab467ab489b50c9b123b43c7368e362ce06.
+Current work is uncommitted. Production stays rc.26; Forgejo key pending; SSH KG.
+Next: foreground editor access polling and full offline create/reopen, then
+process-death/reboot/full-storage/app-lock and integrated daily-use release gates.
+Current access is checked on editor open/resume, not continuously while typing;
+unconfirmed buffers remain vulnerable to process death. This is a manual sync
+checkpoint, not a primary-use release. See android/ACCOUNT-EDITOR.md.
+Earlier uploads-disabled/uninstalled-candidate statements below are historical.
+
+Android 0.2.13 installed and verified — 2026-12-06: owner confirmed the Pixel
+was ready (`.`). Preflight found the Pixel 6a unlocked on its launcher. Installed
+the saved app and test APKs with adb install -r, preserving app data. All 18
+selected native cases passed together in 45.104s: AccountEditorStorageTest (3),
+AccountEditorScreenTest (2), OnlineScreenTest (5), AccountWorkScreenTest (8).
+This executes all six new editor/storage/entry checks and the existing 12 screen
+regressions. Synthetic fixtures only; no production note writes or uploads.
+Package manager confirms 0.2.13-account-editor/versionCode 16. Normal GNotes
+MainActivity reopened after checks. App SHA-256 remains
+192a3592486cc310f8431849a715f6de43e4c864eb63c5d9653acd92d0314427.
+Prior host evidence remains 142 regular JVM passes, both APK builds and zero-error
+lint; APK signatures and 16-KiB alignment were rechecked during resume. No app
+source changed in this validation step. Next: explicit synchronization/receipt
+settlement, foreground access polling and full offline create/reopen, then broader
+durability/daily-use gates. Uploads remain disabled; production stays rc.26.
+Earlier disconnected-device and uninstalled-candidate statements are historical.
+
+Resumed device-validation step — 2026-12-06: owner requested next (`>`).
+Account editor is committed in 7da02a3. ADB preflight detects no connected
+device/emulator; requested a connected, unlocked, free Pixel before installation
+and instrumentation. No device update or tests ran this step. Saved app APK
+still matches the recorded 0.2.13 SHA-256 below. App/test APK signatures and
+16-KiB app zip alignment verify. Next: install both APKs with install -r,
+run AccountEditorStorageTest, AccountEditorScreenTest, OnlineScreenTest and
+AccountWorkScreenTest, investigate any failures, then reopen normal GNotes.
+Uploads remain disabled; production remains rc.26.
+
 Session saved and signed off — 2026-12-05: owner requested git commit (`gc`)
 and save progress/bye (`;`). Saving the 0.2.13-account-editor candidate in a local
 commit with its tests and documentation. No push, tag, deployment, device update

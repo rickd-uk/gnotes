@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.*
 data class OnlineState(
     val storageReady: Boolean = false,
     val resumePending: Boolean = false,
+    val offline: Boolean = false,
     val busy: Boolean = true,
     val session: OnlineSession? = null,
     val notes: List<OnlineNote> = emptyList(),
@@ -114,6 +115,7 @@ class OnlineViewModel(
                     return@launch
                 }
                 val session = withContext(dispatcher) { gateway.session() }
+                withContext(dispatcher) { accountWork?.authenticated(session) }
                 mutableState.update { it.copy(session = session) }
                 loadSnapshot(session)
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -131,7 +133,8 @@ class OnlineViewModel(
         mutableState.update { it.copy(busy = true, message = "Checking for changes…") }
         viewModelScope.launch {
             try {
-                if (cursor == null) loadSnapshot(session) else loadChanges(session)
+                if (state.value.offline) resumeSavedSession()
+                else if (cursor == null) loadSnapshot(session) else loadChanges(session)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { failed(failure) }
             finally { mutableState.update { it.copy(busy = false) } }
@@ -152,13 +155,14 @@ class OnlineViewModel(
             Triple(session, snapshot, loaded.observe(session).first())
         }
         checkAccountWork(session, strict = true)
+        observeAccountWork(session, snapshot.notes, complete = true)
         // This cursor is memory-only and becomes usable only AFTER the cache commit.
         // A process restart always clears the clean cache and takes a new snapshot.
         cursor = snapshot.cursor
         versioned = snapshot.notes.associateBy { it.id }
         nextPollDelay = pollIntervalMillis
         nextAutomaticCheckAt = 0L
-        mutableState.update { it.copy(session = session, notes = rows, message = null,
+        mutableState.update { it.copy(session = session, notes = rows, message = null, offline = false,
             lastCheckedAt = now(), updateFailed = false) }
     }
 
@@ -181,6 +185,7 @@ class OnlineViewModel(
                 versioned = mergeVersionedRecords(versioned, restricted)
                 publish(mergeOnlineRecords(state.value.notes, restricted))
             }
+            observeAccountWork(session, page.records)
             val notes = merged.values.filter { it.kind != "deleted" }
             val rows = withContext(dispatcher) {
                 if (page.records.isNotEmpty()) loaded.replace(session, notes)
@@ -217,6 +222,7 @@ class OnlineViewModel(
                     versioned = merged
                     publish(mergeOnlineRecords(state.value.notes, listOf(note)))
                 }
+                observeAccountWork(session, listOf(note))
                 val rows = withContext(dispatcher) {
                     checkNotNull(store).replace(session, notes)
                     checkNotNull(store).observe(session).first()
@@ -245,6 +251,16 @@ class OnlineViewModel(
             mutableState.update { it.copy(accountWork = emptyList(), retainedRecoveryFiles = 0, workCheckFailed = true) }
         }
     }
+    private suspend fun observeAccountWork(session: OnlineSession, notes: List<OnlineNote>, complete: Boolean = false) {
+        try { withContext(NonCancellable + dispatcher) { accountWork?.observed(session, notes, complete) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            // A restriction seen by the reader cannot survive as an offline permission
+            // if its durable draft update fails. Invalidate the credential key too.
+            withContext(NonCancellable + dispatcher) { gateway.forgetSession() }
+            throw OnlineFailure("Account draft access could not be saved. Sign in again; drafts are kept.", 401)
+        }
+    }
 
     fun logout() {
         val session = state.value.session ?: return
@@ -255,7 +271,7 @@ class OnlineViewModel(
             try { checkAccountWork(session) }
             catch (cancelled: CancellationException) { mutableState.update { it.copy(busy = false) }; throw cancelled }
             val value = state.value
-            val pending = value.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.paused > 0 || (it.work.quarantined && it.work.drafts > 0) }
+            val pending = value.accountWork.any { it.work.dirty > 0 || it.work.queued > 0 || it.work.paused > 0 || it.work.retainedBuffers > 0 || (it.work.quarantined && it.work.drafts > 0) }
             mutableState.update { it.copy(busy = false) }
             if (pending || value.retainedRecoveryFiles > 0 || value.workCheckFailed) mutableState.update { it.copy(signOutPrompt = true) }
             else finishLogout()
@@ -302,8 +318,19 @@ class OnlineViewModel(
             ((failure as? OnlineFailure)?.retryAfterSeconds ?: 0) * 1000)
         nextAutomaticCheckAt = now() + nextPollDelay
         val transient = failure is IOException || status == 429 || (status != null && status >= 500)
+        if (failure is IOException) {
+            val offline = try { withContext(dispatcher) { gateway.offlineSession() } } catch (_: Exception) { null }
+            val expected = state.value.session
+            if (offline != null && (expected == null || AccountScope.from(expected) == AccountScope.from(offline))) {
+                cursor = null; versioned = emptyMap()
+                mutableState.update { it.copy(session = offline, offline = true, resumePending = true,
+                    notes = emptyList(), selectedId = null, lastCheckedAt = null, accountWork = emptyList(), retainedRecoveryFiles = 0,
+                    message = "Offline account drafts available. Current website access is unknown. Reconnect within 24 hours to renew access; use Refresh to check now.") }
+                return
+            }
+        }
         if (transient && state.value.resumePending) {
-            mutableState.update { it.copy(notes = emptyList(), selectedId = null, session = null,
+            mutableState.update { it.copy(notes = emptyList(), selectedId = null, session = null, offline = false,
                 message = "Could not verify saved sign-in. Check your connection and retry, or sign in again.") }
             return
         }
@@ -321,7 +348,7 @@ class OnlineViewModel(
         }
         try { withContext(NonCancellable + dispatcher) { store?.clear() } } catch (_: Exception) { /* Hide it regardless. */ }
         mutableState.update { it.copy(notes = emptyList(), selectedId = null, lastCheckedAt = null, updateFailed = true,
-            session = if (authLost) null else it.session,
+            session = if (authLost) null else it.session, offline = false,
             accountWork = if (authLost) emptyList() else it.accountWork,
             retainedRecoveryFiles = if (authLost) 0 else it.retainedRecoveryFiles,
             signOutPrompt = false,

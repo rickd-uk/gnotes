@@ -71,12 +71,74 @@ abstract class AccountWorkDao {
     @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.generation') > json_extract(encoded, '$.ack') ORDER BY noteId LIMIT 100")
     abstract suspend fun editDraftIds(scope: String): List<String>
 
+    @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.offline_verified') > :after ORDER BY noteId LIMIT 100")
+    abstract suspend fun offlineDraftIds(scope: String, after: Long): List<String>
+
+    @Transaction
+    open suspend fun prepareOffline(scope: AccountScope) {
+        if (partition(scope.key) == null) {
+            check(partitions(scope.accountId).isEmpty()) { "A different dataset requires an online check" }
+            insertPartition(PartitionRow(scope.key, scope.accountId, scope.epoch, "active"))
+        }
+        active(scope)
+        check(uploadControl(scope.key)?.reason in setOf(null, "retry")) { "Account work requires sign-in or recovery" }
+    }
+    @Transaction
+    open suspend fun offlineDraft(scope: AccountScope, id: String, now: Long): AccountDraft {
+        prepareOffline(scope)
+        val value = checkNotNull(draft(scope.key, id)).draft()
+        check(value.status == "ready" && value.pauseReason == null && value.offlineVerifiedAt > 0 &&
+            now >= value.offlineVerifiedAt && now - value.offlineVerifiedAt < OfflineAccount.WINDOW) { "Draft requires a fresh access check" }
+        return value
+    }
+    @Transaction
+    open suspend fun offlinePermission(scope: AccountScope, id: String, at: Long) {
+        active(scope)
+        val value = checkNotNull(draft(scope.key, id)).draft()
+        if (at > 0) check(value.status == "ready" && value.pauseReason == null)
+        keep(scope, value.copy(offlineVerifiedAt = at))
+    }
+    @Transaction
+    open suspend fun observeAccountPage(scope: AccountScope, notes: List<OnlineNote>, complete: Boolean, now: Long) {
+        if (partition(scope.key)?.state != "active") return
+        if (complete) {
+            val present = notes.map { it.id }.toSet()
+            for (row in allDrafts(scope.key)) {
+                val old = row.draft()
+                if (old.noteId !in present && (old.baseVersion != null || old.remoteVersion != null))
+                    offlinePermission(scope, old.noteId, 0)
+            }
+        }
+        for (note in notes) {
+            if (draft(scope.key, note.id) == null) continue
+            observeRemote(scope, note, enqueueMissing = false)
+            val value = checkNotNull(draft(scope.key, note.id)).draft()
+            if (note.kind == "note" && !note.readOnly && note.state in setOf("active", "archived") &&
+                value.status == "ready" && value.pauseReason == null && value.baseVersion == note.version)
+                offlinePermission(scope, note.id, now)
+        }
+    }
+
     @Transaction
     open suspend fun saveEditor(scope: AccountScope, id: String, generation: Long, baseVersion: Long?, text: DraftText): AccountDraft {
         active(scope)
         val current = checkNotNull(draft(scope.key, id)).draft()
         check(current.baseVersion == baseVersion) { "Editor base changed; reopen after review" }
         return save(scope, id, generation, text)
+    }
+    @Transaction
+    open suspend fun recoverEditorBuffer(buffer: EditorBuffer, now: Long): String {
+        active(buffer.scope)
+        val existing = draft(buffer.scope.key, buffer.token)?.draft()
+        if (existing != null) {
+            check(existing.recoveredBuffer == buffer.token) { "Recovery destination already exists" }
+            return existing.noteId // An interrupted acknowledgment never replaces newer recovered edits.
+        }
+        create(buffer.scope, buffer.token, buffer.text,
+            freeze = buffer.text.title.isNotBlank() || buffer.text.markdown.isNotBlank())
+        val created = checkNotNull(draft(buffer.scope.key, buffer.token)).draft()
+        keep(buffer.scope, created.copy(offlineVerifiedAt = now, recoveredBuffer = buffer.token))
+        return buffer.token
     }
 
     @Query("SELECT noteId FROM account_drafts WHERE scope = :scope AND json_extract(encoded, '$.status') = 'conflict' AND json_extract(encoded, '$.pause_reason') = 'version_conflict' ORDER BY noteId LIMIT 100")
@@ -152,10 +214,10 @@ abstract class AccountWorkDao {
     }
     @Transaction
     open suspend fun create(scope: AccountScope, noteId: String, text: DraftText,
-        operationId: String = UUID.randomUUID().toString()): AccountDraft {
+        operationId: String = UUID.randomUUID().toString(), freeze: Boolean = true): AccountDraft {
         active(scope)
         check(draft(scope.key, noteId) == null)
-        return AccountDraft(noteId, 1, 0, text, null, null).also { keep(scope, it); enqueue(scope, it, operationId) }
+        return AccountDraft(noteId, 1, 0, text, null, null).also { keep(scope, it); if (freeze) enqueue(scope, it, operationId) }
     }
     @Transaction
     open suspend fun save(scope: AccountScope, noteId: String, expectedGeneration: Long, text: DraftText,
@@ -163,8 +225,24 @@ abstract class AccountWorkDao {
         active(scope)
         val next = checkNotNull(draft(scope.key, noteId)).draft().edit(expectedGeneration, text)
         keep(scope, next)
-        enqueue(scope, next, operationId)
+        if (next.text.title.isNotBlank() || next.text.markdown.isNotBlank()) enqueue(scope, next, operationId)
         return next
+    }
+    /** Only a definitive server rejection can retire a legacy empty-create request. */
+    @Transaction
+    open suspend fun replaceRejectedEmptyCreate(scope: AccountScope, id: String): Boolean {
+        active(scope)
+        val draft = draft(scope.key, id)?.draft() ?: return false
+        val frozen = operation(scope.key, id)?.operation(scope) ?: return false
+        if (draft.pauseReason != "invalid_request" || draft.baseVersion != null || draft.remoteVersion != null ||
+            frozen.baseVersion != null || frozen.text.title.isNotBlank() || frozen.text.markdown.isNotBlank() ||
+            frozen.text.tags.isNotEmpty() || draft.generation <= frozen.generation ||
+            (draft.text.title.isBlank() && draft.text.markdown.isBlank())) return false
+        removeOperation(scope.key, frozen.operationId)
+        val next = draft.copy(status = "ready", pauseReason = null)
+        keep(scope, next)
+        enqueue(scope, next, UUID.randomUUID().toString())
+        return true
     }
     @Transaction
     open suspend fun acknowledge(scope: AccountScope, receipt: UploadReceipt,

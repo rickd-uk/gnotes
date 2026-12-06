@@ -15,6 +15,10 @@ import dev.rickd.gnotes.online.OnlineFixtures
 import kotlinx.coroutines.Dispatchers
 import org.junit.*
 import org.junit.Assert.*
+import java.io.IOException
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 
 class AccountEditorScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -22,16 +26,16 @@ class AccountEditorScreenTest {
     private val access = EditorAccessFixture()
     private lateinit var model: AccountEditorViewModel
     @After fun cleanup() { compose.runOnIdle { models.clear() } }
-    private fun show() {
+    private fun show(list: Boolean = false, pollMillis: Long = 15_000) {
         compose.runOnUiThread {
             compose.activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             model = AccountEditorViewModel(access, Dispatchers.Main.immediate); models.put("editor", model)
-            model.show(OnlineFixtures.session, OnlineFixtures.NOTE_ID)
+            if (list) model.showDrafts(OnlineFixtures.session) else model.show(OnlineFixtures.session, OnlineFixtures.NOTE_ID)
         }
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.3f)) {
-                Box(Modifier.width(320.dp).fillMaxHeight()) { AccountEditorScreen(model) }
+                Box(Modifier.width(320.dp).fillMaxHeight()) { AccountEditorScreen(model, accessPollMillis = pollMillis) }
             }
         }
     }
@@ -55,5 +59,59 @@ class AccountEditorScreenTest {
         compose.onNodeWithTag("account-editor-title").assertDoesNotExist()
         compose.onNodeWithTag("account-editor-message").assertTextContains("Current access could not be verified", substring = true)
         assertEquals("Website Markdown", access.current.text.markdown)
+    }
+    @Test fun draftListRequiresConfirmationBeforeSyncAndShowsSettledResult() {
+        show(list = true)
+        compose.onNodeWithTag("sync-draft-${OnlineFixtures.NOTE_ID}").performScrollTo().performClick()
+        compose.onNodeWithText("Sync this account draft?").assertIsDisplayed()
+        assertEquals(0, access.syncs)
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(0, access.syncs)
+        compose.onNodeWithTag("sync-draft-${OnlineFixtures.NOTE_ID}").performScrollTo().performClick()
+        compose.onNodeWithTag("confirm-draft-sync").performClick()
+        compose.onNodeWithText("No unsynced changes remain", substring = true).assertExists()
+        compose.onNodeWithTag("sync-draft-${OnlineFixtures.NOTE_ID}").assertDoesNotExist()
+        assertEquals(1, access.syncs)
+    }
+    @Test fun retryHoldKeepsDraftAndNeverReportsItAsSynced() {
+        access.syncRun = UploadRun("retry", retryAt = Long.MAX_VALUE)
+        show(list = true)
+        compose.onNodeWithTag("sync-draft-${OnlineFixtures.NOTE_ID}").performScrollTo().performClick()
+        compose.onNodeWithTag("confirm-draft-sync").performClick()
+        compose.onNodeWithText("retry hold", substring = true).assertExists()
+        compose.onNodeWithTag("sync-draft-${OnlineFixtures.NOTE_ID}").assertExists()
+        compose.onNodeWithText("No unsynced changes remain", substring = true).assertDoesNotExist()
+        assertEquals(1, access.syncs)
+    }
+    @Test fun visibleEditorAutomaticallyHidesFieldsWhenAccessIsDenied() {
+        show(pollMillis = 1000)
+        compose.onNodeWithTag("account-editor-body").assertExists()
+        compose.runOnIdle { access.deny = true }
+        compose.waitUntil(5000) { model.state.value.blocked }
+        compose.onNodeWithTag("account-editor-body").assertDoesNotExist()
+        compose.onNodeWithTag("account-editor-title").assertDoesNotExist()
+        assertEquals("Website Markdown", access.current.text.markdown)
+        assertEquals(0, access.syncs)
+    }
+    @Test fun periodicOutageShowsUnknownAccessWhileLocalEditingStillSaves() {
+        show(pollMillis = 1000)
+        compose.runOnIdle { access.checkFailure = IOException("Synthetic outage") }
+        compose.waitUntil(5000) { model.state.value.accessUnavailable }
+        compose.onNodeWithTag("account-editor-access").assertTextContains("Current website access is unknown", substring = true)
+        compose.onNodeWithTag("account-editor-body").performScrollTo().performTextInput(" Offline addition")
+        compose.runOnIdle { assertTrue(access.current.text.markdown.contains("Offline addition")); access.checkFailure = null }
+        compose.waitUntil(5000) { !model.state.value.accessUnavailable }
+        assertFalse(model.state.value.blocked); assertEquals(0, access.syncs)
+    }
+    @Test fun automaticChecksStopBelowResumedAndRestartWhenVisibleAgain() {
+        show(pollMillis = 1000)
+        compose.waitUntil(5000) { access.checks > 0 && !model.state.value.checking }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        val paused = access.checks
+        runBlocking { delay(1500) }
+        assertEquals(paused, access.checks)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitUntil(5000) { access.checks > paused }
+        assertEquals(0, access.syncs)
     }
 }

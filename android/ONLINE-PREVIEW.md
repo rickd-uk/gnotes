@@ -1,9 +1,25 @@
-# Online reader preview: 0.2.12
+# Online reader and account draft preview: 0.2.16
 
-The 0.2.13 candidate adds account draft creation and editing with encrypted local
-saving; uploads remain disabled. It is not installed yet. See
+Installed 0.2.16 adds a bounded offline account-draft entry after saved-sign-in
+restart: the website cache stays hidden, eligible saved drafts can reopen and
+new drafts can be created for the verified account/dataset. Offline access is
+explicitly marked unknown and expires within 24 hours and sign-in expiry.
+Refresh reconnects through fresh identity/snapshot checks; uploads still require
+explicit Sync draft. See [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for restrictions.
+All 52 selected Pixel native cases passed together in 110.794s with app data
+preserved. Existing remembered sign-in must verify online once to establish the
+new offline context; old credentials alone have no offline grant.
+
+Version 0.2.14 adds explicit **Sync draft** with confirmation in **Account drafts**.
+Editing and saving stay local until that action; no automatic upload runs. The
+0.2.13 local-save checkpoint passed all 18 selected Pixel checks on December 6,
+2026, with app data preserved. See
 [ACCOUNT-EDITOR.md](ACCOUNT-EDITOR.md) for entry points, save behavior and gates.
-The reader behavior below describes the installed 0.2.12 preview.
+Installed 0.2.15 also checks current account/note access every 15 seconds while
+editing and resumed. Definitive changes hide fields and retain drafts; periodic
+outages show unknown access while allowing loaded drafts to save locally. All
+43 selected Pixel cases passed together in 100.862s with app data preserved.
+The reader behavior below describes the 0.2.12 foundation retained in 0.2.15.
 
 On the local note list, tap **View online notes →**. Enter your existing GNotes
 username and password. The eye button shows or hides the password; it starts
@@ -23,7 +39,9 @@ while resumed and immediately when you return to it. **Refresh** checks now;
 leaving/backgrounding the reader stops scheduled requests. Private notes
 are placeholders (with titles only where server policy allows); unlocking is
 still done on the website. Read-only, pinned, Favorites, archive and trash state
-are represented, but this preview cannot change those states or edit online text.
+are represented. This preview cannot change those states. Readable active/Archive
+notes offer **Edit account draft**; finish editing and explicitly sync the saved
+draft to upload title/Markdown changes with preserved tags.
 
 **Back** returns from a note to the online list; **On device** returns to the local
 notebook. Bottom controls provide **Refresh**, **Recovery** and **Sign out**.

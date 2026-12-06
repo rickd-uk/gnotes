@@ -115,6 +115,20 @@ class OnlineScreenTest {
         compose.onNodeWithText("Account drafts").assertExists()
         assertEquals("New account title", editing.current.text.title)
     }
+    @Test fun offlineStartupExposesDraftEntryWithoutShowingServerCacheOrEnablingRecovery() {
+        val editing = EditorAccessFixture().apply {
+            current = AccountEditDraft(current.scope, current.id, 0, current.text, 9, false, true)
+        }
+        show(Gateway().apply { offline = true }, work = WorkAccessFixture(), editing = editing)
+        compose.onNodeWithText("Offline account drafts available", substring = true).assertExists()
+        compose.onNodeWithText("Recovery").assertIsNotEnabled()
+        compose.onNodeWithText(OnlineFixtures.note.markdown!!).assertDoesNotExist()
+        compose.onNodeWithText("New account draft").performClick()
+        compose.onNodeWithTag("account-editor-offline").assertExists()
+        compose.onNodeWithTag("account-editor-title").performTextInput(" Offline title")
+        compose.onNodeWithText("Done").performClick()
+        assertTrue(editing.current.text.title.contains("Offline title")); assertEquals(0, editing.syncs)
+    }
 
     private fun show(gateway: Gateway, pollMillis: Long = 15000, work: WorkAccessFixture? = null, editing: EditorAccessFixture? = null) {
         lateinit var model: OnlineViewModel
@@ -142,6 +156,9 @@ class OnlineScreenTest {
         override fun observe(session: OnlineSession): Flow<List<OnlineNote>> = rows
     }
     private class Gateway : OnlineGateway {
+        var offline = false
+        override fun restoreSession() = offline
+        override fun offlineSession() = if (offline) OnlineFixtures.session.copy(csrf = "") else null
         var authenticated = true
         var calls = 0
         var username = ""
@@ -155,7 +172,7 @@ class OnlineScreenTest {
             calls++
             return authenticated
         }
-        override fun session() = OnlineFixtures.session
+        override fun session(): OnlineSession { if (offline) throw java.io.IOException("Offline fixture"); return OnlineFixtures.session }
         override fun download(session: OnlineSession, progress: (Int) -> Unit) = listOf(OnlineFixtures.note)
         override fun snapshot(session: OnlineSession) = OnlineSnapshot(listOf(OnlineFixtures.note), "cursor-start")
         override fun changes(session: OnlineSession, cursor: String) = OnlineChanges(nextRecords, "cursor-${++changeCount}", false)

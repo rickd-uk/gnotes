@@ -12,6 +12,13 @@ class WorkAccessFixture : AccountWorkAccess {
     var blocked: CompletableDeferred<Unit>? = null
     var inspections = 0
     var pauses = 0
+    var authentications = 0
+    var observedNotes = emptyList<OnlineNote>()
+    var observationFailure: Exception? = null
+    override suspend fun observed(expected: OnlineSession, notes: List<OnlineNote>, complete: Boolean) {
+        observationFailure?.let { throw it }; observedNotes = notes
+    }
+    override suspend fun authenticated(expected: OnlineSession) { authentications++ }
     var reconciliations = 0
     var reconcileAfter = ""
     var reconcileResult = ReconciliationRun(2)
