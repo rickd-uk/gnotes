@@ -263,6 +263,13 @@ generations, active/quarantined partitions, frozen operations, v2 upload holds,
 retained encrypted buffers, and usable/idempotent new recovery tables after reopen.
 Separate notebook cases check wrong-key preservation, refusal of a future schema,
 and rollback after failed schema validation. Every database has a random synthetic
-name; normal app files are never opened. Build and lint pass; Pixel execution is
-pending USB reconnection. These are storage upgrades, separate from a complete
-signed-APK upgrade or abrupt-power-loss drill.
+name; normal app files are never opened. Refusal of a future schema must retain
+the exact note rows, schema and user version; opening with WAL can rewrite
+encrypted page metadata, so this is not a byte-for-byte ciphertext comparison.
+Wrong-key rejection also checks unchanged encrypted file bytes. These are storage
+upgrades, separate from a complete signed-APK upgrade or abrupt-power-loss drill.
+
+All six migration cases passed on the Pixel within the complete selected 19-case
+run (106.161s), alongside encrypted-notebook, account-work and recovery-staging
+regressions. Build and lint passed. Only the test APK changed; normal GNotes and
+its data remain at 0.2.19.

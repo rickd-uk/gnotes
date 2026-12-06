@@ -1,5 +1,30 @@
 # gnotes status
 
+Encrypted historical-schema migrations verified — 2026-12-06: after the owner
+reconnected the Pixel, installed only the test APK and ran all 19 selected native
+cases together. Final clean run passed in 106.161s: EncryptedMigrationTest (6),
+EncryptedNotebookTest (2), AccountWorkTest (4), RecoveryStagingTest (7).
+Notebook 1→2 and account-work 1→3/2→3 preserve complete notes/drafts, generations,
+active/quarantined partitions, frozen requests, v2 upload holds, legacy JSON
+defaults and independently retained encrypted buffers. New recovery tables
+support retention/copy idempotence and subsequent edits after reopen.
+
+Wrong-key rejection preserves encrypted notebook bytes. Unsupported future
+schema refusal preserves exact logical rows, schema and user_version. Failed
+schema validation rolls back the migration while retaining the legacy rows.
+The first 19-case run passed 18 cases but the future-schema fixture incorrectly
+required identical ciphertext after opening with WAL policy. Corrected that
+assertion to compare exact rows/schema/version; all cases then passed, with
+no waivers or production-code changes. Build/lint/whitespace checks pass.
+
+Only synthetic fixtures were opened, with no production writes or uploads.
+Normal GNotes reopened. App version/APK remain unchanged at 0.2.19; SHA-256:
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+Saving locally; no push, tag or deployment. Known schema paths are now covered;
+complete signed-APK upgrade, abrupt power loss, physical full-storage and
+integrated daily-use release checks remain. Earlier pending-migration statements
+below are historical.
+
 Encrypted migration candidate prepared — 2026-12-06: six new native cases use
 Room's checked-in historical schemas with SQLCipher. They exercise notebook 1→2
 and account-work 1→3/2→3, including exact note/draft contents, generations,

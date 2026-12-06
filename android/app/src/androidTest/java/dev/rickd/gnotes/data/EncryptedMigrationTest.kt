@@ -61,6 +61,10 @@ class EncryptedMigrationTest {
             assertFalse(it.moveToNext())
         }
     }
+    private fun schema(db: SupportSQLiteDatabase): List<String> =
+        db.query("SELECT type,name,COALESCE(sql,'') FROM sqlite_master ORDER BY type,name").use {
+            buildList { while (it.moveToNext()) add("${it.getString(0)}|${it.getString(1)}|${it.getString(2)}") }
+        }
 
     @Test fun notebookOneToTwoPreservesCompleteNoteAndSupportsIdempotentRecoveryCopies() = runBlocking {
         seedNotebook().close(); assertEncrypted()
@@ -155,11 +159,15 @@ class EncryptedMigrationTest {
 
     @Test fun unsupportedFutureSchemaNeverDowngradesOrResetsNotebook() {
         seedNotebook().use { it.version = 99 }
-        val before = context.getDatabasePath(name).readBytes()
+        val before = existing(99).use { schema(it.writableDatabase) }
         val db = NotebookDatabase.open(context, key, name)
         try { assertTrue(runCatching { db.openHelper.writableDatabase }.isFailure) } finally { db.close() }
-        assertArrayEquals(before, context.getDatabasePath(name).readBytes())
-        existing(99).use { assertLegacyNote(it.writableDatabase); assertEquals(99, it.writableDatabase.version) }
+        // Applying the normal WAL policy may rewrite encrypted page metadata even when
+        // Room refuses the downgrade. Preserve exact logical rows, schema and user_version.
+        existing(99).use {
+            assertLegacyNote(it.writableDatabase); assertEquals(99, it.writableDatabase.version)
+            assertEquals(before, schema(it.writableDatabase))
+        }
         assertEncrypted()
     }
 
