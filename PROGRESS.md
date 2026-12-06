@@ -1,5 +1,24 @@
 # gnotes status
 
+Recovery-buffer follow-up prepared — 2026-12-06: local checkpoint 90fecd7 saved
+the verified sync/offline work plus explicitly marked 0.2.17 work in progress.
+Added two retained-buffer screen cases and complete-copy assertion, explicit
+file-descriptor sync before AtomicFile commit and a 32-byte source-key check.
+170 regular JVM tests pass (171 total, one opt-in skipped); both APKs build,
+lint has zero errors, 16-KiB alignment and whitespace checks pass. Expanded native
+suite is 64 cases: the verified 52-case baseline, eight new EditorBufferStorageTest
+cases, two EditorBufferProcessTest cases and two added AccountEditorScreenTest
+cases. These new device cases compile but have NOT run; 0.2.17 is NOT installed.
+Pixel preflight reports showing=true. Requested an unlocked/free device for the
+update and synthetic checks; awaiting readiness. Normal installed GNotes remains
+verified 0.2.16 with data preserved. Next: install -r, run all 64 cases and fix
+failures, then reopen normal GNotes. No persistent lock/timeout changes are needed.
+Further release gates and recovery-buffer limits are detailed below and in
+android/ACCOUNT-EDITOR.md. Saving this follow-up in a local commit too; no push,
+tag or deployment requested. Production remains rc.26; SSH KG; Forgejo key pending.
+Current candidate app SHA-256:
+295c48e85830183461f55b22fe1953ac26d813a171200e36e4668cf6b3ac2066.
+
 Local checkpoint requested by commit-age discussion — 2026-12-06: owner asked
 whether the last commit was 15 hours old. Confirmed 7da02a3 from December 5 at
 21:00:39 JST. Saving the validated 0.2.14–0.2.16 work and current 0.2.17 candidate

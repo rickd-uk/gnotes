@@ -21,7 +21,7 @@ class EncryptedEditorBuffers(context: Context, private val secret: () -> ByteArr
     private fun file(scope: AccountScope, id: String) = File(directory, digest(scope.key) + "-" + digest(id) + ".buffer")
     private fun key(): ByteArray {
         val source = secret()
-        try { return Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(source, "HmacSHA256")) }.doFinal(DOMAIN) }
+        try { require(source.size == 32); return Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(source, "HmacSHA256")) }.doFinal(DOMAIN) }
         finally { source.fill(0) }
     }
     private fun entries(): List<File> = (directory.listFiles() ?: emptyArray()).filter { it.isFile }
@@ -62,7 +62,7 @@ class EncryptedEditorBuffers(context: Context, private val secret: () -> ByteArr
             val occupied = (directory.listFiles() ?: emptyArray()).filter { it.isFile }.sumOf { it.length() }
             require(occupied + encoded.size <= MAX_TOTAL) { "Recovery buffer storage is full" }
             val atomic = AtomicFile(target); val output = atomic.startWrite()
-            try { output.write(encoded); atomic.finishWrite(output) }
+            try { output.write(encoded); output.fd.sync(); atomic.finishWrite(output) }
             catch (failure: Exception) { atomic.failWrite(output); throw failure }
             val verified = checkNotNull(readFile(target))
             check(verified.token == entry.token && verified.text == text && verified.anchoredAt(draft))

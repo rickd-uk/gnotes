@@ -70,8 +70,10 @@ Candidate `0.2.17-editor-buffers` (versionCode 20) adds encrypted on-device edit
 buffers before main draft commits, guarded reopen recovery and explicit separate
 draft copies for changed bases. Sync and account export wait for retained buffers;
 failed preservation keeps the editor open. Host checks pass (170 regular JVM
-cases, both APKs, zero-error lint). New native storage and isolated-process death
-cases compile but have not run. Installed preview remains verified 0.2.16.
+cases, both APKs, zero-error lint). The expanded 64-case native suite includes
+eight new buffer storage/quota/crypto/recovery tests, two isolated-process death
+tests and two retained-buffer screen cases. They compile but have not run.
+Installed preview remains verified 0.2.16.
 Portable restricted/older-dataset buffer recovery and broader durability gates
 remain open. Exact status is in PROGRESS.md.
 

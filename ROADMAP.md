@@ -64,6 +64,11 @@ The v0.8.0-rc.26 official release and deployment succeeded. Continue with this s
    Pixel native cases passed together in 110.794s with data preserved. Continue
    integrated durability/recovery and daily-use gates with the
    existing conflict/epoch/recovery guards. See [ACCOUNT-EDITOR.md](android/ACCOUNT-EDITOR.md).
+   Candidate 0.2.17 adds encrypted on-device editor buffers, guarded replay and
+   explicit separate-draft recovery for changed bases. Host checks pass (170
+   regular JVM cases, both APKs, zero-error lint); 64 native cases compile and
+   await an unlocked Pixel. Portable restricted/older-dataset buffer recovery,
+   broader reboot/full-storage/app-lock and daily-use gates remain open.
 3. Validate integrated offline create/edit across restart, lost responses and
    replay, typing during upload, website conflicts, privacy/read-only/Archive/
    Trash/deletion, account changes, expired sessions and restored-server epochs.

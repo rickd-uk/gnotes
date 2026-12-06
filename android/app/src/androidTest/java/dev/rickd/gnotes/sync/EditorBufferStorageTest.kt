@@ -84,6 +84,7 @@ class EditorBufferStorageTest {
         // Simulate process death after the copy transaction and before file cleanup.
         val recoveredId = db.work().recoverEditorBuffer(entry, System.currentTimeMillis())
         val copy = db.work().draft(scope.key, recoveredId)!!.draft()
+        assertEquals(text, copy.text)
         val newer = DraftText("Later recovered edit", "Do not replace newer copy", listOf("kept"))
         db.work().save(scope, recoveredId, copy.generation, newer)
         reopen()

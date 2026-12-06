@@ -1,10 +1,12 @@
-# Account draft editor, sync and offline preview: 0.2.16
+# Account draft editor and recovery preview: 0.2.17
 
 The native editor uses the encrypted account work/outbox store. Version 0.2.14
 adds explicit synchronization from the saved-draft list. Editing and saving alone
 never upload. Installed/device validation status is recorded in PROGRESS.md.
 Version 0.2.15 added foreground editor access polling.
 Installed 0.2.16 adds bounded offline account draft creation and reopening.
+Candidate 0.2.17 adds encrypted editor buffers; installation/device validation is
+tracked in PROGRESS.md.
 
 After sign-in, choose **New account draft** to create a draft for the displayed
 account. Open a readable online note and choose **Edit account draft** to retain
@@ -14,14 +16,49 @@ The on-device notebook stays separate; its notes are never assigned to an accoun
 Changes save on this phone through one disk writer. Typing during a transaction
 keeps the newest full title/Markdown/tags and saves it next. Back/Done waits for
 confirmed saves; a storage failure keeps the newest text in the editor and offers
-Retry saving. Unconfirmed text can still be lost if the process/device dies;
-full-storage/process-kill release gates remain open. Saved status explicitly says
+Retry saving. In 0.2.17, an independent encrypted buffer is staged, synced and
+read back before the main draft save. **Recovery buffer saved · Draft save needs
+retry** means the matching newest buffer was confirmed on this phone; it does
+not mean the main draft or website is updated. The editor can then close and
+recover on reopening. If preservation also fails, it stays open and explicitly
+says the newest text is only in memory. Text still marked Saving may be lost
+before a buffer commit; physical full-storage and abrupt power-loss gates remain
+open. Saved status explicitly says
 **Saved on this phone · Not synced**. Saving does not start a network upload.
 
 **Account drafts** lists up to 100 unsynced current-dataset draft IDs and review
 status, including new notes absent from the server. Titles/bodies are withheld
 until explicitly opened with fresh access checks. New drafts are retained even
 when empty; explicit discard and richer draft-list presentation are later work.
+
+Retained editor buffers also keep their draft ID in the list, even if its main
+draft is clean. Opening rechecks account/dataset and current note access (or the
+bounded offline permission) before recovery. The buffer binds full original
+title/Markdown/tags, generation/base, latest text and a fresh token. An unchanged
+anchor can be recovered; a buffer already committed before process death clears
+without another generation or operation. Frozen upload requests remain unchanged.
+
+If the base/generation changed, editing pauses for a retained-buffer preview and
+**Recover as separate account draft** with confirmation. This requires connection
+and fresh current access/create capability. The original draft remains intact;
+the full retained title/Markdown/tags become a separate unsynced account draft.
+Durable provenance makes an interrupted acknowledgment idempotent and preserves
+later edits to that recovered copy. The preview is bounded to 32,000 characters
+per text field; the complete text is recovered. Nothing uploads automatically.
+
+Buffers use authenticated encrypted AtomicFiles in no-backup storage, with a
+domain-separated key derived from the existing device secret and filename-bound
+authentication. Missing keys/corrupt files fail closed and remain for recovery.
+Limits are 20 files, 32 MiB per file and 64 MiB total; no oldest-buffer eviction
+occurs. Failed main saves preserve newer pending typing without retrying the
+main transaction; a failed buffer update never claims that newest revision durable.
+
+Sync waits while a retained buffer exists. Sign-out counts/discloses and keeps
+buffers. Account backup is disabled until buffers are recovered, so a backup
+cannot silently omit their newer text. Buffers for private/unavailable notes or
+quarantined epochs remain gated and on-device; portable restricted/older-dataset
+buffer recovery remains required before primary use. Losing the phone/device
+key or clearing app data can still lose on-device recovery buffers.
 
 After **Done**, open **Account drafts**, choose **Sync draft** beside the desired
 ID, then confirm **Sync this draft**. Only this draft is submitted. The action
@@ -92,7 +129,8 @@ cannot conceal a newly observed privacy, deletion or base change as an ordinary
 outage: the per-note offline permission is revoked before processing that response.
 
 This is a foreground access/sync checkpoint. Before
-primary use, validate the integrated offline behavior and complete retained-buffer recovery during disk failure,
+primary use, validate retained-buffer recovery during disk failure/process death,
+complete portable restricted/older-dataset buffer recovery,
 app-lock and process-death/reboot/migration/full-storage/daily-use checks. The
 online reader's polling pauses while the editor performs its own checks.
 Do not describe this as a daily-use release.
@@ -142,3 +180,8 @@ isolated Kotlin/Go/TLS integration passes. Seven new offline storage/restart cas
 one offline entry screen and updated credential encryption/revocation coverage
 passed within the complete selected 52-case Pixel run (110.794s). Installation
 preserved app data; normal GNotes reopened. Exact results are in PROGRESS.md.
+Candidate 0.2.17 passes 170 regular JVM cases, builds both APKs and has zero-error
+lint. Eight buffer storage/quota/crypto/recovery cases, two isolated-process death
+cases and two retained-buffer screen cases compile but have not run. The debug
+probe service is nonexported, writes synthetic test-key fixtures only and kills
+its own separate process. Normal GNotes and owner notes are not used by it.

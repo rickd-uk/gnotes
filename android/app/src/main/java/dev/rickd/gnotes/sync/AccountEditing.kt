@@ -138,15 +138,15 @@ class RoomAccountEditorAccess(private val client: AccountUploadClient,
     override suspend fun save(draft: AccountEditDraft, text: DraftText): AccountEditDraft = WRITES.withLock {
         val retained = buffers.stage(draft, text)
         try {
-        if (draft.offline) {
-            val grant = client.offlineSession() ?: throw OnlineFailure("Offline access expired. Your buffer is kept; reconnect.", 401)
-            require(AccountScope.from(grant) == draft.scope)
-            require((if (draft.baseVersion == null) "create" else "edit") in grant.capabilities)
-            database().work().offlineDraft(draft.scope, draft.id, now())
-        }
-        val saved = database().work().saveEditor(draft.scope, draft.id, draft.generation, draft.baseVersion, text)
-        if (retained != null) try { buffers.clear(draft.scope, draft.id, retained.token) } catch (_: Exception) { /* Keep confirmed recovery evidence. */ }
-        AccountEditDraft(draft.scope, saved.noteId, saved.generation, saved.text, saved.baseVersion, saved.dirty, draft.offline)
+            if (draft.offline) {
+                val grant = client.offlineSession() ?: throw OnlineFailure("Offline access expired. Your buffer is kept; reconnect.", 401)
+                require(AccountScope.from(grant) == draft.scope)
+                require((if (draft.baseVersion == null) "create" else "edit") in grant.capabilities)
+                database().work().offlineDraft(draft.scope, draft.id, now())
+            }
+            val saved = database().work().saveEditor(draft.scope, draft.id, draft.generation, draft.baseVersion, text)
+            if (retained != null) try { buffers.clear(draft.scope, draft.id, retained.token) } catch (_: Exception) { /* Keep confirmed recovery evidence. */ }
+            AccountEditDraft(draft.scope, saved.noteId, saved.generation, saved.text, saved.baseVersion, saved.dirty, draft.offline)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { throw EditorSaveFailure(retained != null, failure) }
     }

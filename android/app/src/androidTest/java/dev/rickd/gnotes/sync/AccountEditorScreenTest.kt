@@ -114,4 +114,33 @@ class AccountEditorScreenTest {
         compose.waitUntil(5000) { access.checks > paused }
         assertEquals(0, access.syncs)
     }
+    @Test fun failedDraftSaveShowsConfirmedRecoveryBufferAndAllowsLeavingWithTextKept() {
+        access.enableBuffers = true; access.fail = true
+        show()
+        compose.onNodeWithTag("account-editor-title").performScrollTo().performTextInput(" New retained title")
+        compose.onNodeWithTag("account-editor-save").assertTextContains("Recovery buffer saved", substring = true)
+        compose.runOnIdle {
+            assertEquals(model.state.value.revision, model.state.value.preservedRevision)
+            assertTrue(access.buffer!!.text.title.contains("New retained title"))
+        }
+        compose.onNodeWithText("Done").performClick()
+        compose.runOnIdle { assertFalse(model.state.value.open); assertNotNull(access.buffer); assertEquals(0, access.syncs) }
+    }
+    @Test fun changedBaseBufferPreviewRequiresConfirmationAndKeepsOriginalDraft() {
+        val text = DraftText("Retained title", "Complete retained Markdown", listOf("retained-tag"))
+        access.buffer = EditorBuffer.create(access.current.copy(baseVersion = 8), text)
+        show()
+        compose.onNodeWithTag("retained-buffer-title").assertTextContains("Retained title", substring = true)
+        compose.onNodeWithTag("recover-editor-buffer").performScrollTo().performClick()
+        compose.onNodeWithText("Recover a separate account draft?").assertIsDisplayed()
+        assertTrue(access.recovered.isEmpty())
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("recover-editor-buffer").performScrollTo().performClick()
+        compose.onNodeWithTag("confirm-buffer-recovery").performClick()
+        compose.runOnIdle {
+            assertEquals(text, access.recovered.single()); assertEquals("Website title", access.current.text.title)
+            assertEquals(0, access.syncs)
+        }
+        compose.onNodeWithTag("retained-buffer-body").assertDoesNotExist()
+    }
 }
