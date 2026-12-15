@@ -1,8 +1,22 @@
 # gnotes status
 
-To-dos release preparation (2026-12-15). The owner requested a commit and
-deployment. Web release v0.8.0-rc.27 and Android 0.2.21-todos (version code 24)
-are prepared from the tested source. The web launch button and
+To-dos deployment (2026-12-15). Web release v0.8.0-rc.27 is live from
+commit `8113a1c`. GitHub release workflow 49523420090 passed. The production
+updater verified the archive and encrypted backup
+`gnotes-pre-v0.8.0-rc.27-20261215T112646Z.db`. The running and packaged binaries
+and all browser assets match. Public health and the signed-out 401 from the
+To-dos route passed. Rollback image `localhost/gnotes:rollback-v0.8.0-rc.27`
+is retained.
+
+Android 0.2.21-todos (version code 24) was built and production-signed from that
+commit. Release tests, lint and 16 KiB alignment passed. The signed artifact and
+matching mappings are in `android/app/build/outputs/signed-release/8113a1c-huo5h1r1/`.
+APK SHA-256 `b5996acca4a533458703c01b26d9857059ebb3249deb9d1c485d390d2b3b2c1b`.
+The signing certificate matched the APK installed on the Pixel. The Pixel
+disconnected before the upgrade could start. The last confirmed installed
+version is 0.2.20-design (code 23).
+
+The web launch button and
 Android notebook and online library show Markdown checklist items grouped by
 deadline and source note. New checklists, due dates with optional times, three
 priority levels, completion, Undo and reopening are available. The web keeps
