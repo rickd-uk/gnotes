@@ -1,5 +1,647 @@
 # gnotes status
 
+To-dos release preparation (2026-12-15). The owner requested a commit and
+deployment. Web release v0.8.0-rc.27 and Android 0.2.21-todos (version code 24)
+are prepared from the tested source. The web launch button and
+Android notebook and online library show Markdown checklist items grouped by
+deadline and source note. New checklists, due dates with optional times, three
+priority levels, completion, Undo and reopening are available. The web keeps
+task changes revision-checked and excludes privacy-locked, archived and trashed
+notes from the task list. Android saves local tasks offline and keeps account
+edits in the existing draft and explicit sync flow. Metadata travels in
+Markdown, including through backup and restore. No schema change.
+
+The Go tests, race checks and vet passed, along with the editor and focused
+Chromium tests. Android ran 195 passing unit tests, plus the separately run
+Kotlin/Go TLS integration. Lint reported zero errors. Debug, optimized unsigned
+release, and Android UI test APKs built successfully. The TLS test verified exact task
+text, deadline, priority and completion after a real mobile upload and readback.
+
+On the Pixel 6a, two To-dos screen tests and six editor, notebook, online library
+and lock screen checks passed using the separate dev.rickd.gnotes.todostest app.
+The USB transport reconnected during the first run. The on-device runner log
+confirmed all five tests in that run finished with zero failures. The second
+run returned OK for three tests. Both temporary test packages were removed.
+There was no commit, deployment, signed update or change to the existing apps
+from these checks.
+
+Session saved at owner sign-off — 2026-12-08: owner finished for today and
+asked whether working local GNotes is now available. Confirmed regular GNotes on
+Pixel is the installed production-signed 0.2.20-design/code23, with encrypted
+on-device notebook, local saving/search, restart persistence and verified local
+encrypted backup/restore. Local notebook works without Internet after normal phone
+authentication; website/account notes remain separate and uploads require explicit
+confirmed sync. Do not equate the local notebook with all website notes offline.
+
+Today completed production signing-key generation/private storage and encrypted
+Wasabi restore-verified key backup, final optimized upgrade-harness rehearsal,
+ordinary signed-release local/runtime/account sign-in/refresh and real owner sync
+with website confirmation, visual polish and 1–16-space Tab/Indent setting,
+production-signed design update with verified UID/data/session preservation, and
+actual owner-password LOCAL backup/restore. Current signed APK/mappings/source/
+verification artifacts: android/app/build/outputs/signed-release/bbd78fe-fvhscyk4/.
+Exact APK SHA-256 46e3cdb0db750a18c7503fad7f808708698c376bba5ab32590ba60e8d367a046.
+Both earlier preview identities remain unchanged. Two synthetic LOCAL sample
+copies remain after successful restore; 91 online notes remain unchanged.
+
+No commit, push, tag or server deployment at sign-off. All accumulated source,
+scripts and documentation changes remain uncommitted; do not silently commit.
+Phone stay-on-USB setting restored to its original0. No command remains active.
+Regular GNotes left in Archive. Owner's local backup password remains owner-held;
+no secret was requested in chat. Native signing key remains private/offsite-backed
+with recovery instructions; independent owner retention of Wasabi repository access
+and repository password is still unconfirmed.
+
+Resume with owner feedback/daily use of the working signed app. Account recovery
+round trips, broader offline/session and physical full-storage/abrupt-power-loss
+acceptance remain separate open gates; do not claim those from local recovery or
+UI tests. A future requested gc should include the accumulated reviewed work and
+current docs. Do not start new work, tests or deployment at sign-off; wait for the
+owner's next request. Earlier incomplete/pending handoffs below are historical.
+
+Ordinary signed-release LOCAL encrypted backup/restore passed — 2026-12-08:
+owner entered their backup password privately on the phone and reported restore
+completion. UI independently confirmed Restored 1 notes as new copies. Existing
+notes were kept; local count increased from 1 to 2 with exactly two sample rows.
+Opened each row separately and asserted the exact known sample title, full body
+and Saved on device status. Neither row was edited. This verifies the actual
+optimized signed app's export/file-picker/password/decrypt/import-as-copy flow,
+including reauthentication after leaving the app for Android's document picker.
+
+The named sample archive remains in phone Downloads:
+gnotes-release-recovery-20261208-check1.gnotes-android. Its 221-byte SHA-256 stays
+a920761b7ffc74390e19efbc754c25af4b08a836a2d0c3b1d4ba7db2e0727fca before/after
+restore. Format version1, fixed PBKDF2 count600000, ciphertext length and known
+plaintext absence were checked. Owner password was never read/requested/printed;
+no independent host decryption, wrong-password or tamper test of THIS file is
+claimed. Earlier synthetic regression coverage remains separate. Prepared agent
+fixture password was unused and removed. Both local sample notes and encrypted
+export are retained; owner should retain their chosen password independently.
+
+Returned to online reader: saved sign-in valid and All remains 91 notes, unchanged
+by local restore. Left regular GNotes in Archive. No account draft/upload, owner
+online-note modification, preview replacement or source-code change. Saved
+content-free local-recovery-verification.json beside signed-release/bbd78fe-fvhscyk4
+APK/mappings/source snapshot and updated existing Android docs. Whitespace checks
+pass. Current app remains 0.2.20-design/code23, exact signed APK 46e3cdb0….
+No commit/push/tag/server deployment; existing implementation changes remain
+uncommitted. LOCAL ordinary-release round trip is now verified; account recovery,
+broader offline/session/physical failure and owner daily-use gates remain distinct.
+Earlier pending local backup/restore entries below are historical.
+
+Local encrypted sample export verified; owner restoring with private password —
+2026-12-08: owner entered the backup password twice directly on the phone and
+completed export. UI independently reported Backup saved and verified: 1 notes.
+The agent-generated synthetic passphrase was NOT used; deleted its unused private
+/tmp file. Do not run the previously prepared independent-decryption script: the
+actual password is owner-held and was not read/requested/printed.
+
+Pulled only /sdcard/Download/gnotes-release-recovery-20261208-check1.gnotes-android
+into /tmp. File 221 bytes, SHA-256
+a920761b7ffc74390e19efbc754c25af4b08a836a2d0c3b1d4ba7db2e0727fca.
+Checked GNOTESAR version1, fixed PBKDF2 count600000, exact ciphertext length and
+absence of known sample title/body plaintext. This is format/fingerprint checking,
+not independent successful decryption or wrong-password/tamper rejection of this
+owner-password file. Those earlier planned checks have NOT been performed.
+
+Opened local Restore and selected this exact file from Downloads. System UI then
+covered the app (visible packages android/com.google.android.gms, candidate still
+top-resumed); helper refused to operate on an unexpected package. Asked owner to
+finish/dismiss system prompt, unlock GNotes if needed, enter same backup password
+once and tap Restore copies, then reply ready. Agent did not accept/save any
+Google/password-manager prompt. Restore result/count and both complete sample
+copies remain to be checked. Online data untouched; no source change/upload.
+Original one local sample preserved before restore; current restore is pending.
+
+Signed-release local recovery round trip started; authentication pending —
+2026-12-08: next-step request starts the remaining ordinary-R8 Backup/Restore
+check. Switched from Archive to On device and confirmed exactly one local note,
+the known synthetic Release check sample. No owner online note is in this export.
+Opened Backup and restore → Backup. Android's system picker was already in
+Downloads; entered unique gnotes-release-recovery-20261208-check1.gnotes-android
+and tapped SAVE. Only this newly created test filename was selected; no existing
+file overwritten. Returning from the external picker correctly relocked GNotes.
+
+Opened normal Unlock GNotes prompt and requested owner authentication/ready.
+Encryption/passphrase dialog is not yet verified; export is NOT completed or
+verified, and the newly selected file may still be empty. Prepared a private
+synthetic-only random passphrase in /tmp/gnotes-recovery-check.pass (mode600,
+not printed or committed). Temporary UI helpers can fill it without tool-output
+exposure after the correct recovery dialog is present. No owner credential or
+recovery password requested. Do not confuse this fixture passphrase with actual
+owner backup/key credentials.
+
+Prepared /tmp/gnotes-verify-recovery-archive.py for independent verification of
+this exact file after export: format/version, PBKDF2-SHA256/600000/AES-GCM without
+any device key, full sample title/body/metadata, wrong-password and tamper rejection.
+That verifier has NOT run. Next after authentication: verify Encrypt your backup,
+fill/confirm the private fixture passphrase, Save encrypted backup and require
+Backup saved and verified. Pull only the named test export, run independent
+verifier, then Restore that exact file through the real picker/app and require
+one new copy while original remains. A picker return will require normal app
+authentication again; no bypass. No restore has run or local notes changed yet.
+Both apps/previews and online notes remain intact. No source change/commit/push/
+tag/server deployment. Previous local recovery gates remain open.
+
+0.2.20-design signed update preservation checks passed — 2026-12-08: owner
+unlocked/authenticated the updated regular GNotes app. Local notebook showed its
+one retained synthetic sample. Reopened it and asserted the exact original title,
+complete body and Saved on device status. Opened Tab: 4 spaces and confirmed the
+Spaces per tab dialog appears under ordinary R8; canceled without changing the
+setting or text. Closed the unchanged note.
+
+Opened View online notes: saved session restored without requesting username,
+password or MFA. Waited for the fresh snapshot to finish (the temporary 0 count
+while loading was not treated as data loss). Active loaded 1 note. Switched All,
+refreshed and confirmed 91 notes, matching the pre-update collection. Switched
+Archive and confirmed explicit Archived Dec 5, 2026 · 13:47 labels. No username,
+private title/body, cookie or credential was printed. Left regular GNotes in
+Archive. Window retains SECURE and crash buffer has no signed GNotes process
+crash entries. No note edits/uploads or preference changes were performed.
+
+These post-update smoke checks verify existing encrypted local sample reopening,
+retained session/online download and new tab/date UI for the exact production-
+signed code23 APK 46e3cdb0db750a18c7503fad7f808708698c376bba5ab32590ba60e8d367a046.
+Android UID10316/data path retention was separately verified before/after install.
+Saved content-free device-verification.json beside APK/source snapshot/mappings
+in android/app/build/outputs/signed-release/bbd78fe-fvhscyk4/. Updated existing
+Android docs; whitespace checks pass. Both older preview apps remain installed
+and unchanged. Design source/scripts/docs remain uncommitted; no push/tag/server
+deployment. Encrypted backup/restore round-trip, physical failure and owner daily-
+use release gates remain open. Prior pending signed-update checks below are historical.
+
+0.2.20-design signed update installed; authenticated preservation check pending —
+2026-12-08: next-step request promoted reviewed visual/tab work into regular GNotes.
+Bumped source versionCode 22→23/versionName 0.2.20-design. Kept default preview
+identity in source; release builder exports dev.rickd.gnotes as before. Updated
+upgrade-drill fixtures to derive the exact expected current version from each
+exported Gradle build, rather than permanently asserting 22.
+
+Added explicit --working-tree mode to build-signed-release.py so the authorized
+reviewed changes can be built without silently committing them. Default mode
+still requires clean committed app/build sources. Working-tree mode snapshots
+tracked/untracked nonignored Android files, records base commit/source mode/file
+hashes, and retains exact build-input android-source.tar.gz. Metadata uses
+source_commit=null for uncommitted sources. Verified every archived source hash
+and archive SHA-256; no key/password was copied into the archive. Private signing
+files remain outside Git. Script syntax and whitespace checks passed.
+
+Release build/test/lint succeeded: 188 discovered JVM cases, 187 passed, 1 opt-in
+live case skipped, no failures/errors; lint No issues found. Ordinary R8 rules
+are unchanged; no test API-retention rules. Signed v2/v3 with expected production
+certificate, package dev.rickd.gnotes/code23, 16-KiB alignment passed. Artifacts:
+android/app/build/outputs/signed-release/bbd78fe-fvhscyk4/ with APK, source snapshot,
+release.json, lint and matching mappings. APK SHA-256:
+46e3cdb0db750a18c7503fad7f808708698c376bba5ab32590ba60e8d367a046.
+Temporary build /tmp/gnotes-signed-release-01_2mdom. Source base bbd78fe; this APK
+includes the recorded working tree, not just that commit.
+
+Confirmed prior installed signed APK matched retained ac68fb89… artifact, then
+adb install -r succeeded without clearing data/uninstalling. Exact installed APK
+matches the new release. Android retained UID 10316 and private data directory
+/data/user/0/dev.rickd.gnotes; version now 0.2.20-design/code23. Cold launch succeeded
+(333ms). UID/path retention is NOT sufficient proof that notes/session reopen.
+Phone locked/asleep; UI helper could not see candidate behind keyguard. Asked
+owner to unlock phone, open regular GNotes (not GNotes Design), authenticate and
+send ready for existing local sample and saved-sign-in checks. Those checks have
+NOT run. No authentication bypass, note writes/uploads, preview replacement,
+commit, push, tag or server deployment. Old signed APK retained; both separate
+preview identities remain. Existing docs updated to reflect promotion and pending
+runtime verification. Remaining release/recovery/physical/daily-use gates unchanged.
+
+Visual refresh and configurable tab spacing ready for owner review —
+2026-12-08: completed the accepted native visual pass in separate GNotes Design
+(dev.rickd.gnotes.designpreview). Paper/green light and coordinated dark themes,
+serif headers, rounded note cards/search/fields, branded lock screen, native
+outline symbols, compact online action bar and clearer collection/date wording
+are implemented. Local Backup/Restore are in an accessible toolbar menu. The
+notebook header/search scroll with its list; compact local editing can scroll
+with the keyboard. Long local editor titles now wrap. Updated stale recovery
+copy and documented the review app. This is a review build, not a signed-app update.
+
+Owner additionally requested adjustable spaces per Tab. Added shared MarkdownField
+for local/account bodies: saved 1–16 spaces (default 4), physical Tab and phone
+Indent action, caret insertion and selected-line indentation without deleting
+text. Existing text/literal tabs aren't reformatted; Shift+Tab uses normal focus
+navigation. Preference stores only an integer. Selection/composition remain local,
+but the retained model controls displayed text: rejected size-limit/other edits
+cannot appear as accepted/saved text. Read-only/checking/retained-buffer fields
+cannot indent. Draft and database/sync/authentication code remain unchanged.
+
+Host build/app/test APKs and lint passed: 188 discovered JVM cases, 187 passed,
+1 opt-in live test skipped, 0 failures/errors; lint No issues found. Four new JVM
+cases cover chosen widths, surrounding-text preservation, selected multiline/
+reverse/Unicode ranges and invalid widths. Three native tab cases passed: saved
+width across editor recreation, keyboard/button insertion, blocked read-only and
+rejected-model edits. Existing 30 native screen/integrated cases passed with the
+new editor (OnlineScreen 6, AppLockScreen 3, MainActivityLock 1, AccountEditorScreen
+9, AccountWorkScreen 9, IntegratedAccountWorkflow 2).
+
+DesignPreviewTest's 3 cases capture synthetic notebook/editor/online/archive/lock
+light/dark/large-type screens and check editing/menu/date/content-hiding behavior.
+Initial screenshot output used a nullable test-context external directory; fixed
+to the target design app's private cache. A settings-dialog capture later matched
+two roots; changed it to capture the dialog window. All three visual cases then
+passed. Final wrap-only local title change was rebuilt/linted and all three
+visual/editor cases rerun successfully in 9.133s. Across those bounded runs, all
+36 unique native cases passed; do not describe them as one final all-pass invocation.
+A separate locked-phone run was stopped and is not counted as a pass. No assertions
+were waived. Actual PNGs were inspected, including final wrapped title/tab dialog.
+
+Artifacts: android/app/build/outputs/design-preview/first-pass/ contains final
+review APK, validation.json, source metadata, lint result and 10 synthetic PNGs.
+APK SHA-256 43fb3c65a719308325ee7f1fb5a4909ce1dd19544668057ff9d046501ca684e6.
+Working-tree build export /tmp/gnotes-design-caco_xps. Only the design app/test
+packages were installed/updated. Existing signed GNotes APK hash remains
+ac68fb89dc2d91cc98446a145dd7385a569093fa8071ab78a571469e024c4f25; older preview
+hash remains 4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+No owner account/notes read into screenshot fixtures or changed by tests.
+
+Temporarily enabled USB stay-awake only for device testing after phone sleep
+invalidated one run. Restored original stay_on_while_plugged_in=0 and verified it.
+Left normal GNotes Design MainActivity open/locked (654ms cold start), with no
+MainActivity authentication bypass. Production notes and sessions remain in the
+original signed identity; the design app has separate empty normal storage.
+Updated existing Android docs and whitespace checks pass. No commit/push/tag or
+server deployment. Source version still code22; review/promote through a deliberate
+new signed version after feedback. Recovery round trips/physical failure/daily-use
+release gates remain deferred, not completed by UI polish. Earlier pending design
+screenshots/tab checks below are historical.
+
+Native visual-polish first pass built; device previews pending unlock —
+2026-12-08: owner accepted prioritizing visual design before remaining recovery
+gates. Implemented warm paper/forest-green light palette and coordinated dark
+palette, serif headings, readable body typography, shared rounded shapes and
+code-drawn native outline symbols. Notebook now has a brand header, editorial
+intro, rounded search, quieter dated cards and a filled New note action. Local
+Backup/Restore use a labeled accessible toolbar menu. Lock screen has a centered
+brand/intro, privacy panel and full-width authentication action. Authentication
+logic and database/network/sync code are unchanged.
+
+Online reader has compact icon/text bottom actions, distinct draft buttons,
+rounded search/cards/status badges, explicit Created/Archived/Trashed dates and
+Pinned first, then newest wording. Editing shares the new theme/fields/status
+panel. Removed stale recovery copy saying online editing was still being prepared.
+This is a working UI pass, not a claim that visual review is complete.
+
+Added DesignPreviewTest with synthetic notebook/reader/lock fixtures only, PNG
+capture for light/dark/large type/editor/archive, and real UI checks for save/menu
+reachability/date semantics/content hiding. No production account/store involved.
+Working-tree export /tmp/gnotes-design-caco_xps uses separate application ID
+dev.rickd.gnotes.designpreview, label GNotes Design; source preview identity is
+unchanged. App and test APKs built. JVM: 184 discovered, 183 passed, 1 opt-in live
+case skipped, 0 failures/errors. Lint: No issues found. Whitespace checks pass.
+
+Confirmed design identities were absent, installed only these two new packages.
+Existing production-signed GNotes and debug GNotes Preview were not replaced.
+Review APK copied to android/app/build/outputs/design-preview/first-pass/gnotes-design.apk.
+Phone asleep/locked; asked owner to unlock/leave awake and reply ready. Device
+execution/screenshots have NOT run. Next: DesignPreviewTest, inspect actual PNGs,
+then affected native screen/workflow regressions. Do not mark visual/native checks
+passed or use a MainActivity authentication bypass. Both existing apps/data remain
+intact. Changes uncommitted; no push/tag/server deployment. Previous recovery
+export/restore/physical failure/daily-use gates remain, deferred by visual priority.
+
+Owner-reported date mismatch explained by collection/date semantics —
+2026-12-08: owner saw Nov 3 in app versus last Saturday on website. Inspected
+ordinary candidate UI without printing titles/bodies: All had 91 notes and its
+first two visible rows were Archived · Read-only · Pinned, with creation dates
+Nov 3/Nov 1. Source orderedOnlineNotes puts pinned rows first in All/Active and
+uses createdAt there. It uses archivedAt in Archive and deletedAt in Trash.
+
+Switched Active: 1 note, Dec 8 14:16 (owner's newly synced note). Switched Archive:
+90 notes, newest visible dates Dec 5 2026 13:47, matching the owner's last-Saturday
+date. Left app in Archive. This establishes that the expected Dec 5 archive dates
+exist in the app; the Nov 3 top row was a pinned archived note displayed by its
+creation date in All. Website collection was not independently inspected, so do
+not claim a website sort preference was verified or that a download fix was made.
+No notes edited/moved, no code change or upload. Original backup/restore check
+remains pending; both apps/data intact. No commit/push/tag/deployment.
+
+Real owner-selected signed-release sync passed — 2026-12-08: corrected the
+prior misunderstanding (. had not meant an edit was made). Gave explicit app
+steps: New account draft, enter a real note the owner wants, Done, Account drafts,
+Sync draft/confirmation, and check website. Owner then reported completion and
+explicitly confirmed: I see it on my website.
+
+Independently inspected only content-free UI state in the ordinary production-
+signed candidate. Account drafts displayed: 2 sync receipts saved on this phone.
+No unsynced changes remain for this draft. Return to online notes to check the
+current website version. It also showed No unsynced account drafts on this phone
+and zero draft rows. Returned to reader and refreshed: signed-in All collection
+increased from 90 to 91 notes, Last checked 14:17. No note title/body, username,
+password or MFA was printed. Agent made no edit/upload; owner selected and
+confirmed the actual production write through the app UI.
+
+This confirms the real owner flow from native local account draft through
+explicit confirmed sync and durable receipt settlement to website visibility,
+for this ordinary-R8 production-signed APK. Candidate remains on reader; preview
+package/data and its local notes remain untouched. Local candidate sample is
+retained. Remaining bounded check: actual encrypted backup/restore round trip
+under ordinary release optimization, using the synthetic LOCAL sample rather
+than an account test upload. Broader offline/session restart, physical storage/
+power-loss and owner daily-use gates remain. No commit, push, tag or deployment;
+changes remain uncommitted. Earlier sync-unverified entries below are historical.
+
+Owner sync follow-up: pending list empty; website confirmation requested —
+2026-12-08: owner replied . after the real-edit/sync-or-skip instruction. Candidate
+was on the signed-in All reader, 90 notes, Last checked 14:09. Opened Account drafts:
+completed UI reports No unsynced account drafts on this phone and no draft rows.
+Returned to reader, tapped Refresh, and observed All still 90 notes with Last
+checked advanced to 14:10. No username/title/body contents printed; agent made
+no edit or upload. These observations establish no currently listed pending work
+and successful read refresh; they do NOT independently prove an upload occurred.
+
+Asked whether owner synced a real edit and sees it on the website, only saw the
+app's synced status, or has not made/synced an edit. Full end-to-end production
+sync acceptance awaits that clarification; do not mark it passed from an empty
+pending list alone. Candidate remains on reader, both apps/data intact. Recovery
+export/restore under ordinary R8 remains unverified. No source change, commit,
+push, tag or server deployment in this step. Whitespace checks pass.
+
+Ordinary signed-release production reader/recovery entry checks passed —
+2026-12-08: owner signed in directly on the phone (credentials/MFA never requested
+in chat or printed). Candidate showed its signed-in reader and native account
+draft controls. Refresh advanced Last checked from 14:03 to 14:04. Active had 0
+notes; All showed 90 notes, so the empty Active view was not a failed download.
+Read-only inspection omitted usernames/titles/bodies from tool outputs.
+
+Opened Account Recovery, invoked Check account drafts and asserted its completed
+empty state plus Check account drafts/Choose recovery file controls. This new
+candidate has no local account drafts yet. Returned to online reader. No draft
+creation, sync/upload or server-note change was performed. Recovery entry/check
+is verified; encrypted export/restore round trips are NOT claimed by this check.
+The empty recovery state still says online editing is being prepared, which is
+stale UI copy despite editing being available; record for a later source update.
+
+Asked whether the owner wants to make/sync a real edit on the phone, provide a
+real title/text, or skip online writes. A production account must not become an
+automated test-note fixture. Sync validation awaits this choice. Both packages,
+preview data and synthetic LOCAL candidate note remain intact. Signed-release
+session restart/offline, account/recovery round trips and broader release gates
+remain open. No source change, commit, push, tag or deployment in this step.
+Earlier pending reader/recovery-entry statements below are historical.
+
+Signed-release account validation prepared; owner sign-in pending — 2026-12-08:
+next-step request continues from completed ordinary-release local smoke checks.
+Reviewed the actual fixed-production-origin reader and account recovery UI. Asked
+owner to unlock GNotes, choose View online notes, sign in/MFA directly on the phone,
+and reply ready once the online list appears. No password/code requested in chat,
+no sign-in automated, no account fixture or upload created. A temporary UI helper
+can report signed-in state, control labels, counts and check timestamps while
+omitting username and note contents from output. Next: read-only list/Refresh and
+Recovery entry checks after owner readiness. Real sync requires an owner-chosen
+actual edit; do not manufacture a test upload in the owner's production account.
+Full local/account recovery round trips under ordinary R8 remain pending. Both
+installed apps and the candidate's one synthetic LOCAL note remain intact.
+No code change, commit, push, tag or deployment in this step.
+
+Ordinary production-signed local runtime smoke checks passed — 2026-12-08:
+owner authenticated dev.rickd.gnotes after its real process restart. The notebook
+showed exactly the one synthetic sample. Reopened it and asserted exact title
+Release check 2026-12-08, complete body Synthetic local note for signed release
+runtime check 2026-12-08., and Saved on device. Thus the real optimized app reopened
+its device-wrapped key and encrypted store after process death without losing
+that note. No instrumentation API/name retention rules or debug service used.
+
+Closed the editor, sent HOME, and explicitly confirmed Android's resumed activity
+was com.google.android.apps.nexuslauncher/.NexusLauncherActivity before reopening
+GNotes. Candidate then showed GNotes locked/Unlock GNotes; assertions confirmed
+sample text and all EditText fields were absent. This replaces the earlier
+inconclusive immediate HOME/reopen attempt. Cold-start locking, real owner
+fingerprint/credential unlock, local create/save/search/reopen, restart persistence
+and completed-background relocking are now verified for this exact signed APK.
+
+Candidate and preview installed APK hashes remain unchanged at
+ac68fb89dc2d91cc98446a145dd7385a569093fa8071ab78a571469e024c4f25 and
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6 respectively.
+Retained crash buffer has no candidate-process crash entries. Candidate left
+foreground and locked, with its one clearly labeled synthetic local note retained.
+Preview package/data were not edited or cleared. No account login, upload,
+production note writes, data transfer, commit, push, tag or server deployment.
+
+Updated Android README/local-preview status; whitespace checks pass. These are
+bounded ordinary-release local smoke checks, not complete signed-release account/
+recovery acceptance. Remaining: real signed-release account sign-in/reader/explicit
+sync and recovery round trips, owner daily use, physical full-storage/abrupt power
+loss, and any explicitly chosen preview-data transfer. Backup repository credential
+custody still needs owner confirmation. Changes remain uncommitted. Earlier
+pending restart/background smoke-check statements below are historical.
+
+Ordinary signed-release local smoke checks in progress — 2026-12-08: owner
+authenticated the separately installed GNotes candidate. Notebook initially
+showed 0 notes, confirming no silent preview data transfer. Through the real
+optimized app UI created exactly one synthetic note titled Release check
+2026-12-08, body Synthetic local note for signed release runtime check 2026-12-08.
+UI displayed the exact full title/body and Saved on device. Done closed the
+editor; body-text search runtime returned 1 result with the matching note.
+No account login/network upload or preview writes occurred.
+
+An immediate HOME/reopen command pair still showed the notebook; no launcher/
+completed background transition was verified, so background relocking is
+INCONCLUSIVE, not passed. Must repeat with a confirmed launcher-resumed state
+before returning to the app. Force-stopped only dev.rickd.gnotes and cold-started
+it successfully (260ms); UI showed GNotes locked/Unlock GNotes without note text
+or editor fields. Opened its Android authentication prompt and requested owner
+authentication again. Pending: confirm sample persistence after this fresh
+process, then proper background/relocking check. No authentication bypass.
+Sample remains only in the candidate's separate encrypted local storage. Both
+apps/data are retained. Earlier pending first-open statements below are historical.
+
+Ordinary production-signed candidate installed alongside preview — 2026-12-08:
+owner requested the next step. Confirmed dev.rickd.gnotes was absent, then installed
+signed-release/bbd78fe-1wg39hkh/gnotes-release.apk as a new independent package.
+Install succeeded; real activity cold start succeeded (733ms). Installed candidate
+APK SHA-256 exactly matches ac68fb89dc2d91cc98446a145dd7385a569093fa8071ab78a571469e024c4f25.
+Version 0.2.19-app-lock/code22, app UID 10316, private path
+/data/user/0/dev.rickd.gnotes; no DEBUGGABLE flag. Its window has SECURE set.
+Crash buffer contains no entries naming this candidate process at first launch.
+
+Preview remains a separate installed identity (UID 10290); its APK hash remains
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6.
+No preview replacement/data clearing, app data transfer or production uploads.
+The phone was asleep/keyguard-locked, so first authenticated notebook opening,
+ordinary-R8 local edit/persistence and foreground/background relocking have NOT
+been verified. Asked owner to unlock the phone, open GNotes (not GNotes Preview),
+tap Unlock GNotes and authenticate, then reply ready. Do not bypass authentication.
+
+Owner asked total completion/time. Explained roughly 90% as an informal estimate,
+not a measured metric, with coding/signing/backup and isolated upgrade rehearsal
+done. Estimated immediate phone checks at 10–20 minutes with phone available;
+no reliable overall completion time because real-use feedback and remaining
+physical storage/power-failure gates are unresolved. Continue runtime work after
+owner authentication; retain both packages and all preview data. No commit/push,
+tag or server deployment. Changes remain uncommitted.
+
+Repeatable owner-signed candidate build completed — 2026-12-08: added
+android/build-signed-release.py. It exports committed Android app/build sources
+into a temporary directory, changes only application ID to dev.rickd.gnotes and
+launcher label to GNotes, then builds/lints the ordinary R8 release without the
+upgrade harness's API retention. Preview source identity remains unchanged.
+The script refuses dirty/untracked app/build sources and nonprivate signing
+files, reads the external production keystore/password without printing them,
+and verifies the pinned certificate, package identity and 16-KiB alignment.
+
+Actual fresh build and release lint passed (No issues found). Signed APK v2/v3
+verification passed with the expected production certificate. SDK 37 labels its
+certificate output V3.0 Signer rather than Signer #1; fixed verification to compare
+all certificate SHA-256 values plus signer count, then reran the complete workflow
+successfully. A synthetic preflight confirmed readable-by-others signing files
+are rejected before building. Syntax/whitespace checks and unchanged production
+keep-rule byte comparison passed. No runtime source or Gradle configuration edits.
+
+Candidate directory:
+android/app/build/outputs/signed-release/bbd78fe-1wg39hkh/
+Contains gnotes-release.apk, release.json, lint-results.txt and matching R8
+mapping/configuration/usage/seeds. App source commit bbd78fe9f4e9a021147a7709cd9ecbe93e15ecb0;
+version 0.2.19-app-lock / code 22. APK SHA-256:
+ac68fb89dc2d91cc98446a145dd7385a569093fa8071ab78a571469e024c4f25.
+Temporary build /tmp/gnotes-signed-release-4ph4v8wq. Earlier rejected incomplete
+artifact bbd78fe-tjqqi93d is NOT the completed candidate. Existing Android docs
+now describe signed builds and the completed harness checks.
+
+No APK installation, preview replacement, data transfer, production traffic,
+commit, push, tag or deployment. Key/password remain outside the repository;
+artifacts are ignored build outputs. Next bounded gate is side-by-side runtime
+validation of this ordinary release candidate. Its separate identity starts with
+its own empty storage, so preserve the debug preview and explicitly verify any
+future transfer of local notes/unsent work. Physical failure and owner daily-use
+gates remain; independent owner retention of Wasabi repository credentials is
+still unconfirmed. Changes remain uncommitted.
+
+Production signing-key offsite backup verified — 2026-12-08: next-step request
+continued key custody. Inspected existing Backrest configuration without exposing
+credentials. Its arcomain-essential plan already includes /home/rick/.local and
+uses encrypted repository wasabi-arcomain at
+s3:https://s3.ap-northeast-2.wasabisys.com/arcomain-backup. Used that existing
+repository and credentials for a narrow manual backup of only
+/home/rick/.local/share/gnotes/android-signing, tag gnotes-android-signing.
+No repository creation, policy/pruning/scheduling change or other backup job.
+
+Snapshot d4088ee0815a12127cf9fa153098d9823c715675274ab6845e408697f88135c1
+contains the PKCS12 keystore, its password file, public certificate and original
+README. Restored that exact snapshot into a private temporary directory; all four
+files matched their source SHA-256 values byte-for-byte, and keytool opened the
+restored keystore using the restored password. Source files were unchanged during
+backup/verification; temporary restored secrets were removed automatically.
+No secret contents were printed or added to Git. Did not run a full repository
+read-data check or change any other snapshots.
+
+After verification, updated the private README (mode 600) with the snapshot ID,
+restore location and recovery prerequisites. That updated status paragraph is
+local metadata added after this snapshot; the original key/password bytes are
+backed up and verified. Recovery needs Wasabi access AND the existing encrypted
+repository password; independent owner retention of those credentials is not yet
+confirmed. Signing-key offsite restore is verified, not a claim that all custody
+requirements or production-release gates are complete. No app installation,
+production data writes, commit, push, tag or deployment. Earlier missing-key-backup
+statements below are historical. Whitespace checks pass.
+
+Production Android signing key created — 2026-12-08: owner explicitly asked
+to create it after the free/no-account explanation. Created a new RSA-4096
+PKCS12 keystore at /home/rick/.local/share/gnotes/android-signing/gnotes-release.p12,
+alias gnotes-release, with 10,000-day certificate validity and a random strong
+password. Password is stored only in keystore-password.txt in that private
+directory; no secrets were printed or put in the repository. Directory mode 700,
+all files 600. Public certificate and README.txt custody/recovery instructions
+are alongside it. Certificate SHA-256:
+b16c8ba1cd00187cf1d6aade8c15ff748df48e9acf56f91e5c81eb8aa78c2a38.
+
+Validated actual private-key use by signing the existing unsigned normal release
+APK to /tmp/gnotes-signing-check.apk. apksigner verifies APK v2/v3 signatures and
+the expected certificate. Initial validation specified the same one-line password
+file twice; apksigner consumed it sequentially and hit EOF. Retried with only
+--ks-pass (same store/key password); signing and full verification passed.
+No APK was installed, no Gradle signing configuration or application ID changed,
+and normal preview/data remain unchanged. Current debug-signed preview cannot
+be replaced by an ordinary update using this different key; preserve it until
+release identity and data-transfer behavior are settled.
+
+Production key generation is complete. An independent secure backup of the
+keystore AND its password still needs an owner-chosen external/encrypted
+location; no independent backup is claimed. Production runtime acceptance,
+physical failure/daily-use gates and release identity/distribution remain open.
+No push, commit, tag or deployment. Earlier no-production-key statements below
+are historical. Official signing reference:
+https://developer.android.com/studio/publish/app-signing
+
+Final optimized harness rehearsal passed end to end — 2026-12-08: fresh
+exports from baseline 34e0c99591e95c4e0974f2ef54cfdf2cae744f4d and current
+bbd78fe9f4e9a021147a7709cd9ecbe93e15ecb0 are in
+/tmp/gnotes-apk-upgrade-9jmu0l8w. The working-tree harness scripts were copied
+by prepare.py --minified. Both app/test pairs built from fresh directories;
+current release lint reported No issues found. Package identities and all four
+APK signatures were verified, with the same prior drill debug certificate.
+
+Confirmed the old drill packages were absent, installed the 0.2.5 baseline,
+and seeded its synthetic durable data: OK (1 test), 1.673s. Upgraded to the final
+optimized version-22 app/test pair via install -r, without clearing data or
+uninstalling between versions. Ran ApkUpgradeVerificationTest and
+MainActivityLockTest together against that exact final pair: OK (2 tests),
+5.247s. Full retained data/key/UID/preferences, schema migration, recovery/archive,
+editor save, frozen operation and real startup/recreation lock assertions passed.
+This closes the earlier different-harness-build validation gap.
+
+Final isolated app APK SHA-256:
+b74b273126cf716a78a7b1fa77b96e4753ee07583ed800e0020841683891840a;
+test APK SHA-256:
+9164432a0de4c6b3221d8b4d6d0fc0a3e20a47efc7a5958777c2a50f27b01fde.
+Removed only the synthetic drill packages after success and brought normal GNotes
+forward. No normal app replacement, production data writes/uploads, push, tag or
+deployment. Changes remain uncommitted. Whitespace checks pass.
+
+Coverage remains an optimized instrumentation-compatible rehearsal with generated
+test API/name retention, not exact production R8 settings. Unmodified production
+runtime, production signing/key custody, physical full-storage/power-loss and
+owner daily-use gates remain. Asked whether an existing production keystore exists;
+owner asked what that means. Explained the update identity/private-key role and
+secure custody/backup need; no production key created and no signing change made.
+Earlier pending final-rehearsal statements below are historical.
+
+Optimized drill harness repaired; pending activity check passed — 2026-12-08:
+reconnected Pixel retained the original synthetic upgrade installation. Crash
+buffer identified AndroidJUnitRunner.onCreate failing on missing
+androidx.tracing.Trace before any test ran. The original optimized drill app
+independently cold-started successfully and UIAutomator showed GNotes locked
+and Unlock GNotes. This is only startup evidence, not full runtime acceptance.
+
+Added upgrade-drill/retain-test-api.gradle, applied only by prepare.py --minified
+in temporary exports. R8 TraceReferences generates member-level rules retaining
+the test-facing API before app shrinking. App sources, production keep rules and
+normal signing remain unchanged. The build remains optimized but adds test API
+retention; it is NOT the exact unmodified production shrinking configuration.
+Documented that limitation and safe resumption without reseeding in drill README.
+
+Export /tmp/gnotes-apk-upgrade-4zr5wiuc/current uses committed app source bbd78fe.
+Replaced only isolated app/test APKs via install -r, preserving UID/data. With the
+first generated rules (allowing obfuscation), ApkUpgradeVerificationTest passed
+in 3.970s on the retained original baseline fixture: UID/key/preferences, schemas,
+full data, frozen operation, recovery archive and complete editor-buffer save
+survived. It advances the synthetic draft from generation 3 to 4, so do NOT rerun
+the original seed or assume this mutating verification is repeatable unchanged.
+
+Activity instrumentation exposed an additional Kotlin default-interface bridge
+mapping error. Final generated rules also preserve exposed names to address it.
+Final app/test APK build and lint passed (No issues found); fresh-export task
+ordering dry-run and whitespace checks passed. TraceReferences warnings concern
+hidden Instrumentation APIs, desktop JavaBeans and compile-time Error Prone
+annotations; they remain visible. Final drill APK SHA-256:
+15bafc015933a39ece56856bdb3199708f07c83f03d6979744cba129294dec1e.
+The initial activity retry no longer crashed on the bridge but found no Compose
+hierarchy while the Pixel was asleep/locked. After owner unlock, policy confirmed
+showing=false/inputRestricted=false and screen on/awake. MainActivityLockTest
+passed in 1.850s on the final installed pair: the real activity starts locked,
+keeps FLAG_SECURE and remains locked after recreation.
+
+Removed only the two synthetic drill packages after verification and reopened
+normal GNotes successfully. Upgrade preservation passed on the preceding API-
+retention variant, not rerun on the final name-retaining pair because its fixture
+had advanced. Build/lint/whitespace checks passed. Production release optimization,
+signing/key custody, physical full-storage/power-loss and daily-use gates remain.
+Normal GNotes APK hash is still
+4e51c3528ad5710b299f9db22acca2364d6ca157ca739790104d315fbe6cd8c6;
+no normal app/data changes, uploads, push, tag or deployment. Changes uncommitted.
+
 Optimized release candidate prepared — 2026-12-06: normal app
 :app:assembleRelease/:app:lintRelease passed with R8 enabled and zero lint errors.
 Unsigned APK: android/app/build/outputs/apk/release/app-release-unsigned.apk;

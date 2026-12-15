@@ -150,6 +150,7 @@ func run() error {
 	mux.HandleFunc("/api/draft/finalize", protect(finalizeDraftHandler, true))
 	mux.HandleFunc("/api/notes/create", protect(createNoteHandler, true))
 	mux.HandleFunc("/api/notes/list", protect(listNotesHandler, false))
+	mux.HandleFunc("/api/notes/todos", protect(listTodoNotesHandler, false))
 	mux.HandleFunc("/api/notes/page", protect(pagedListNotesHandler, false))
 	mux.HandleFunc("/api/notes/get", protect(getNoteHandler, false))
 	mux.HandleFunc("/api/notes/search", protect(searchNotesHandler, false))

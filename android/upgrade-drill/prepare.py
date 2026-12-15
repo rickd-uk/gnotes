@@ -6,6 +6,7 @@ import json
 import subprocess
 import tarfile
 import tempfile
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -60,9 +61,11 @@ def main():
             text = gradle.read_text()
             assert text.count("android {\n") == 1 and text.count("        release {\n") == 1
             text = text.replace("android {\n", 'android {\n    testBuildType = "release"\n', 1)
-            text = text.replace("        release {\n", '        release {\n            signingConfig = signingConfigs.getByName("debug")\n            testProguardFiles("upgrade-drill-test-rules.pro")\n', 1)
+            text = text.replace("        release {\n", '        release {\n            signingConfig = signingConfigs.getByName("debug")\n            proguardFiles("build/upgrade-drill-test-api.pro")\n            testProguardFiles("upgrade-drill-test-rules.pro")\n', 1)
+            text += '\napply(from = "upgrade-drill-retain-test-api.gradle")\n'
             gradle.write_text(text)
             (destination / "app/upgrade-drill-test-rules.pro").write_bytes((source / "release-test-rules.pro").read_bytes())
+            (destination / "app/upgrade-drill-retain-test-api.gradle").write_bytes((source / "retain-test-api.gradle").read_bytes())
             # This one instrumentation fixture needs a service that is intentionally debug-only.
             # Excluding the fixture keeps the release app's production source set unchanged.
             (destination / "app/src/androidTest/java/dev/rickd/gnotes/sync/EditorBufferProcessTest.kt").unlink()
@@ -70,6 +73,12 @@ def main():
         tests.mkdir(parents=True, exist_ok=True)
         for filename in ["UpgradeFixtures.kt", "BaselineSeedTest.kt" if kind == "baseline" else "ApkUpgradeVerificationTest.kt"]:
             (tests / filename).write_bytes((source / filename).read_bytes())
+        versions = re.findall(r"^\s*versionCode = (\d+)\s*$", (destination / "app/build.gradle.kts").read_text(), re.MULTILINE)
+        assert len(versions) == 1
+        fixture = tests / "UpgradeFixtures.kt"
+        text = fixture.read_text()
+        assert text.count("const val CURRENT_VERSION_CODE = 0L") == 1
+        fixture.write_text(text.replace("const val CURRENT_VERSION_CODE = 0L", f"const val CURRENT_VERSION_CODE = {versions[0]}L"))
     evidence = {"root": str(root), "package": PACKAGE,
                 "current_build_type": "release" if args.minified else "debug", **refs}
     (root / "sources.json").write_text(json.dumps(evidence, indent=2) + "\n")

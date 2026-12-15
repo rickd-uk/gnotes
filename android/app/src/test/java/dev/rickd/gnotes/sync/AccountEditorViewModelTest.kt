@@ -3,6 +3,7 @@ package dev.rickd.gnotes.sync
 import androidx.lifecycle.ViewModelStore
 import dev.rickd.gnotes.online.OnlineFixtures
 import dev.rickd.gnotes.online.OnlineFailure
+import dev.rickd.gnotes.ui.TodoEditRequest
 import java.io.IOException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -18,6 +19,31 @@ class AccountEditorViewModelTest {
     @Before fun setup() { Dispatchers.setMain(dispatcher); model = AccountEditorViewModel(access, dispatcher); models.put("editor", model) }
     @After fun cleanup() { models.clear(); Dispatchers.resetMain() }
     private suspend fun TestScope.open() { model.show(OnlineFixtures.session, OnlineFixtures.NOTE_ID); advanceUntilIdle() }
+    @Test fun taskFromAccountBoardStaysInTheDraftAndUndoPreservesTags() = runTest {
+        val previous = access.current.text.markdown
+        val change = TodoEditRequest(previous, "- [x] Send the draft", completed = true)
+        model.showTodoNote(OnlineFixtures.session, OnlineFixtures.NOTE_ID, change)
+        advanceUntilIdle()
+        assertEquals(change.after, access.current.text.markdown)
+        assertEquals(change, model.state.value.todoUndo)
+        assertEquals(0, access.syncs)
+        model.undoTodo()
+        advanceUntilIdle()
+        assertEquals(previous, access.current.text.markdown)
+        assertEquals(listOf("keep-tag"), access.current.text.tags)
+        assertEquals(0, access.syncs)
+    }
+
+    @Test fun staleAccountBoardDoesNotReplaceExistingDraftText() = runTest {
+        val previous = access.current.text.markdown
+        model.showTodoNote(OnlineFixtures.session, OnlineFixtures.NOTE_ID,
+            TodoEditRequest("- [ ] Stale item", "- [x] Stale item", completed = true))
+        advanceUntilIdle()
+        assertEquals(previous, model.state.value.draft!!.text.markdown)
+        assertTrue(model.state.value.message!!.contains("newer text"))
+        assertTrue(access.saved.isEmpty())
+    }
+
     @Test fun typingDuringDiskSaveKeepsNewestFullDraftAndPreservesTags() = runTest {
         open(); access.blocked = CompletableDeferred()
         model.editTitle("First title"); runCurrent()

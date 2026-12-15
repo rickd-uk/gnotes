@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rickd.gnotes.online.OnlineSession
 import dev.rickd.gnotes.online.OnlineFailure
+import dev.rickd.gnotes.ui.TodoEditRequest
+import dev.rickd.gnotes.ui.emptyTodoLine
 import java.io.IOException
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -15,7 +17,8 @@ data class AccountEditorState(val open: Boolean = false, val visible: Boolean = 
     val syncing: Boolean = false, val syncPromptId: String? = null,
     val saving: Boolean = false, val failed: Boolean = false, val blocked: Boolean = false,
     val username: String = "", val draft: AccountEditDraft? = null, val revision: Long = 0, val savedRevision: Long = 0,
-    val drafts: List<AccountEditSummary> = emptyList(), val message: String? = null)
+    val drafts: List<AccountEditSummary> = emptyList(), val message: String? = null,
+    val openTodos: Boolean = false, val focusChecklist: Boolean = false, val todoUndo: TodoEditRequest? = null)
 
 /** One noncanceling disk writer. Uploads run only from the saved-draft list after confirmation. */
 class AccountEditorViewModel(private val access: AccountEditorAccess,
@@ -33,16 +36,35 @@ class AccountEditorViewModel(private val access: AccountEditorAccess,
     private var generation = 0
     private var closeAfterSave = false
 
-    fun show(session: OnlineSession, id: String?) {
+    fun show(session: OnlineSession, id: String?) = openDraft(session, id)
+
+    fun showChecklist(session: OnlineSession) = openDraft(session, null, newChecklist = true)
+
+    fun showTodoNote(session: OnlineSession, id: String, change: TodoEditRequest? = null) =
+        openDraft(session, id, showTodos = true, todoChange = change)
+
+    private fun openDraft(session: OnlineSession, id: String?, newChecklist: Boolean = false,
+        showTodos: Boolean = false, todoChange: TodoEditRequest? = null) {
         if (state.value.open && (state.value.draft != null || state.value.loading)) return
         expected = session; generation++; val token = generation
-        mutable.value = AccountEditorState(open = true, loading = true, username = session.username)
+        mutable.value = AccountEditorState(open = true, loading = true, username = session.username,
+            openTodos = showTodos, focusChecklist = newChecklist)
         loading = viewModelScope.launch {
             try {
                 val draft = withContext(dispatcher) { access.open(session, id) }
-                if (token == generation) { durable = draft; mutable.update { it.copy(draft = draft, offline = draft.offline, accessUnavailable = draft.offline,
-                    message = if (draft.restored) "Recovered an editor buffer on this phone. It has not been synced." else if (draft.retained != null)
-                        "An editor buffer is retained. It could not safely replace this draft. Review it and recover a separate account draft while connected." else null) } }
+                if (token == generation) {
+                    durable = draft
+                    mutable.update { it.copy(draft = draft, loading = false, offline = draft.offline, accessUnavailable = draft.offline,
+                        message = if (draft.restored) "Recovered an editor buffer on this phone. It has not been synced." else if (draft.retained != null)
+                            "An editor buffer is retained. It could not safely replace this draft. Review it and recover a separate account draft while connected." else null) }
+                    if (todoChange != null) {
+                        if (draft.text.markdown != todoChange.before) {
+                            mutable.update { it.copy(message = "This draft has newer text. Review the to-do in the current draft.") }
+                        } else changeTodo(todoChange)
+                    } else if (newChecklist && draft.text.markdown.isEmpty()) {
+                        editMarkdown(emptyTodoLine)
+                    }
+                }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (token == generation) mutable.update { it.copy(blocked = true,
                 message = "This account draft could not open. Check your connection, sign-in and current note access. Existing work is kept; use Recovery for conflicts or earlier datasets.") } }
@@ -131,6 +153,19 @@ class AccountEditorViewModel(private val access: AccountEditorAccess,
     }
     fun editTitle(value: String) { state.value.draft?.let { edit(value, it.text.markdown) } }
     fun editMarkdown(value: String) { state.value.draft?.let { edit(it.text.title, value) } }
+    fun changeTodo(change: TodoEditRequest): Boolean {
+        if (state.value.draft?.text?.markdown != change.before || change.before == change.after) return false
+        editMarkdown(change.after)
+        if (state.value.draft?.text?.markdown != change.after) return false
+        mutable.update { it.copy(todoUndo = change.takeIf(TodoEditRequest::completed)) }
+        return true
+    }
+
+    fun undoTodo() {
+        val change = state.value.todoUndo ?: return
+        changeTodo(TodoEditRequest(change.after, change.before))
+    }
+
     fun save() {
         if (state.value.checking || state.value.recovering || state.value.draft?.retained != null) return
         if (writer?.isActive == true || durable == null || state.value.revision == state.value.savedRevision) return

@@ -21,7 +21,7 @@ class ApkUpgradeVerificationTest {
         val marker = File(context.noBackupFilesDir, F.MARKER)
         val properties = Properties().apply { marker.inputStream().use { load(it) } }
         assertEquals("8", properties.getProperty("baseline"))
-        assertEquals(22L, context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong())
+        assertEquals(F.CURRENT_VERSION_CODE, context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong())
         assertEquals(properties.getProperty("uid"), context.applicationInfo.uid.toString())
         assertEquals(properties.getProperty("nonce"), context.getSharedPreferences("upgrade-drill", 0).getString("nonce", null))
         assertTrue(File(context.noBackupFilesDir, "local-database-key.v1").isFile)

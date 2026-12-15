@@ -1,0 +1,49 @@
+// Applied only to the temporary optimized upgrade-drill export, never the app.
+// Test APKs share app dependencies. Keep the members the tests call before R8
+// merges/removes them; -applymapping alone can only follow renamed members.
+gradle.projectsEvaluated {
+    def app = gradle.rootProject.project(':app')
+    def tested = app.tasks.named('minifyReleaseWithR8').get()
+    def tests = app.tasks.named('minifyReleaseAndroidTestWithR8').get()
+    def rules = new File(app.buildDir, 'upgrade-drill-test-api.pro')
+    def retain = app.tasks.register('retainUpgradeTestApi') {
+        dependsOn tests.classes
+        inputs.files(tests.classes, tested.classes, tested.bootClasspath)
+        outputs.file(rules)
+        doLast {
+            def r8 = Class.forName('com.android.tools.r8.tracereferences.TraceReferences', false, tested.class.classLoader)
+            def tool = new File(r8.protectionDomain.codeSource.location.toURI())
+            // Preserve exposed names too: Kotlin default-interface desugaring
+            // synthesizes bridge methods that -applymapping cannot always follow.
+            def arguments = ['--keep-rules',
+                             '--map-diagnostics:MissingDefinitionsDiagnostic', 'error', 'warning',
+                             '--output', rules.absolutePath]
+            def groups = [source: tests.classes, target: tested.classes, lib: tested.bootClasspath]
+            groups.each { kind, files ->
+                files.files.sort().eachWithIndex { path, index ->
+                    if (path.isDirectory()) {
+                        def classes = app.fileTree(path).matching { include '**/*.class' }
+                        if (!classes.isEmpty()) {
+                            def jar = new File(temporaryDir, "${kind}-${index}.jar")
+                            jar.parentFile.mkdirs()
+                            app.ant.zip(destfile: jar, basedir: path, includes: '**/*.class')
+                            arguments.addAll(["--${kind}".toString(), jar.absolutePath])
+                        }
+                    } else if (path.isFile() && path.name.endsWith('.jar')) {
+                        arguments.addAll(["--${kind}".toString(), path.absolutePath])
+                    }
+                }
+            }
+            app.javaexec {
+                executable = new File(System.getProperty('java.home'), 'bin/java').absolutePath
+                classpath = app.files(tool)
+                mainClass = 'com.android.tools.r8.tracereferences.TraceReferences'
+                args = arguments
+            }
+        }
+    }
+    tested.dependsOn(retain)
+    app.tasks.matching { it.name.toLowerCase().contains('lint') && it.name.contains('Release') }.configureEach {
+        dependsOn(retain)
+    }
+}

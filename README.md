@@ -104,6 +104,7 @@ The rarely used **Delete all notes** action is under **Account → Manage notes*
 - Space after a bold word or Enter ends bold formatting; spaces inside an existing bold phrase retain it
 - Up to three configurable quick actions per note, with the remaining actions in its menu
 - Rich text editing by default, with an **Aa** button beside the green check mark that opens formatting controls for text styles, headings, lists, checklists, quotes, links, code, and dividers. Select text to format it or choose a style before typing; type `/` at the start of a paragraph for block options. Markdown source editing is opt-in under **More features → Advanced**
+- **To-dos** collects Markdown checkboxes from active notes under Overdue, Today, Upcoming, No date, and Completed. Start with **New checklist**, or add checkboxes to an existing note. Set a date, time, or High, Medium, or Low priority from the item’s details. You can check tasks off, undo completion, or open their original note. A date-only task is due through that day. A timed deadline keeps the same instant when you change time zones.
 - Compact two-column Display settings and a collapsed **Fonts & text** section for fonts, 65–175% title/text sizes, and note height; menu opacity ranges from 0–100%
 - User administration with signup policy, login/session details, account disabling, session revocation, and complete deletion
 - Account-menu export of all or selected notes and import of gnotes JSON, Markdown, plain text, or a gnotes export ZIP

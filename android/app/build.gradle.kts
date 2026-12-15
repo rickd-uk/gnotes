@@ -13,8 +13,8 @@ android {
         applicationId = "dev.rickd.gnotes.preview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "0.2.19-app-lock"
+        versionCode = 24
+        versionName = "0.2.21-todos"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -54,6 +54,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
     implementation("net.zetetic:sqlcipher-android:4.20.0@aar")
     implementation("androidx.sqlite:sqlite:2.6.2")
+    implementation("org.commonmark:commonmark:0.24.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

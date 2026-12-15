@@ -8,6 +8,7 @@ import java.security.MessageDigest
 object UpgradeFixtures {
     const val PACKAGE = "dev.rickd.gnotes.preview.upgradedrill"
     const val MARKER = "synthetic-apk-upgrade.ready"
+    const val CURRENT_VERSION_CODE = 0L // Filled from the exported build by prepare.py.
     val scope = AccountScope("85000000-0000-4000-8000-000000000001", "86000000-0000-4000-8000-000000000002")
     val earlier = AccountScope(scope.accountId, "86000000-0000-4000-8000-000000000003")
     val note = LocalNote("87000000-0000-4000-8000-000000000004", "Synthetic APK upgrade 東京",

@@ -2,6 +2,7 @@ package dev.rickd.gnotes.online
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -21,7 +23,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.res.painterResource
 import dev.rickd.gnotes.R
 import dev.rickd.gnotes.sync.*
-import dev.rickd.gnotes.ui.GNotesTheme
+import dev.rickd.gnotes.ui.*
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,13 +36,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel? = null, editorViewModel: AccountEditorViewModel? = null, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val workState = workViewModel?.state?.collectAsStateWithLifecycle()?.value
     val editorState = editorViewModel?.state?.collectAsStateWithLifecycle()?.value
+    var showTodos by remember(state.session?.accountId, state.session?.epoch) { mutableStateOf(false) }
+    var showNoteTodos by remember(state.selectedId) { mutableStateOf(false) }
     val editing = editorState?.open == true
     val recovering = workState?.open == true
     LaunchedEffect(state.session?.accountId, state.session?.epoch, editorViewModel) { editorViewModel?.accountChanged(state.session) }
@@ -80,36 +84,61 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
         AccountWorkScreen(workViewModel)
         return
     }
-    val back = { if (state.selectedId != null) viewModel.closeNote() else onBack() }
+    val back = {
+        when {
+            state.selectedId != null -> viewModel.closeNote()
+            showTodos -> showTodos = false
+            else -> onBack()
+        }
+    }
     BackHandler(onBack = back)
     GNotesTheme {
         Scaffold(modifier = Modifier.fillMaxSize().imePadding(), topBar = {
-            TopAppBar(title = { Text("GNotes", fontFamily = FontFamily.Serif) }, navigationIcon = {
-                TextButton(onClick = back) { Text(if (state.selectedId != null) "Back" else "On device") }
-            })
+            TopAppBar(title = { Text(when {
+                state.selectedId != null -> "Reading"
+                showTodos && !state.offline -> "To-dos"
+                else -> "Your library"
+            }, style = MaterialTheme.typography.titleLarge) }, navigationIcon = {
+                TextButton(onClick = back) { Text(if (state.selectedId != null || showTodos) "Back" else "On device") }
+            }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         }, bottomBar = {
-            if (state.session != null) Surface(tonalElevation = 3.dp) {
-                Row(Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 8.dp)) {
+            if (state.session != null) Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     val enabled = !state.busy && !state.signOutPrompt
-                    TextButton(enabled = enabled, onClick = viewModel::refresh, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Refresh") }
+                    TextButton(enabled = enabled, onClick = viewModel::refresh, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            NoteSymbol(NoteGlyph.REFRESH); Text("Refresh", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                     if (workViewModel != null) TextButton(enabled = enabled && !state.offline, onClick = {
                         state.session?.let(workViewModel::show)
-                    }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Recovery") }
-                    TextButton(enabled = enabled, onClick = viewModel::logout, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Sign out") }
+                    }, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            NoteSymbol(NoteGlyph.RECOVERY); Text("Recovery", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    TextButton(enabled = enabled, onClick = viewModel::logout, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            NoteSymbol(NoteGlyph.SIGN_OUT); Text("Sign out", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
             }
         }) { padding ->
             Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("gnotes.rickd.dev · " + if (editorViewModel == null) "Read-only preview" else "Account draft preview", style = MaterialTheme.typography.labelMedium)
-                if (editorViewModel != null && state.session != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(enabled = !state.busy, onClick = { state.session?.let { editorViewModel.show(it, null) } }) { Text("New account draft") }
-                    TextButton(enabled = !state.busy, onClick = { state.session?.let(editorViewModel::showDrafts) }) { Text("Account drafts") }
+                NoteBadge(if (state.offline) "Offline account" else "gnotes.rickd.dev", NoteGlyph.CLOUD)
+                if (editorViewModel != null && state.session != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilledTonalButton(enabled = !state.busy, onClick = { state.session?.let { editorViewModel.show(it, null) } }) {
+                        NoteSymbol(NoteGlyph.ADD, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("New account draft")
+                    }
+                    TextButton(enabled = !state.busy, onClick = { state.session?.let(editorViewModel::showChecklist) }) { Text("New checklist") }
+                    OutlinedButton(enabled = !state.busy, onClick = { state.session?.let(editorViewModel::showDrafts) }) { Text("Account drafts") }
                 }
                 state.lastCheckedAt?.let { checked ->
                     Text("Last checked ${formatTime(Instant.ofEpochMilli(checked))}" +
                         if (state.updateFailed) " · Update unavailable" else " · Auto-updates while open",
-                        style = MaterialTheme.typography.labelSmall)
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (state.workCheckFailed) Text("Account drafts could not be checked. They are kept on this phone; use Recovery to retry.",
                     style = MaterialTheme.typography.bodySmall)
@@ -132,6 +161,19 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                     }
                     state.selectedId != null -> {
                         val note = state.notes.firstOrNull { it.id == state.selectedId && it.kind == "note" }
+                        if (note != null) {
+                            val markdown = note.markdown.orEmpty()
+                            val hasTodos = remember(markdown) { markdownTodos(markdown).isNotEmpty() }
+                            val canEdit = editorViewModel != null && !note.readOnly && note.state in setOf("active", "archived")
+                            if (showNoteTodos) {
+                                NoteTodoDialog(TodoSource(note.id, note.title.orEmpty(), markdown, editable = false),
+                                    { showNoteTodos = false }, onChange = { false })
+                            }
+                            if (hasTodos) TextButton(enabled = !state.busy && !state.signOutPrompt, onClick = {
+                                if (canEdit) state.session?.let { editorViewModel.showTodoNote(it, note.id) }
+                                else showNoteTodos = true
+                            }) { Text("To-dos in this note") }
+                        }
                         if (note != null) SelectionContainer {
                             Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -141,16 +183,34 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                                 Text(status(note), style = MaterialTheme.typography.labelLarge)
                                 note.createdAt?.let { Text("Created ${formatTime(Instant.parse(it))}", style = MaterialTheme.typography.labelMedium) }
                                 if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
-                                Text(note.markdown.orEmpty(), fontFamily = FontFamily.Monospace,
+                                Text(note.markdown.orEmpty(), style = MaterialTheme.typography.bodyLarge,
                                     modifier = Modifier.padding(bottom = 24.dp))
                             }
                         }
                     }
+                    showTodos -> {
+                        val sources = remember(state.notes, editorViewModel) {
+                            state.notes.filter { it.kind == "note" && it.state == "active" }.map {
+                                TodoSource(it.id, it.title.orEmpty(), it.markdown.orEmpty(), editorViewModel != null && !it.readOnly)
+                            }
+                        }
+                        Text("Account notes · Changes save as drafts until you sync.", style = MaterialTheme.typography.bodySmall)
+                        TodoBoard(sources, Modifier.weight(1f), enabled = !state.busy && !state.signOutPrompt, onOpen = viewModel::select,
+                            onChange = { note, change ->
+                                val session = state.session
+                                if (session == null || editorViewModel == null) false
+                                else { editorViewModel.showTodoNote(session, note.id, change); true }
+                            })
+                    }
                     else -> {
-                        Text("Signed in as ${state.session?.username.orEmpty()}", style = MaterialTheme.typography.labelLarge)
+                        Text("Signed in as ${state.session?.username.orEmpty()}", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedTextField(value = state.query, onValueChange = viewModel::search,
-                            label = { Text("Search online notes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            label = { Text("Search online notes") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            leadingIcon = { NoteSymbol(NoteGlyph.SEARCH) }, shape = MaterialTheme.shapes.large,
+                            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = false, enabled = !state.signOutPrompt, onClick = { showTodos = true }, label = { Text("To-dos") })
                             for ((value, label) in listOf("all" to "All", "active" to "Active", "archived" to "Archive", "trashed" to "Trash")) {
                                 FilterChip(selected = state.filter == value, onClick = { viewModel.filter(value) }, label = { Text(label) })
                             }
@@ -161,26 +221,40 @@ fun OnlineScreen(viewModel: OnlineViewModel, workViewModel: AccountWorkViewModel
                                 (query.isEmpty() || note.title.orEmpty().contains(query, true) ||
                                     note.markdown.orEmpty().contains(query, true) || note.tags.any { it.contains(query, true) })
                         }, state.filter)
-                        Text("${notes.size} notes · Newest first" +
-                            if (state.filter in setOf("active", "all")) " · Pinned first" else "",
-                            style = MaterialTheme.typography.labelSmall)
+                        Text("${notes.size} ${if (notes.size == 1) "note" else "notes"} · " + when (state.filter) {
+                            "all", "active" -> "Pinned first, then newest"
+                            "archived" -> "Recently archived first"
+                            else -> "Recently trashed first"
+                        }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp),
                             contentPadding = PaddingValues(bottom = 24.dp)) {
                             items(notes, key = OnlineNote::id) { note ->
                                 OutlinedCard(onClick = { viewModel.select(note.id) }, enabled = !state.busy,
-                                    modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))) {
+                                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         Text(note.title?.ifBlank { "Untitled note" } ?: "Private note",
                                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text(status(note), style = MaterialTheme.typography.labelSmall)
+                                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
+                                            Text(status(note), style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
+                                        }
                                         val date = when (state.filter) {
                                             "archived" -> note.archivedAt
                                             "trashed" -> note.deletedAt
                                             else -> note.createdAt
                                         }
-                                        date?.let { Text(formatTime(Instant.parse(it)), style = MaterialTheme.typography.labelSmall) }
+                                        date?.let { Text((when (state.filter) {
+                                            "archived" -> "Archived "
+                                            "trashed" -> "Trashed "
+                                            else -> "Created "
+                                        }) + formatTime(Instant.parse(it)), style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                         if (note.kind == "note") Text(note.markdown.orEmpty().take(300), maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+                                            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -226,8 +300,9 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel, editingAvailab
     var passwordVisible by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Read your online notes", style = MaterialTheme.typography.headlineSmall)
-        Text(if (editingAvailable) "Your on-device notebook stays separate. Account drafts save on this phone; choose Sync draft in Account drafts to upload saved changes." else "Your on-device notebook stays separate. Online editing and two-way sync are coming later.")
+        Text("Your notes,\nwherever you are.", style = MaterialTheme.typography.displaySmall)
+        Text(if (editingAvailable) "Sign in to your GNotes library. Account edits save on this phone until you choose to sync." else "Sign in to read your GNotes library. Your local notebook stays separate.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(value = username, onValueChange = { if (it.length <= 128) username = it },
             label = { Text("Username") }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("online-username"),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false))
@@ -246,7 +321,7 @@ private fun SignInForm(busy: Boolean, viewModel: OnlineViewModel, editingAvailab
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("online-code"),
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-        Button(modifier = Modifier.testTag("online-submit"), enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
+        Button(modifier = Modifier.testTag("online-submit").fillMaxWidth().heightIn(min = 54.dp), enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
             val secret = password.toCharArray()
             val factor = code.toCharArray()
             password = ""; code = ""; passwordVisible = false

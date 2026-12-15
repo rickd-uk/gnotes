@@ -5,7 +5,8 @@ Native Android client for the existing GNotes server. Work started November 29,
 and protocol plans. The first app milestone is a device-only notebook: create,
 edit, search, and save Markdown notes in an encrypted Room/SQLCipher database,
 with passphrase-protected recovery export and restore-as-copies.
-Installed `0.2.19-app-lock` (versionCode 22) includes HTTPS sign-in/MFA, an online
+Production-signed `0.2.20-design` (versionCode 23) is installed as an update;
+the older `0.2.19-app-lock` preview remains separate. These include HTTPS sign-in/MFA, an online
 reader with an encrypted clean cache, native account drafts and explicit sync.
 See [ONLINE-PREVIEW.md](ONLINE-PREVIEW.md).
 It includes foreground incremental updates, newest-first ordering, visible dates
@@ -16,9 +17,41 @@ Phone authentication guards note screens; the owner confirmed fingerprint unlock
 An owner-performed reboot, historical-schema migrations and an isolated signed
 APK upgrade passed. Joined screen/storage workflows cover interrupted-save
 recovery, confirmed sync/lost receipts and offline edits followed by privacy
-changes. Exact evidence is in [PROGRESS.md](../PROGRESS.md). Production signing,
-physical full-storage/abrupt power loss and owner daily-use acceptance remain open.
+changes. Exact evidence is in [PROGRESS.md](../PROGRESS.md). A production signing
+key has been created and its encrypted offsite backup restore-verified. See the
+[signed candidate build](LOCAL-PREVIEW.md#owner-signed-release-candidate).
+The separate owner-signed candidate passed local saving/search, exact note
+persistence after restart and background/cold-start locking on the Pixel.
+The owner also created and explicitly synced a real account note, with saved
+receipts and website visibility confirmed. The signed app's local encrypted
+backup/restore round trip also passed with an owner-entered password, adding a
+complete sample copy while keeping the original. Account recovery round trips,
+broader offline/session workflows, physical full-storage/abrupt power loss and
+owner daily-use acceptance remain open.
 See [LOCAL-PREVIEW.md](LOCAL-PREVIEW.md) for build, installation, and test steps.
+
+The visual refresh and configurable 1–16-space Tab/Indent controls are now in the
+signed app, with **GNotes Design** also retained for separate review. Light/dark native
+screenshots and validation artifacts are under
+`app/build/outputs/design-preview/first-pass/`. See
+[design review and tab spacing](LOCAL-PREVIEW.md#design-review-and-tab-spacing).
+The signed update retained its UID/data path, reopened the exact local sample,
+and restored saved sign-in with all 91 online notes. The older preview was not replaced.
+
+## To-dos
+
+Choose **To-dos** in the on-device notebook or online library. The view groups
+Markdown checkboxes by deadline and note. Add an optional due date and time,
+choose a priority, check items off, or expand **Completed** to reopen an item.
+Use the arrow beside **New note** for **New checklist**, or use **Add checkbox**
+in an existing note. The note editor’s **To-dos** button opens that note’s checklist.
+
+On-device changes save offline. The online view lists tasks from your active
+website notes. Editing a task opens the account draft and saves on the phone.
+Use **Account drafts → Sync draft** to publish changes. Due dates and priorities
+travel with the Markdown through sync and backup.
+
+## Earlier checkpoints
 
 Earlier checkpoint: `0.2.11-access-check` (versionCode 14) added an explicit
 current-access check for retained account drafts. Production rc.26 now supports

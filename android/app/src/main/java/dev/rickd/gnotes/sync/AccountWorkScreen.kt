@@ -70,7 +70,8 @@ fun AccountWorkScreen(viewModel: AccountWorkViewModel) {
                     OutlinedButton(enabled = enabled, onClick = viewModel::reload, modifier = Modifier.fillMaxWidth()) { Text("Check account drafts") }
                 }
                 if (state.partitions.none { it.work.drafts > 0 } && !state.busy && state.message == null) item {
-                    Text("No account drafts on this phone. Online editing is still being prepared.")
+                    Text("No account drafts on this phone. Create one from your online library; changes stay here until you choose to sync.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (state.stages.isNotEmpty()) item {
                     Text("Retained recovery files", style = MaterialTheme.typography.titleMedium)

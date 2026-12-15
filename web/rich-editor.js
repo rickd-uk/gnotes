@@ -288,6 +288,15 @@ function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}
       editor.view.dom.dataset.empty = String(editor.isEmpty);
       onContext(null);
     },
+    appendChecklist() {
+      const checklist = { type: 'taskList', content: [
+        { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph' }] },
+      ] };
+      if (editor.isEmpty) {
+        return editor.chain().focus().toggleTaskList().run();
+      }
+      return editor.chain().insertContentAt(editor.state.doc.content.size, checklist).focus('end').run();
+    },
     focus: () => editor.commands.focus(),
     focusAtTextOffset(offset) {
       const position = typeof offset === 'object' && offset !== null ? offset : { offset };

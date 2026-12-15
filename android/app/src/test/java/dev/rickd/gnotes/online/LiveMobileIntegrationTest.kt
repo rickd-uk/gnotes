@@ -1,6 +1,9 @@
 package dev.rickd.gnotes.online
 
 import dev.rickd.gnotes.sync.*
+import dev.rickd.gnotes.ui.TodoPriority
+import dev.rickd.gnotes.ui.markdownTodos
+import dev.rickd.gnotes.ui.updateTodo
 import java.util.UUID
 import java.io.ByteArrayInputStream
 import java.net.URL
@@ -106,14 +109,23 @@ class LiveMobileIntegrationTest {
         assertEquals(receipt, lossy.submit(session, create))
         val created = lossy.readNote(session, create.noteId)
         assertEquals(create.text.markdown, created.markdown)
+        val checklist = "Context from Android\n\n- [ ] Send draft\n"
+        val task = markdownTodos(checklist).single()
+        val taskDetails = updateTodo(checklist, task, due = "2026-12-31T08:30Z", priority = TodoPriority.HIGH)
+        val completedTask = updateTodo(taskDetails, markdownTodos(taskDetails).single(), checked = true)
         val edit = UploadOperation(scope, UUID.randomUUID().toString(), create.noteId, 2, created.version,
-            DraftText("Android edited", "Edited on phone", listOf("updated")))
+            DraftText("Android edited", completedTask, listOf("updated")))
         val editReceipt = lossy.submit(session, edit)
         assertEquals(editReceipt, lossy.submit(session, edit))
         assertEquals(receipt, lossy.submit(session, create)) // Receipt stays historical after a later edit.
         val stale = edit.copy(operationId = UUID.randomUUID().toString(), text = DraftText("Stale", "Must not overwrite", emptyList()))
         assertEquals("version_conflict", assertThrows(OnlineFailure::class.java) { lossy.submit(session, stale) }.code)
-        assertEquals("Edited on phone", lossy.readNote(session, create.noteId).markdown)
+        val savedTaskBody = checkNotNull(lossy.readNote(session, create.noteId).markdown)
+        assertEquals("Context from Android\n\n- [x] Send draft `todo:2026-12-31T08:30Z;high`\n", savedTaskBody)
+        val savedTask = markdownTodos(savedTaskBody).single()
+        assertEquals("2026-12-31T08:30Z", savedTask.due)
+        assertEquals(TodoPriority.HIGH, savedTask.priority)
+        assertTrue(savedTask.checked)
         val reused = create.copy(text = DraftText("Changed payload", "Must not execute", emptyList()))
         assertEquals("operation_id_reused", assertThrows(OnlineFailure::class.java) { lossy.submit(session, reused) }.code)
         assertEquals(1, lossy.snapshot(session).notes.count { it.id == create.noteId })

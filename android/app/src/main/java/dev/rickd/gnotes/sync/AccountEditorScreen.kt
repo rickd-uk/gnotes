@@ -21,6 +21,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.rickd.gnotes.ui.GNotesTheme
+import dev.rickd.gnotes.ui.MarkdownField
+import dev.rickd.gnotes.ui.NoteTodoDialog
+import dev.rickd.gnotes.ui.TodoSource
+import dev.rickd.gnotes.ui.emptyTodoLine
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,6 +42,14 @@ fun AccountEditorScreen(viewModel: AccountEditorViewModel, accessPollMillis: Lon
     }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    var showTodos by remember(state.draft?.id, state.openTodos) { mutableStateOf(state.openTodos) }
+    val canUndoTodo = state.todoUndo?.after == state.draft?.text?.markdown && state.todoUndo != null
+    if (showTodos && state.visible && !state.blocked && !state.loading && !state.checking && !state.recovering) {
+        state.draft?.takeIf { it.retained == null }?.let { draft ->
+            NoteTodoDialog(TodoSource(draft.id, draft.text.title, draft.text.markdown), { showTodos = false },
+                showLocalUndo = false, onUndo = if (canUndoTodo) viewModel::undoTodo else null, onChange = viewModel::changeTodo)
+        }
+    }
     val close = { focus.clearFocus(); keyboard?.hide(); viewModel.close() }
     BackHandler(onBack = close)
     GNotesTheme {
@@ -68,6 +80,8 @@ fun AccountEditorScreen(viewModel: AccountEditorViewModel, accessPollMillis: Lon
                 if (state.offline) Text("Offline account draft · Website access is unknown. Offline access expires within 24 hours of verification.",
                     modifier = Modifier.testTag("account-editor-offline"), style = MaterialTheme.typography.labelSmall)
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Surface(color = if (state.failed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.medium) {
                 Text(when {
                     state.blocked -> "Editing paused · Drafts kept"
                     state.failed && state.preservedRevision == state.revision -> "Recovery buffer saved · Draft save needs retry"
@@ -75,11 +89,19 @@ fun AccountEditorScreen(viewModel: AccountEditorViewModel, accessPollMillis: Lon
                     state.saving || state.revision != state.savedRevision -> "Saving on this phone…"
                     state.draft?.pending == false -> "No unsynced changes on this phone"
                     else -> "Saved on this phone · Not synced"
-                }, modifier = Modifier.testTag("account-editor-save"), style = MaterialTheme.typography.labelLarge)
+                }, modifier = Modifier.testTag("account-editor-save").padding(horizontal = 14.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.labelMedium)
+                }
                 state.message?.let { Text(it, modifier = Modifier.testTag("account-editor-message")) }
                 if (state.checking) Text("Checking current note access…", modifier = Modifier.testTag("account-editor-access"), style = MaterialTheme.typography.labelSmall)
                 else if (state.accessUnavailable) Text("Access check unavailable · Changes still save on this phone. Current website access is unknown.",
                     modifier = Modifier.testTag("account-editor-access"), style = MaterialTheme.typography.labelSmall)
+                if (canUndoTodo && !showTodos) {
+                    Row {
+                        Text("To-do completed", Modifier.align(androidx.compose.ui.Alignment.CenterVertically))
+                        TextButton(enabled = !state.checking && !state.recovering, onClick = viewModel::undoTodo) { Text("Undo") }
+                    }
+                }
                 if (state.failed) Button(enabled = !state.checking && !state.recovering, onClick = viewModel::save) { Text("Retry saving") }
                 if (!state.blocked && !state.loading) state.draft?.let { draft ->
                     draft.retained?.let { retained ->
@@ -94,13 +116,17 @@ fun AccountEditorScreen(viewModel: AccountEditorViewModel, accessPollMillis: Lon
                     }
                     OutlinedTextField(draft.text.title, viewModel::editTitle, label = { Text("Title") },
                         readOnly = state.checking || state.recovering || draft.retained != null,
+                        shape = MaterialTheme.shapes.medium, textStyle = MaterialTheme.typography.headlineSmall,
+                        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth().testTag("account-editor-title"), maxLines = 4,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                     if (draft.text.tags.isNotEmpty()) Text("Tags kept: " + draft.text.tags.joinToString(", ").take(1000), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(draft.text.markdown, viewModel::editMarkdown, label = { Text("Note · Markdown") },
-                        readOnly = state.checking || state.recovering || draft.retained != null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp).testTag("account-editor-body"),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                    key(draft.scope.key, draft.id) {
+                        MarkdownField(text = draft.text.markdown, onTextChange = viewModel::editMarkdown,
+                            readOnly = state.checking || state.recovering || draft.retained != null,
+                            modifier = Modifier.fillMaxWidth(), fieldTag = "account-editor-body",
+                            onShowTodos = { showTodos = true }, focusChecklist = state.focusChecklist && draft.text.markdown == emptyTodoLine)
+                    }
                 }
                 Text("Draft changes save in this account's encrypted storage on this phone. To upload, finish editing, open Account drafts and choose Sync draft. Use Recovery to save an encrypted account backup.",
                     style = MaterialTheme.typography.bodySmall)

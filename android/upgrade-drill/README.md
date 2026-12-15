@@ -1,7 +1,9 @@
 # Signed APK upgrade rehearsal
 
 This drill builds baseline commit `34e0c99591e95c4e0974f2ef54cfdf2cae744f4d`
-(0.2.5, versionCode 8) and the committed current app (0.2.19, versionCode 22).
+(0.2.5, versionCode 8) and the committed current app. The current-version assertion
+is filled from the exported build's versionCode, so future version bumps keep
+the exact-version check.
 Both use the separate application ID `dev.rickd.gnotes.preview.upgradedrill`
 and the label **GNotes Upgrade Drill**. Only identity/label and instrumentation
 fixtures differ from the committed app sources. Builds use the same local debug
@@ -69,6 +71,23 @@ export, the release variant uses the debug signing configuration so the real
 signed replacement can be rehearsed without a production key. R8 optimization
 stays enabled and the production release source set is unchanged.
 
+The export also applies `retain-test-api.gradle`. Before app shrinking, R8
+TraceReferences generates member-level keep rules from the instrumentation's
+actual bytecode and dependencies. These rules retain the names and members of
+the API the separate test APK calls, including `androidx.tracing.Trace`. Preserving
+names also covers Kotlin default-interface bridges that mapping alone can miss. Without
+them, the runner can crash before discovering tests because app R8 has removed
+or merged shared dependency classes. The generated rules are at
+`app/build/upgrade-drill-test-api.pro` and apply only to the temporary drill app.
+TraceReferences reports missing definitions as visible warnings: current test
+dependencies reference hidden instrumentation methods, desktop JavaBeans and
+the compile-time Error Prone enum. These warnings do not replace device checks.
+
+This is an optimized **instrumentation-compatible rehearsal**, with extra API
+retention for tests. Passing it does not prove that the unmodified production
+release's exact shrinking configuration works. Keep startup/runtime checks on
+the ordinary release separate; do not copy the generated rules into production.
+
 Build the baseline as above. In the current export use:
 
 ```sh
@@ -87,3 +106,7 @@ production signing in the repository or change the owner's installed preview.
 The export applies `release-test-rules.pro` only to instrumentation: it suppresses
 the compile-time JDK enum referenced by Error Prone annotations in test dependencies,
 matching R8's generated missing rule. Production app keep rules are unchanged.
+
+If resuming an existing failed optimized drill, preserve its data. Rebuild and
+replace only the current app/test APKs with `adb install -r`, then run verification
+and the activity lock test. Do not reinstall/seed the baseline or clear data.

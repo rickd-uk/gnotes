@@ -138,6 +138,50 @@ class NotebookViewModelTest {
         assertEquals("Latest title", saved.title)
     }
 
+    @Test fun boardEditsUseTheDurableWriterAndCanUndoOnlyTheCurrentText() = runTest {
+        val repository = MemoryRepository()
+        val model = model(repository)
+        runCurrent()
+        model.createChecklist()
+        model.editMarkdown("- [ ] Pack")
+        advanceUntilIdle()
+        model.closeEditor()
+        val note = repository.notes.value.single()
+        val changed = TodoEditRequest(note.markdown, "- [x] Pack", completed = true)
+        val gate = CompletableDeferred<Unit>()
+        repository.beforeSave = { gate.await() }
+        assertTrue(model.changeTodo(note.id, changed))
+        runCurrent()
+        assertTrue(model.state.value.updatingTodo)
+        assertFalse(model.changeTodo(note.id, changed))
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertNull(model.state.value.editor)
+        assertEquals(changed.after, repository.notes.value.single().markdown)
+        assertFalse(model.changeTodo(note.id, changed))
+        assertTrue(model.changeTodo(note.id, TodoEditRequest(changed.after, changed.before)))
+        advanceUntilIdle()
+        assertEquals(changed.before, repository.notes.value.single().markdown)
+    }
+
+    @Test fun failedBoardWriteRetainsTheEditableDraftForRetry() = runTest {
+        val repository = MemoryRepository()
+        val model = model(repository)
+        runCurrent()
+        model.createChecklist()
+        model.editMarkdown("- [ ] Pack")
+        advanceUntilIdle()
+        model.closeEditor()
+        val note = repository.notes.value.single()
+        repository.beforeSave = { throw IOException("Full disk") }
+        assertTrue(model.changeTodo(note.id, TodoEditRequest(note.markdown, "- [x] Pack", completed = true)))
+        advanceUntilIdle()
+        assertFalse(model.state.value.updatingTodo)
+        assertEquals(SaveStatus.FAILED, model.state.value.saveStatus)
+        assertEquals("- [x] Pack", model.state.value.editor!!.markdown)
+        assertEquals(note.markdown, repository.notes.value.single().markdown)
+    }
+
     private class MemoryRepository : NotesRepository {
         override val notes = MutableStateFlow<List<LocalNote>>(emptyList())
         val commits = mutableListOf<LocalNote>()

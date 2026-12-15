@@ -29,6 +29,7 @@ data class NotebookState(
     val notes: List<LocalNote> = emptyList(),
     val editor: LocalNote? = null,
     val saveStatus: SaveStatus = SaveStatus.SAVED,
+    val updatingTodo: Boolean = false,
     val query: String = "",
     val recoveryRequest: RecoveryRequest? = null,
     val recoveryBusy: Boolean = false,
@@ -57,7 +58,11 @@ class NotebookViewModel(
                     val current = mutableState.value.editor
                     if (current?.id == draft.id && current.generation == draft.generation) {
                         mutableState.update {
-                            it.copy(editor = if (closeAfterSave) null else current, saveStatus = SaveStatus.SAVED)
+                            val notes = if (it.updatingTodo) it.notes.map { note ->
+                                if (note.id == draft.id && note.generation < draft.generation) draft else note
+                            } else it.notes
+                            it.copy(editor = if (closeAfterSave) null else current, saveStatus = SaveStatus.SAVED,
+                                notes = notes, updatingTodo = false)
                         }
                         closeAfterSave = false
                     }
@@ -68,7 +73,7 @@ class NotebookViewModel(
                     val current = mutableState.value.editor
                     if (current?.id == draft.id && current.generation == draft.generation) {
                         closeAfterSave = false
-                        mutableState.update { it.copy(saveStatus = SaveStatus.FAILED) }
+                        mutableState.update { it.copy(saveStatus = SaveStatus.FAILED, updatingTodo = false) }
                     }
                 }
             }
@@ -110,9 +115,12 @@ class NotebookViewModel(
 
     fun search(query: String) { mutableState.update { it.copy(query = query) } }
 
-    fun create() {
+    fun create() = createWithMarkdown("")
+    fun createChecklist() = createWithMarkdown(emptyTodoLine)
+
+    private fun createWithMarkdown(markdown: String) {
         if (repository == null || mutableState.value.editor != null || recoveryUnavailable()) return
-        val note = LocalNote(UUID.randomUUID().toString(), "", "", 0, System.currentTimeMillis())
+        val note = LocalNote(UUID.randomUUID().toString(), "", markdown, 0, System.currentTimeMillis())
         closeAfterSave = false
         mutableState.update { it.copy(editor = note, saveStatus = SaveStatus.SAVING) }
         saves.trySend(note)
@@ -123,6 +131,19 @@ class NotebookViewModel(
         val note = mutableState.value.notes.firstOrNull { it.id == id } ?: return
         closeAfterSave = false
         mutableState.update { it.copy(editor = note, saveStatus = SaveStatus.SAVED) }
+    }
+
+    fun changeTodo(id: String, change: TodoEditRequest): Boolean {
+        val current = state.value
+        if (repository == null || current.openFailed || current.editor != null || recoveryUnavailable()) return false
+        val note = current.notes.firstOrNull { it.id == id } ?: return false
+        if (note.markdown != change.before || change.before == change.after) return false
+        closeAfterSave = true
+        val updated = note.copy(markdown = change.after, generation = Math.addExact(note.generation, 1),
+            updatedAt = System.currentTimeMillis())
+        mutableState.update { it.copy(editor = updated, saveStatus = SaveStatus.SAVING, updatingTodo = true) }
+        saves.trySend(updated)
+        return true
     }
 
     fun edit(title: String, markdown: String) {

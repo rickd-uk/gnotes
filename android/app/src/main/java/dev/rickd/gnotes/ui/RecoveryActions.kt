@@ -28,8 +28,24 @@ fun RecoveryActions(state: NotebookState, viewModel: NotebookViewModel) {
         if (uri != null) viewModel.requestRecovery(RecoveryAction.RESTORE, AndroidRecoveryDocument(resolver, uri))
     }
     val enabled = !state.opening && !state.openFailed && !state.recoveryBusy && state.recoveryRequest == null
-    TextButton(enabled = enabled, onClick = { create.launch("gnotes-local-${LocalDate.now()}.gnotes-android") }) { Text("Backup") }
-    TextButton(enabled = enabled, onClick = { open.launch(arrayOf("*/*")) }) { Text("Restore") }
+    var menuOpen by remember { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        IconButton(enabled = enabled, onClick = { menuOpen = true }) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                androidx.compose.material3.Icon(
+                    painter = androidx.compose.ui.res.painterResource(dev.rickd.gnotes.R.drawable.ic_recovery),
+                    contentDescription = "Backup and restore")
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(text = { Text("Backup") }, onClick = {
+                menuOpen = false; create.launch("gnotes-local-${LocalDate.now()}.gnotes-android")
+            })
+            DropdownMenuItem(text = { Text("Restore") }, onClick = {
+                menuOpen = false; open.launch(arrayOf("*/*"))
+            })
+        }
+    }
     val request = state.recoveryRequest
     if (request != null) key(request) {
         // Deliberately not rememberSaveable: never serialize passphrases to activity state.

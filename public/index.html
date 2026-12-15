@@ -363,6 +363,7 @@
         text-transform: uppercase;
       }
 
+
       .new-note-collapse {
         display: flex;
         align-items: center;
@@ -2358,6 +2359,49 @@
       }
 
       .note-action-dialog button:hover { background: var(--accent-hover); }
+      .todos-launch { display: flex; justify-content: flex-end; padding-bottom: 8px; }
+      .note-action-dialog.todos-dialog { width: min(680px, calc(100% - 24px)); max-height: min(82dvh, 780px); }
+      .todos-header, .todo-date-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .todos-header h2 { margin: 0 auto 0 0; }
+      .todos-header button, .todo-date-actions button { margin: 0; }
+      .todos-dialog #todo-status { margin: 4px 0; }
+      .todos-dialog #todo-status:empty { margin: 0; }
+      .todos-group { border-top: 1px solid var(--line); margin: 12px 0; padding-top: 6px; }
+      .todos-group h3 { margin: 6px 0; font-size: 1rem; }
+      .todos-group summary { cursor: pointer; font-weight: 600; }
+      .todos-group .todos-note {
+        display: block;
+        margin: 4px 0 0;
+        padding-inline: 0;
+        background: transparent;
+        color: var(--accent);
+        font-size: .9rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+      }
+      .todos-group .todos-note:hover { background: transparent; text-decoration: underline; }
+      .todo-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; }
+      .todo-row input { width: 1.1rem; height: 1.1rem; }
+      .todo-text { overflow-wrap: anywhere; }
+      .todo-row input:checked + .todo-text { text-decoration: line-through; }
+      .todo-row .todo-properties {
+        max-width: 140px;
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        font-size: .8rem;
+      }
+      .todo-row .todo-properties:hover { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+      .todo-properties[data-priority="high"] { border-inline-start: 3px solid #c64d4d; }
+      .todo-properties[data-priority="medium"] { border-inline-start: 3px solid #a46b16; }
+      .todo-properties[data-priority="low"] { border-inline-start: 3px solid #448251; }
+      .todo-note-details { font-size: .8rem; margin-inline-start: 5px; vertical-align: baseline; }
+      .todo-note-details::after { content: attr(data-caption); }
+      .note-content code[hidden] { display: none; }
+      #todo-detail-form { display: grid; gap: 10px; }
+      #todo-detail-form label { display: grid; gap: 4px; }
+
       .archive-remove-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
       .archive-remove-dialog .dialog-actions button { margin: 0; }
       .archive-remove-dialog .archive-remove-cancel { border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
@@ -4894,6 +4938,7 @@
         <button class="archive-remove-all" type="button" onclick="promptArchiveRemoval('all')">Move all to recycle bin</button>
       </div>
 
+      <div class="todos-launch"><button class="toolbar-button" id="todos-open" type="button" aria-haspopup="dialog">To-dos</button></div>
       <button class="new-note-collapse" id="new-note-collapse" type="button" aria-controls="note-form" aria-expanded="true" aria-label="Collapse new note box" title="Collapse new note box">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg><span>New note</span>
       </button>
@@ -4907,6 +4952,7 @@
         <div class="vim-editor" id="new-vim-editor" hidden></div>
 
         <div class="form-actions">
+          <button class="toolbar-button" id="draft-new-checklist" type="button">New checklist</button>
           <span class="shortcut" id="draft-status" role="status" aria-live="polite">Drafts save automatically</span>
           <button class="rich-format-toggle" id="draft-rich-format-toggle" type="button" aria-controls="new-rich-editor-toolbar" aria-expanded="false" aria-label="Show formatting toolbar" title="Show formatting" hidden>Aa</button>
           <button class="note-save" id="note-save" type="submit" aria-label="Save note" title="Save note" hidden>✓</button>
@@ -4960,6 +5006,44 @@
         </div>
       </section>
     </main>
+
+    <dialog class="note-action-dialog todos-dialog" id="todos-dialog" aria-labelledby="todos-title">
+      <div class="todos-header">
+        <h2 id="todos-title">To-dos</h2>
+        <button type="button" id="todos-new">New checklist</button>
+        <button type="button" id="todos-close">Close</button>
+      </div>
+      <div class="todo-date-actions">
+        <p id="todo-status" role="status"></p>
+        <button type="button" id="todo-undo" hidden>Undo</button>
+      </div>
+      <div id="todo-list"></div>
+    </dialog>
+    <dialog class="note-action-dialog" id="todo-details" aria-labelledby="todo-detail-title">
+      <h2 id="todo-detail-title">To-do details</h2>
+      <p id="todo-detail-label"></p>
+      <form id="todo-detail-form">
+        <label>Due date <input id="todo-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+        <label>Time <input id="todo-time" type="time"></label>
+        <div class="todo-date-actions">
+          <button id="todo-today" type="button">Today</button>
+          <button id="todo-tomorrow" type="button">Tomorrow</button>
+          <button id="todo-no-date" type="button">Clear date</button>
+        </div>
+        <label>Priority
+          <select id="todo-priority">
+            <option value="none">No priority</option>
+            <option value="high">↑ High</option>
+            <option value="medium">→ Medium</option>
+            <option value="low">↓ Low</option>
+          </select>
+        </label>
+        <div class="todo-date-actions">
+          <button id="todo-detail-cancel" type="button">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="note-undo-toast" id="note-undo-toast" role="status" aria-live="polite" hidden>
       <span>Note moved to recycle bin</span>
@@ -5409,6 +5493,7 @@
     </section>
 
     <script src="/note-list.js"></script>
+    <script src="/todos.js"></script>
     <script src="/rich-editor.js"></script>
     <script src="/features.js"></script>
     <script src="/backup-dashboard.js"></script>
@@ -6690,6 +6775,7 @@
       }
 
       function showAuth(message = "") {
+        todos.reset();
         authRequestVersion++;
         window.GnotesMFA?.reset();
         window.GnotesPassword?.reset();
@@ -6724,7 +6810,9 @@
         document.getElementById("search-tag").replaceChildren(new Option("All tags", ""));
         clearTimeout(deletedNoteUndoTimer);
         clearTimeout(noteActionToastTimer);
-        document.getElementById("note-action-toast").hidden = true;
+        const actionToast = document.getElementById("note-action-toast");
+        actionToast.hidden = true;
+        actionToast.replaceChildren();
         document.getElementById("note-action-dialog").close();
         document.getElementById("archive-remove-dialog").close();
         document.getElementById("rich-link-dialog").close();
@@ -8288,12 +8376,19 @@
         document.getElementById("note-action-dialog-close").focus();
       }
 
-      function showNoteActionToast(message) {
+      function showNoteActionToast(message, undo) {
         const toast = document.getElementById("note-action-toast");
         toast.textContent = message;
+        if (undo) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Undo";
+          button.addEventListener("click", () => { toast.hidden = true; undo(); }, { once: true });
+          toast.append(" ", button);
+        }
         toast.hidden = false;
         clearTimeout(noteActionToastTimer);
-        noteActionToastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+        noteActionToastTimer = setTimeout(() => { toast.hidden = true; }, undo ? 7000 : 3500);
       }
 
       async function archiveNote(id) {
@@ -9119,6 +9214,26 @@
         return completeOpeningCodeFence(event, textarea) || pairCodeBlockBraces(event, textarea);
       }
 
+      function continueSourceChecklist(event, textarea) {
+        if (event.key !== "Enter" || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+        const end = textarea.selectionEnd;
+        if (textarea.selectionStart !== end || (end < textarea.value.length && textarea.value[end] !== "\n")) return false;
+        const start = textarea.value.lastIndexOf("\n", end - 1) + 1;
+        const line = textarea.value.slice(start, end);
+        const match = line.match(/^([ \t]*(?:>\s*)*(?:[-+*]|\d+[.)])[ \t]+)\[[ xX]\](?:[ \t]+|$)/);
+        if (!match) return false;
+        const lineIndex = textarea.value.slice(0, start).split("\n").length - 1;
+        if (!taskLinesInMarkdown(textarea.value).tasks.some(task => task.index === lineIndex * 2)) return false;
+        event.preventDefault();
+        if (line.slice(match[0].length).trim()) {
+          const next = "\n" + match[1] + "[ ] ";
+          replaceTextareaRange(textarea, end, end, next, end + next.length, end + next.length);
+        } else {
+          replaceTextareaRange(textarea, start, end, "", start, start);
+        }
+        return true;
+      }
+
       function handleTextIndent(event, textarea) {
         if (event.key !== "Tab" || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
         event.preventDefault();
@@ -9776,6 +9891,78 @@
       });
       document.getElementById('search-tag').addEventListener('change', () => runTextSearch());
 
+
+      async function startChecklist() {
+        if (!currentUser || draftFinalizing || draftConflict || !await ensureNoteEditsSaved()) return;
+        if (archiveMode) await toggleArchiveMode();
+        if (favoritesMode) await toggleFavoritesMode();
+        applyNewNoteArea(true);
+        const input = document.getElementById("content");
+        const original = currentDraft().content;
+        const prefix = original.trim() ? original + (original.endsWith("\n\n") ? "" : original.endsWith("\n") ? "\n" : "\n\n") : "";
+        if (richDraft) {
+          richDraft.appendChecklist();
+        } else {
+          const updated = prefix + "- [ ] ";
+          input.value = updated;
+          if (vimDraft) {
+            vimDraft.setMarkdown(updated);
+            vimDraft.focusAtTextOffset(updated.length);
+          } else {
+            input.focus();
+            input.setSelectionRange(updated.length, updated.length);
+          }
+        }
+        scheduleDraftSave();
+        document.getElementById("note-form").scrollIntoView({ block: "nearest" });
+      }
+
+      async function openTodoNote(id) {
+        if (pendingNoteActions.size || !await ensureNoteEditsSaved()) return;
+        const owner = currentUser, token = csrfToken;
+        const current = () => owner === currentUser && token === csrfToken;
+        try {
+          const response = await apiFetch(`/api/notes/get?id=${id}`);
+          if (!current() || !response.ok) return;
+          const note = await response.json();
+          if (!current() || note.privacy_locked) return;
+          document.getElementById("todos-dialog").close();
+          if (note.favorited && !showFavoritesInMain) {
+            if (!favoritesMode) await toggleFavoritesMode();
+          } else {
+            if (favoritesMode) await toggleFavoritesMode();
+            if (archiveMode) await toggleArchiveMode();
+          }
+          if (!current()) return;
+          loadedNotes.set(id, note);
+          await renderLoadedNotes();
+          const card = document.getElementById(`note-${id}`);
+          card?.scrollIntoView({ block: "nearest" });
+          if (card && !note.locked) openNoteEditor(id, false);
+        } catch {
+          showNoteActionToast("Could not open the note.");
+        }
+      }
+
+      async function refreshTodoCard(id) {
+        if (!loadedNotes.has(id)) return;
+        const owner = currentUser, token = csrfToken;
+        try {
+          const response = await apiFetch(`/api/notes/get?id=${id}`, { cache: "no-store" });
+          if (owner !== currentUser || token !== csrfToken || !response.ok) return;
+          const note = await response.json();
+          if (owner !== currentUser || token !== csrfToken || !loadedNotes.has(id)) return;
+          loadedNotes.set(id, note);
+          await renderLoadedNotes();
+        } catch { /* The normal note view refreshes independently. */ }
+      }
+
+      const todos = GnotesTodos.mount({
+        request: apiFetch, owner: () => currentUser && csrfToken, openNote: openTodoNote, startChecklist,
+        onSaved: refreshTodoCard, includeNote: note => !hiddenNoteIds.has(note.id),
+      });
+      document.getElementById("draft-new-checklist").addEventListener("click", startChecklist);
+
       function taskLinesInMarkdown(markdown) {
         const segments = markdown.split(/(\r?\n)/);
         const tasks = [];
@@ -9804,12 +9991,18 @@
             return;
           }
           if (!checkboxes.length) return;
-          const { tasks } = taskLinesInMarkdown(note.content);
+          const { segments, tasks } = taskLinesInMarkdown(note.content);
           if (tasks.length !== checkboxes.length || tasks.some((task, index) => task.checked !== checkboxes[index].checked)) return;
           checkboxes.forEach((checkbox, index) => {
             checkbox.disabled = false;
             checkbox.dataset.taskIndex = String(index);
-            checkbox.setAttribute("aria-label", checkbox.closest("li")?.textContent.trim().slice(0, 80) || "Checklist item");
+            const segmentIndex = tasks[index].index;
+            const line = segmentIndex / 2;
+            const todo = GnotesTodos.readLine(segments[segmentIndex], line);
+            checkbox.setAttribute("aria-label", todo?.label || "Checklist item");
+            if (todo && !note.archived_at) {
+              GnotesTodos.cardDetails(checkbox, todo, () => todos.open(note.id, line));
+            }
           });
         });
       }
@@ -9849,6 +10042,7 @@
       notesList.addEventListener("change", async (event) => {
         const checkbox = event.target;
         if (!(checkbox instanceof HTMLInputElement) || checkbox.type !== "checkbox" || !checkbox.matches(".note-view .note-content input[data-task-index]")) return;
+        const owner = currentUser, token = csrfToken;
         const card = checkbox.closest(".note-card");
         const id = Number(card?.id.slice(5));
         const note = loadedNotes.get(id);
@@ -9866,14 +10060,41 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ title: note.title, content: segments.join(""), revision: note.revision }),
           });
-          if (!response.ok) { if (response.status === 423) note.locked = true; throw new Error("Checklist update failed"); }
+          if (currentUser !== owner || csrfToken !== token) return;
+          if (!response.ok) {
+            if (response.status === 423) {
+              note.locked = true;
+              refreshTodoCard(id);
+            }
+            throw new Error("Checklist update failed");
+          }
           note.revision = responseRevision(response);
           note.content = segments.join("");
+          const snapshot = document.createElement("template");
+          snapshot.innerHTML = note.html_content;
+          const rendered = snapshot.content.querySelectorAll("input[type='checkbox']")[Number(checkbox.dataset.taskIndex)];
+          if (rendered) {
+            rendered.toggleAttribute("checked", checkbox.checked);
+            note.html_content = snapshot.innerHTML;
+          }
+          if (checkbox.checked) {
+            const revision = note.revision, index = checkbox.dataset.taskIndex;
+            showNoteActionToast("To-do completed.", () => {
+              const latest = loadedNotes.get(id);
+              const control = document.querySelector(`#note-${id} .note-view [data-task-index="${index}"]`);
+              if (currentUser !== owner || csrfToken !== token || latest?.revision !== revision || latest.locked || !control?.checked || control.disabled) {
+                showNoteActionToast("Could not undo. Open the current note to review it.");
+                return;
+              }
+              control.checked = false;
+              control.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+          }
         } catch {
           checkbox.checked = task.checked;
-          if (currentUser) showNoteActionDialog("Could not update checklist", "The checkbox could not be saved. Please try again.");
+          if (currentUser === owner && csrfToken === token) showNoteActionDialog("Could not update checklist", "The checkbox could not be saved. Please try again.");
         } finally {
-          if (note.locked && editingNoteId === null) renderLoadedNotes();
+          if (currentUser === owner && csrfToken === token && note.locked && editingNoteId === null) renderLoadedNotes();
           else if (card.isConnected && !note.locked) card.querySelectorAll(".note-view .note-content input[data-task-index]").forEach((input) => { input.disabled = false; });
         }
       });
@@ -10340,6 +10561,7 @@
         }
 
         const isContentEditor = event.target.matches("textarea");
+        if (isContentEditor && continueSourceChecklist(event, event.target)) return;
         const closeWithEnter = !isContentEditor || event.ctrlKey || event.metaKey;
         if (event.key === "Enter" && closeWithEnter) {
           event.preventDefault();
@@ -10403,7 +10625,7 @@
 
       noteForm.addEventListener("keydown", (event) => {
         if (event.defaultPrevented || event.target.closest('.vim-editor')) return;
-        if (event.target === newNoteContent && handleTextIndent(event, newNoteContent)) return;
+        if (event.target === newNoteContent && (handleTextIndent(event, newNoteContent) || continueSourceChecklist(event, newNoteContent))) return;
         if (event.target === newNoteContent && handleCodeAutoPair(event, newNoteContent)) {
           return;
         }
