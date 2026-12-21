@@ -1,0 +1,484 @@
+{
+  "sampleHtml": [
+    "<h1>A weekend by the coast</h1>",
+    "<p>A short field guide for a <strong>slow weekend</strong> by the water. Bring a notebook and leave room for <em>unplanned stops</em>.</p>",
+    "<h2>Saturday route</h2>",
+    "<ul><li>Start at the harbor market.</li><li>Follow the path past the dunes.</li><li>Stop at the lighthouse before sunset.</li></ul>",
+    "<blockquote><p>The best view is from the bench just beyond the lighthouse.</p></blockquote>",
+    "<h3>What to pack</h3>",
+    "<p>Bring a windbreaker, drinking water, and a copy of the <a>walking map</a>.</p>",
+    "<table><thead><tr><th>Stop</th><th>Time</th></tr></thead><tbody><tr><td>Harbor</td><td>9:00 AM</td></tr><tr><td>Lighthouse</td><td>4:30 PM</td></tr></tbody></table>",
+    "<hr>",
+    "<h2>Field log</h2>",
+    "<p>Use the <code>field-log</code> template to record anything worth revisiting.</p>",
+    "<pre><code>weather: clear\nwind: northwest\nnext_stop: dunes</code></pre>"
+  ],
+  "categories": [
+    {
+      "name": "Everyday reading",
+      "recipes": [
+        {
+          "name": "Room to Breathe",
+          "rules": [
+            ".markdown-body { line-height: 1.8; }",
+            ".markdown-body p { margin-bottom: 1rem; }"
+          ]
+        },
+        {
+          "name": "Quiet Headings",
+          "rules": [
+            ".markdown-body h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: 0.02em; }",
+            ".markdown-body h2 { font-size: 1.15rem; border-bottom: 1px solid currentColor; padding-bottom: 0.3rem; }",
+            ".markdown-body h3 { font-size: 1rem; font-weight: 600; }"
+          ]
+        },
+        {
+          "name": "Soft Focus",
+          "rules": [
+            ".markdown-body { background-color: #eef4f0; color: #20382d; padding: 1.25rem; border-radius: 12px; line-height: 1.75; }",
+            ".markdown-body h1, .markdown-body h2, .markdown-body h3 { color: #234d3a; }",
+            ".markdown-body blockquote { background-color: #dbe9df; border-left: 3px solid #3f7358; margin-inline: 0; padding: 0.5rem 1rem; }",
+            ".markdown-body a { color: #205d4c; text-decoration: underline; }",
+            ".markdown-body code { color: #20382d; }"
+          ]
+        },
+        {
+          "name": "Large Type",
+          "rules": [
+            ".markdown-body { font-size: 1.16rem; line-height: 1.75; }",
+            ".markdown-body h1 { font-size: 1.9rem; }",
+            ".markdown-body h2 { font-size: 1.4rem; }"
+          ]
+        },
+        {
+          "name": "Underline Links",
+          "rules": [
+            ".markdown-body a { text-decoration: underline; text-decoration-thickness: 2px; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Editorial",
+      "recipes": [
+        {
+          "name": "Classic Serif",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; line-height: 1.7; }",
+            ".markdown-body h1, .markdown-body h2 { font-weight: 500; }"
+          ]
+        },
+        {
+          "name": "Field Journal",
+          "rules": [
+            ".markdown-body { background-color: #fcf3df; color: #382a1f; font-family: Georgia, serif; padding: 1.35rem; border: 1px solid #d8be95; border-radius: 5px; line-height: 1.7; }",
+            ".markdown-body h1 { color: #502e20; font-size: clamp(1.6rem, 5vw, 2.35rem); font-weight: 500; border-bottom: 3px double #a47b52; padding-bottom: 0.5rem; }",
+            ".markdown-body h2, .markdown-body h3 { color: #674126; }",
+            ".markdown-body blockquote { color: #68462a; border-left: 3px solid #a47b52; margin-inline: 0; padding-inline: 1rem; font-style: italic; }",
+            ".markdown-body a { color: #75401f; text-decoration: underline; }",
+            ".markdown-body th { background-color: #ead7b8; }",
+            ".markdown-body pre, .markdown-body code { background-color: #f0e2c7; color: #4c3823; }",
+            ".markdown-body hr { border: 0; border-top: 3px double #a47b52; }"
+          ]
+        },
+        {
+          "name": "Coastal Magazine",
+          "rules": [
+            ".markdown-body { background-color: #f8fbfa; color: #1a342f; padding: clamp(1rem, 4vw, 2rem); border-top: 6px solid #2a6359; line-height: 1.7; }",
+            ".markdown-body h1 { font-family: Georgia, serif; font-size: clamp(1.9rem, 6vw, 3.5rem); font-weight: 500; line-height: 1.08; letter-spacing: -0.035em; margin-bottom: 0.8rem; }",
+            ".markdown-body h2 { color: #28594e; font-size: 0.88rem; font-weight: 750; letter-spacing: 0.15em; text-transform: uppercase; border-top: 1px solid #a6c6bd; padding-top: 0.85rem; margin-top: 1.6rem; }",
+            ".markdown-body h3 { font-family: Georgia, serif; font-size: 1.28rem; font-weight: 500; }",
+            ".markdown-body blockquote { font-family: Georgia, serif; font-size: 1.22rem; font-style: italic; color: #254e43; background-color: #e1eeea; padding: 0.7rem 1.15rem; border-left: 4px solid #528a7c; margin-inline: 0; }",
+            ".markdown-body a { color: #205b4e; text-decoration: underline; text-decoration-thickness: 2px; }",
+            ".markdown-body th { background-color: #d6e8e2; text-align: left; }",
+            ".markdown-body td, .markdown-body th { border-bottom: 1px solid #adcbc2; padding: 0.45rem 0.65rem; }",
+            ".markdown-body pre { padding: 0.75rem; border-radius: 5px; background-color: #e8f0ed; }",
+            ".markdown-body code { color: #24483d; }",
+            ".markdown-body hr { border: 0; border-top: 1px solid #a6c6bd; }"
+          ]
+        },
+        {
+          "name": "News Desk",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; background-color: #fbfaf5; color: #211f21; border-top: 5px solid #211f21; padding: 1.25rem; line-height: 1.6; }",
+            ".markdown-body h1 { font-size: clamp(1.9rem, 5vw, 3.1rem); font-weight: 750; letter-spacing: -0.035em; line-height: 1.03; border-bottom: 3px double #211f21; padding-bottom: 0.6rem; }",
+            ".markdown-body h2, .markdown-body h3 { font-family: system-ui, sans-serif; font-weight: 750; }",
+            ".markdown-body h2 { color: #872b36; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.13em; }",
+            ".markdown-body blockquote { margin-inline: 0; padding-inline: 1rem; border-left: 2px solid #872b36; font-style: italic; }",
+            ".markdown-body a { color: #872b36; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #cec5b7; padding: 0.45rem 0.6rem; }",
+            ".markdown-body th { background-color: #eeeae1; }",
+            ".markdown-body code, .markdown-body pre { color: #3b292d; background-color: #eeeae1; }"
+          ]
+        },
+        {
+          "name": "Monograph",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; color: #2b2635; background-color: #faf6f0; padding: 1.4rem; border: 1px solid #d7c6b7; line-height: 1.75; }",
+            ".markdown-body h1 { font-family: Baskerville, Georgia, serif; font-size: clamp(1.8rem, 5vw, 2.9rem); font-weight: 500; text-align: center; padding-block: 0.5rem 0.8rem; border-bottom: 3px double #846b63; }",
+            ".markdown-body h2 { font-size: 1.25rem; text-align: center; font-weight: 500; letter-spacing: 0.06em; }",
+            ".markdown-body h3 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.12em; color: #694651; }",
+            ".markdown-body blockquote { font-style: italic; padding-inline: 1rem; border-left: 2px solid #a47b80; }",
+            ".markdown-body a { color: #754250; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #d7c6b7; }",
+            ".markdown-body th { background-color: #eee4dc; }",
+            ".markdown-body hr { border: 0; border-top: 3px double #846b63; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Planning and reference",
+      "recipes": [
+        {
+          "name": "Teal Sections",
+          "rules": [
+            ".markdown-body h2 { color: #063e3a; background-color: #cce9e3; border-left: 4px solid #267267; padding: 0.3rem 0.65rem; border-radius: 0 5px 5px 0; }"
+          ]
+        },
+        {
+          "name": "Compact Reference",
+          "rules": [
+            ".markdown-body { line-height: 1.4; font-size: 0.92rem; }",
+            ".markdown-body h1 { font-size: 1.45rem; margin-bottom: 0.5rem; }",
+            ".markdown-body h2, .markdown-body h3 { font-size: 1rem; margin-block: 0.8rem 0.3rem; }",
+            ".markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body blockquote { margin-block: 0.35rem; }",
+            ".markdown-body td, .markdown-body th { padding: 0.25rem 0.45rem; }"
+          ]
+        },
+        {
+          "name": "Project Brief",
+          "rules": [
+            ".markdown-body { background-color: #f4f6fe; color: #1b244a; padding: 1.25rem; border: 1px solid #c3cce9; border-radius: 10px; line-height: 1.6; }",
+            ".markdown-body h1 { font-size: 1.8rem; letter-spacing: -0.025em; margin-bottom: 0.45rem; }",
+            ".markdown-body h2 { display: inline-block; font-size: 0.85rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; background-color: #263a72; color: #ffffff; padding: 0.3rem 0.7rem; border-radius: 5px; margin-top: 1.2rem; }",
+            ".markdown-body h3 { color: #334682; font-size: 1rem; border-bottom: 1px solid #b8c4e3; padding-bottom: 0.35rem; }",
+            ".markdown-body ul { list-style-type: square; padding-left: 1.4rem; }",
+            ".markdown-body blockquote { border-left: 4px solid #576fc2; margin-inline: 0; padding: 0.45rem 0.85rem; background-color: #e4eafd; border-radius: 0 6px 6px 0; }",
+            ".markdown-body a { color: #2b438b; text-decoration: underline; }",
+            ".markdown-body th { color: #ffffff; background-color: #334682; text-align: left; }",
+            ".markdown-body td { background-color: #e9edfa; }",
+            ".markdown-body td, .markdown-body th { padding: 0.5rem 0.7rem; border-bottom: 1px solid #c3cce9; }",
+            ".markdown-body pre { background-color: #e4eafd; padding: 0.75rem; border-radius: 6px; }",
+            ".markdown-body code { color: #273970; }"
+          ]
+        },
+        {
+          "name": "Meeting Notes",
+          "rules": [
+            ".markdown-body h2 { background-color: #f5e6cf; color: #533b24; padding: 0.35rem 0.65rem; border-bottom: 2px solid #b4844e; font-size: 1rem; }",
+            ".markdown-body li { margin-block: 0.2rem; }",
+            ".markdown-body blockquote { background-color: #f5e6cf; color: #533b24; border-left: 3px solid #b4844e; padding: 0.45rem 0.7rem; margin-inline: 0; }"
+          ]
+        },
+        {
+          "name": "Operations Manual",
+          "rules": [
+            ".markdown-body { background-color: #edf2f5; color: #182a38; padding: 1.2rem; border: 1px solid #9eb2c0; line-height: 1.58; }",
+            ".markdown-body h1 { color: #f7fbff; background-color: #203a4e; padding: 0.65rem 0.85rem; font-size: 1.6rem; border-left: 6px solid #e2a93e; }",
+            ".markdown-body h2 { border-bottom: 2px solid #7691a4; padding-bottom: 0.3rem; font-size: 1.15rem; }",
+            ".markdown-body h3 { color: #294c61; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.09em; }",
+            ".markdown-body li { margin-block: 0.35rem; }",
+            ".markdown-body blockquote { color: #57390b; background-color: #f8edcb; border: 1px solid #d3ac66; border-left: 4px solid #976822; padding: 0.45rem 0.8rem; margin-inline: 0; }",
+            ".markdown-body a { color: #164f79; text-decoration: underline; }",
+            ".markdown-body th { color: #f7fbff; background-color: #2e5068; text-align: left; }",
+            ".markdown-body td { background-color: #dce7ef; }",
+            ".markdown-body td, .markdown-body th { border-bottom: 1px solid #aabcc9; padding: 0.4rem 0.6rem; }",
+            ".markdown-body pre { background-color: #203446; padding: 0.75rem; }",
+            ".markdown-body code { color: #23445b; }",
+            ".markdown-body pre code { color: #d9f0ff; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Technical and high contrast",
+      "recipes": [
+        {
+          "name": "Code Accents",
+          "rules": [
+            ".markdown-body code { background-color: #e7e9f5; color: #302e64; border-radius: 3px; padding-inline: 0.25rem; }",
+            ".markdown-body pre { background-color: #e7e9f5; border-left: 3px solid #6964ae; padding: 0.75rem; }",
+            ".markdown-body pre code { padding: 0; }"
+          ]
+        },
+        {
+          "name": "High Contrast Paper",
+          "rules": [
+            ".markdown-body { background-color: #ffffff; color: #151515; padding: 1rem; font-size: 1.08rem; line-height: 1.75; border: 2px solid #151515; }",
+            ".markdown-body h1, .markdown-body h2, .markdown-body h3 { color: #151515; font-weight: 750; }",
+            ".markdown-body a { color: #153985; text-decoration: underline; text-decoration-thickness: 2px; }",
+            ".markdown-body blockquote { border-left: 4px solid #151515; margin-inline: 0; padding-inline: 0.85rem; }",
+            ".markdown-body th, .markdown-body code, .markdown-body pre { background-color: #eeeeee; color: #151515; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #151515; }"
+          ]
+        },
+        {
+          "name": "Midnight Console",
+          "rules": [
+            ".markdown-body { background-color: #141b27; color: #e4edf8; padding: 1.25rem; border: 1px solid #4b607c; border-radius: 12px; line-height: 1.65; }",
+            ".markdown-body h1, .markdown-body h2, .markdown-body h3 { font-family: ui-monospace, monospace; }",
+            ".markdown-body h1 { color: #94e4cc; font-size: clamp(1.45rem, 5vw, 2.4rem); letter-spacing: -0.04em; border-bottom: 1px solid #4b607c; padding-bottom: 0.55rem; }",
+            ".markdown-body h2 { color: #a9cbff; font-size: 1.1rem; }",
+            ".markdown-body h3 { color: #e8c58a; font-size: 0.95rem; letter-spacing: 0.05em; }",
+            ".markdown-body a { color: #a9cbff; text-decoration: underline; }",
+            ".markdown-body blockquote { border-left: 3px solid #94e4cc; background-color: #223244; color: #d1e2f7; padding: 0.5rem 0.9rem; margin-inline: 0; }",
+            ".markdown-body th { color: #94e4cc; background-color: #26384e; text-align: left; }",
+            ".markdown-body td, .markdown-body th { border-bottom: 1px solid #4b607c; padding: 0.45rem 0.7rem; }",
+            ".markdown-body pre, .markdown-body code { background-color: #0c111a; color: #a8e8d4; border-radius: 4px; }",
+            ".markdown-body pre { border: 1px solid #4b607c; padding: 0.75rem; }",
+            ".markdown-body hr { border: 0; border-top: 1px solid #4b607c; }"
+          ]
+        },
+        {
+          "name": "Terminal Green",
+          "rules": [
+            ".markdown-body { background-color: #101b15; color: #c9f0d6; font-family: ui-monospace, monospace; padding: 1.15rem; border: 1px solid #4e8160; line-height: 1.65; }",
+            ".markdown-body h1, .markdown-body h2 { color: #9ff4b6; font-weight: 650; }",
+            ".markdown-body h1 { border-bottom: 1px solid #4e8160; padding-bottom: 0.4rem; font-size: 1.6rem; }",
+            ".markdown-body h2 { font-size: 1.1rem; }",
+            ".markdown-body h3 { color: #e2cf8f; }",
+            ".markdown-body a { color: #a3ddea; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body blockquote { background-color: #1a3325; }",
+            ".markdown-body blockquote { border-left: 3px solid #71b886; margin-inline: 0; padding: 0.4rem 0.75rem; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #4e8160; }",
+            ".markdown-body pre, .markdown-body code { color: #c7f5a6; background-color: #0a1310; }",
+            ".markdown-body pre { border: 1px solid #395843; padding: 0.7rem; }"
+          ]
+        },
+        {
+          "name": "Data Sheet",
+          "rules": [
+            ".markdown-body { font-family: system-ui, sans-serif; font-size: 0.94rem; color: #1f2839; background-color: #f5f7fa; padding: 1rem; border: 1px solid #bdc8d8; }",
+            ".markdown-body h1 { font-size: 1.55rem; }",
+            ".markdown-body h2 { color: #304766; text-transform: uppercase; font-size: 0.88rem; letter-spacing: 0.12em; border-bottom: 1px solid #93a5bf; padding-bottom: 0.25rem; }",
+            ".markdown-body h3 { font-size: 1rem; }",
+            ".markdown-body blockquote { color: #304766; border-left: 3px solid #93a5bf; margin-inline: 0; padding-inline: 0.8rem; }",
+            ".markdown-body td, .markdown-body th { font-family: ui-monospace, monospace; text-align: left; border: 1px solid #bdc8d8; padding: 0.35rem 0.65rem; }",
+            ".markdown-body th { color: #ffffff; background-color: #304766; }",
+            ".markdown-body pre, .markdown-body code { color: #233a64; background-color: #e5ebf3; }",
+            ".markdown-body pre { padding: 0.7rem; }",
+            ".markdown-body a { color: #234781; text-decoration: underline; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Study and research",
+      "recipes": [
+        {
+          "name": "Textbook Outline",
+          "rules": [
+            ".markdown-body h1 { font-size: 1.65rem; }",
+            ".markdown-body h2 { font-size: 1.25rem; border-bottom: 1px solid currentColor; padding-bottom: 0.2rem; }",
+            ".markdown-body h3 { font-size: 1rem; margin-top: 1.3rem; }"
+          ]
+        },
+        {
+          "name": "Review Cards",
+          "rules": [
+            ".markdown-body h2 { color: #2d3d6a; background-color: #e7ecfb; border: 1px solid #a6b5dc; padding: 0.4rem 0.65rem; border-radius: 7px; }",
+            ".markdown-body blockquote { color: #2e5745; background-color: #e6f3eb; border-left: 4px solid #477a60; margin-inline: 0; padding: 0.45rem 0.8rem; }",
+            ".markdown-body strong { text-decoration: underline; }"
+          ]
+        },
+        {
+          "name": "Literature Review",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; color: #312941; background-color: #f8f5fb; padding: 1.3rem; line-height: 1.75; }",
+            ".markdown-body h1 { color: #493169; font-size: 1.85rem; font-weight: 500; border-bottom: 2px solid #b19cc8; padding-bottom: 0.55rem; }",
+            ".markdown-body h2 { color: #493169; font-size: 1.24rem; }",
+            ".markdown-body h3 { color: #5f4876; font-family: system-ui, sans-serif; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }",
+            ".markdown-body blockquote { color: #493169; background-color: #eee6f5; border-left: 3px solid #987eb5; margin-inline: 0; padding: 0.45rem 0.85rem; font-style: italic; }",
+            ".markdown-body a { color: #623e8c; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #cdbedb; }",
+            ".markdown-body th { background-color: #eadff2; }",
+            ".markdown-body code { color: #543c6b; }"
+          ]
+        },
+        {
+          "name": "Lab Notebook",
+          "rules": [
+            ".markdown-body { background-color: #f2f6f5; color: #203637; padding: 1.2rem; border: 1px solid #b3c6c3; line-height: 1.65; }",
+            ".markdown-body h1 { font-size: 1.8rem; border-bottom: 3px double #457373; padding-bottom: 0.5rem; }",
+            ".markdown-body h2 { color: #214f50; font-family: ui-monospace, monospace; font-size: 1.1rem; }",
+            ".markdown-body h3 { color: #385f61; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.12em; }",
+            ".markdown-body blockquote { color: #274f51; background-color: #deeeeb; border: 1px solid #9bbdb6; border-radius: 5px; margin-inline: 0; padding: 0.45rem 0.75rem; }",
+            ".markdown-body a { color: #1c5c62; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border: 1px solid #aac4bf; padding: 0.5rem 0.7rem; }",
+            ".markdown-body th { background-color: #305d5f; color: #ffffff; text-align: left; }",
+            ".markdown-body pre { background-color: #172f33; padding: 0.75rem; border-radius: 5px; }",
+            ".markdown-body code { color: #25545b; }",
+            ".markdown-body pre code { color: #cdece9; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Creative writing",
+      "recipes": [
+        {
+          "name": "Manuscript",
+          "rules": [
+            ".markdown-body { font-family: Courier New, monospace; line-height: 1.9; }",
+            ".markdown-body h1, .markdown-body h2, .markdown-body h3 { font-size: 1rem; font-weight: 700; }",
+            ".markdown-body h1 { text-align: center; text-transform: uppercase; letter-spacing: 0.08em; }"
+          ]
+        },
+        {
+          "name": "Chapter Book",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; color: #342819; background-color: #fff9ee; padding: 1.4rem; line-height: 1.8; }",
+            ".markdown-body h1 { text-align: center; font-weight: 500; font-size: clamp(1.65rem, 5vw, 2.6rem); margin-bottom: 1.3rem; }",
+            ".markdown-body h2 { text-align: center; font-size: 1.2rem; font-weight: 500; }",
+            ".markdown-body blockquote { color: #634d36; font-style: italic; border-left: 2px solid #c1a57d; padding-inline: 0.8rem; }",
+            ".markdown-body a { color: #785331; text-decoration: underline; }",
+            ".markdown-body hr { border: 0; border-top: 3px double #b49a77; margin-block: 1.6rem; }"
+          ]
+        },
+        {
+          "name": "Poetry Folio",
+          "rules": [
+            ".markdown-body { font-family: Georgia, serif; color: #332843; background-color: #f7f2f9; border: 1px solid #d3c1de; padding: 1.25rem; line-height: 1.8; }",
+            ".markdown-body h1 { color: #583569; font-weight: 500; font-style: italic; font-size: clamp(1.7rem, 5vw, 2.65rem); line-height: 1.15; }",
+            ".markdown-body h2 { color: #583569; font-size: 1.13rem; font-weight: 500; letter-spacing: 0.06em; }",
+            ".markdown-body h3 { color: #67437a; font-size: 0.95rem; letter-spacing: 0.09em; }",
+            ".markdown-body p { margin-block: 0.7rem 1.1rem; }",
+            ".markdown-body blockquote { color: #593968; border-left: 2px solid #b78dc4; padding-inline: 1rem; font-size: 1.1rem; font-style: italic; }",
+            ".markdown-body a { color: #68427e; text-decoration: underline; }",
+            ".markdown-body th { background-color: #eadaef; }",
+            ".markdown-body hr { border: 0; border-top: 1px solid #b78dc4; }"
+          ]
+        },
+        {
+          "name": "Screenplay Notes",
+          "rules": [
+            ".markdown-body { font-family: Courier New, monospace; color: #26283b; background-color: #eff0f5; padding: 1.25rem; border-top: 5px solid #4f4868; line-height: 1.65; }",
+            ".markdown-body h1 { color: #ffffff; background-color: #3f3955; font-size: 1.35rem; padding: 0.65rem; }",
+            ".markdown-body h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.09em; border-bottom: 1px solid #8a819c; padding-bottom: 0.3rem; }",
+            ".markdown-body h3 { font-size: 1rem; color: #554675; }",
+            ".markdown-body blockquote { color: #403658; background-color: #e3dff0; border-left: 3px solid #786a96; margin-inline: 0; padding: 0.45rem 0.75rem; }",
+            ".markdown-body a { color: #554675; text-decoration: underline; }",
+            ".markdown-body th { background-color: #dad5e8; }",
+            ".markdown-body pre, .markdown-body code { background-color: #e1dcef; color: #423451; }",
+            ".markdown-body pre { padding: 0.7rem; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Personal journals",
+      "recipes": [
+        {
+          "name": "Morning Pages",
+          "rules": [
+            ".markdown-body { line-height: 1.85; }",
+            ".markdown-body h1 { font-family: Georgia, serif; font-weight: 500; font-size: 1.8rem; }",
+            ".markdown-body p { margin-bottom: 1.15rem; }"
+          ]
+        },
+        {
+          "name": "Botanical Journal",
+          "rules": [
+            ".markdown-body { background-color: #f3f7e9; color: #2e3d26; font-family: Georgia, serif; padding: 1.25rem; border: 1px solid #b8c6a2; border-radius: 9px; line-height: 1.72; }",
+            ".markdown-body h1 { color: #374d2c; font-size: 2rem; font-weight: 500; }",
+            ".markdown-body h2 { color: #40592e; border-bottom: 1px solid #9bac85; padding-bottom: 0.35rem; font-size: 1.2rem; }",
+            ".markdown-body h3 { color: #576637; font-style: italic; }",
+            ".markdown-body blockquote { color: #3e512d; background-color: #e6eed8; border-left: 3px solid #77955c; margin-inline: 0; padding: 0.45rem 0.85rem; }",
+            ".markdown-body a { color: #406323; text-decoration: underline; }",
+            ".markdown-body th { background-color: #dde9cd; }",
+            ".markdown-body pre, .markdown-body code { color: #334927; background-color: #e6eed8; }",
+            ".markdown-body pre { padding: 0.75rem; }"
+          ]
+        },
+        {
+          "name": "Rosewater",
+          "rules": [
+            ".markdown-body { color: #512e3a; background-color: #fff4f6; padding: 1.1rem; border: 1px solid #e7b8c4; border-radius: 12px; }",
+            ".markdown-body h1 { color: #783b53; font-family: Georgia, serif; font-size: 1.85rem; font-weight: 500; }",
+            ".markdown-body h2 { color: #743951; background-color: #f5dce4; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 1.08rem; }",
+            ".markdown-body h3, .markdown-body a { color: #753853; }",
+            ".markdown-body blockquote { color: #6c374c; border-left: 3px solid #ba738c; margin-inline: 0; padding-inline: 0.85rem; font-style: italic; }",
+            ".markdown-body th { background-color: #f5dce4; }",
+            ".markdown-body code { color: #713a50; }"
+          ]
+        },
+        {
+          "name": "Evening Journal",
+          "rules": [
+            ".markdown-body { color: #f1e8f0; background-color: #302637; padding: 1.3rem; border: 1px solid #7d6481; border-radius: 12px; font-family: Georgia, serif; line-height: 1.75; }",
+            ".markdown-body h1 { color: #f6d1bb; font-size: clamp(1.75rem, 5vw, 2.6rem); font-weight: 500; border-bottom: 1px solid #9b788e; padding-bottom: 0.4rem; }",
+            ".markdown-body h2 { color: #ead0e8; font-size: 1.25rem; font-weight: 500; }",
+            ".markdown-body h3 { color: #f3c8af; font-size: 1.05rem; }",
+            ".markdown-body blockquote { color: #f1dbea; background-color: #453249; border-left: 3px solid #c995aa; margin-inline: 0; padding: 0.45rem 0.85rem; font-style: italic; }",
+            ".markdown-body a { color: #f4bcdb; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #7d6481; }",
+            ".markdown-body th { background-color: #503b54; color: #f3d9ef; }",
+            ".markdown-body pre, .markdown-body code { background-color: #231b2a; color: #f1d2bd; }",
+            ".markdown-body pre { padding: 0.75rem; border-radius: 5px; }",
+            ".markdown-body hr { border: 0; border-top: 1px solid #9b788e; }"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Print and paper",
+      "recipes": [
+        {
+          "name": "Photocopy",
+          "rules": [
+            ".markdown-body { background-color: #ffffff; color: #111111; font-family: Arial, sans-serif; }",
+            ".markdown-body a { color: #111111; text-decoration: underline; }",
+            ".markdown-body th { background-color: #eeeeee; color: #111111; }",
+            ".markdown-body pre, .markdown-body code { background-color: #f1f1f1; color: #111111; }"
+          ]
+        },
+        {
+          "name": "Handout",
+          "rules": [
+            ".markdown-body { background-color: #ffffff; color: #242a32; font-family: system-ui, sans-serif; font-size: 0.95rem; line-height: 1.5; padding: 1rem; }",
+            ".markdown-body h1 { font-size: 1.6rem; border-bottom: 2px solid #2f435e; padding-bottom: 0.45rem; }",
+            ".markdown-body h2 { font-size: 1.15rem; color: #2f435e; }",
+            ".markdown-body h3 { font-size: 1rem; }",
+            ".markdown-body blockquote { border-left: 3px solid #647a90; padding-inline: 0.7rem; margin-inline: 0; }",
+            ".markdown-body th, .markdown-body td { border: 1px solid #acb7c5; padding: 0.35rem 0.6rem; }",
+            ".markdown-body th { text-align: left; background-color: #e7edf4; }",
+            ".markdown-body a { color: #2c547a; text-decoration: underline; }"
+          ]
+        },
+        {
+          "name": "Ledger Paper",
+          "rules": [
+            ".markdown-body { background-color: #f8f6e9; color: #2b382d; font-family: Georgia, serif; padding: 1.2rem; border: 1px solid #c5c5a5; line-height: 1.65; }",
+            ".markdown-body h1 { color: #384f39; font-size: 1.7rem; border-bottom: 3px double #70866c; padding-bottom: 0.35rem; }",
+            ".markdown-body h2 { color: #384f39; font-size: 1.15rem; }",
+            ".markdown-body h3 { font-family: system-ui, sans-serif; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.08em; }",
+            ".markdown-body th, .markdown-body td { border: 1px solid #a8b09a; padding: 0.4rem 0.6rem; }",
+            ".markdown-body th { color: #294132; background-color: #e0e8d7; text-align: left; }",
+            ".markdown-body td { background-color: #fcfbf2; }",
+            ".markdown-body blockquote { color: #405642; border-left: 3px solid #859881; padding-inline: 0.85rem; margin-inline: 0; }",
+            ".markdown-body a { color: #365a40; text-decoration: underline; }",
+            ".markdown-body pre, .markdown-body code { color: #314838; background-color: #e9eddf; }",
+            ".markdown-body pre { padding: 0.7rem; }"
+          ]
+        },
+        {
+          "name": "Risograph",
+          "rules": [
+            ".markdown-body { background-color: #fff5e5; color: #2e2e52; padding: 1.25rem; border: 2px solid #423c77; line-height: 1.65; }",
+            ".markdown-body h1 { color: #fff5e5; background-color: #423c77; font-size: clamp(1.65rem, 5vw, 2.55rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; padding: 0.5rem 0.65rem; border-bottom: 5px solid #d47886; }",
+            ".markdown-body h2 { color: #533c6c; border-bottom: 2px solid #d47886; padding-bottom: 0.35rem; font-size: 1.15rem; }",
+            ".markdown-body h3 { color: #783f54; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; }",
+            ".markdown-body blockquote { color: #64364b; background-color: #f7dce0; border-left: 4px solid #bd677b; margin-inline: 0; padding: 0.45rem 0.8rem; }",
+            ".markdown-body a { color: #5f458b; text-decoration: underline; }",
+            ".markdown-body th, .markdown-body td { border-bottom: 1px solid #b9a6bf; }",
+            ".markdown-body th { color: #35284e; background-color: #e9dcef; }",
+            ".markdown-body pre, .markdown-body code { color: #463468; background-color: #ede3f1; }",
+            ".markdown-body pre { padding: 0.75rem; border: 1px solid #b9a6bf; }",
+            ".markdown-body hr { border: 0; border-top: 3px double #a4677b; }"
+          ]
+        }
+      ]
+    }
+  ]
+}

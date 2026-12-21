@@ -159,6 +159,7 @@ func run() error {
 	mux.HandleFunc("/api/notes/preview", protect(previewNoteHandler, true))
 	mux.HandleFunc("/api/notes/tags", protect(updateNoteTagsHandler, true))
 	mux.HandleFunc("/api/tags", protect(tagsHandler, false))
+	registerMarkdownStylesRoute(mux)
 	registerDictionaryRoutes(mux)
 	mux.HandleFunc("/api/notes/color", protect(updateNoteColorHandler, true))
 	mux.HandleFunc("/api/notes/favorite", protect(favoriteNoteHandler, true))

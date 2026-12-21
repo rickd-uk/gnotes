@@ -143,6 +143,14 @@ Select notes in the panel to export one or more, or use **Export all**. Imports 
 
 The editor stores a Markdown representation of rich text so existing notes, search, and exports continue to work. Enter creates a visible paragraph break; Shift+Enter creates a line break. Notes containing Markdown that cannot be converted back exactly open in source editing to preserve their original text. The Markdown source preference is saved per account in the current browser.
 
+### Markdown styles
+
+Open **Controls → Markdown styles** on the web. Choose **All notes** for a global stylesheet, or choose a tag to style its notes. For a single account note, give it a unique tag in the web app and create a style for that tag. If several styles match, the global style applies first, followed by tag styles in alphabetical order.
+
+Choose a **Recipe category** and tap a recipe to try it instantly in the **Sample note preview**. The 36 recipes span eight categories and range from small heading and spacing changes to full themes. A recipe replaces the CSS draft for the current scope. Choose **Restore previous CSS** to recover the draft you had before trying recipes, or **Save style** to apply the draft to your notes. Tag previews include the saved global style underneath the draft.
+
+Use selectors such as `.markdown-body h2` to edit typography, colors, borders, and spacing. Clear the CSS and save to remove a style. Styles apply to rendered note bodies and previews. The standalone offline web reader displays Markdown source.
+
 ## Local development
 
 Requirements: Go 1.26.10 or later, a C compiler and OpenSSL development headers/libraries for SQLCipher. Release CI uses the patched Go version pinned in `go.mod`. Node.js is needed to rebuild or validate the bundled rich text editor. Use the Makefile to supply the native encryption and FTS5 build flags. For direct Go commands in this document, first export `CGO_ENABLED=1`, `GOFLAGS=-tags=sqlite_fts5` and `CGO_CFLAGS='-O2 -g -ftls-model=initial-exec'`. Release binaries require compatible glibc and OpenSSL 3; see ENCRYPTION.md.

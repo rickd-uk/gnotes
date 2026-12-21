@@ -2359,6 +2359,51 @@
       }
 
       .note-action-dialog button:hover { background: var(--accent-hover); }
+      .note-action-dialog.markdown-style-dialog { width: min(940px, calc(100% - 24px)); background: var(--paper); }
+      #markdown-style-form fieldset { display: grid; gap: 12px; padding: 0; border: 0; margin: 0; min-width: 0; }
+      #markdown-style-form label:not([hidden]) { display: grid; gap: 4px; }
+      #markdown-style-form :is(input, select, textarea) {
+        width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
+        background: var(--paper); color: var(--ink); font: inherit;
+      }
+      #markdown-style-form textarea { font: 0.9rem/1.5 monospace; resize: vertical; }
+      .markdown-style-workspace {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 20px;
+        grid-template-areas: "recipes preview" "source preview";
+      }
+      .markdown-style-recipes { grid-area: recipes; display: grid; gap: 8px; align-content: start; }
+      .markdown-style-source { grid-area: source; align-content: start; }
+      .markdown-style-preview {
+        grid-area: preview; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px;
+        min-width: 0; min-height: 0;
+      }
+      .markdown-style-preview h3 { margin: 0; font: inherit; font-weight: 600; }
+      .markdown-style-sample {
+        min-width: 0; max-height: min(52dvh, 460px); border: 1px solid var(--line); border-radius: 8px;
+        padding: 12px; overflow: auto; overscroll-behavior: contain;
+      }
+      #markdown-style-sample { max-height: none; overflow: visible; overflow-wrap: anywhere; }
+      #markdown-style-sample table { min-width: 0; }
+      #markdown-style-sample pre { overflow-x: auto; }
+      #markdown-style-form .markdown-style-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      #markdown-style-form button { margin: 0; }
+      #markdown-style-form button:disabled { opacity: 0.55; cursor: default; }
+      #markdown-style-form .markdown-style-secondary {
+        background: var(--paper); color: var(--ink); border: 1px solid var(--line); padding-inline: 12px;
+      }
+      #markdown-style-form .markdown-style-secondary:is(:hover, [aria-pressed="true"]) {
+        border-color: var(--accent); color: var(--accent); background: var(--paper);
+      }
+      #markdown-style-form button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+      #markdown-style-form button[hidden] { display: none; }
+      #markdown-style-form p { margin: 0; }
+      #markdown-style-status:not(:empty) { margin-top: 8px; }
+      #markdown-style-status + .markdown-style-actions { margin-top: 12px; }
+      #markdown-style-form #markdown-style-close { margin-left: auto; }
+      @media (max-width: 640px) {
+        .markdown-style-workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "recipes" "preview" "source"; }
+        .markdown-style-sample { max-height: 33dvh; }
+      }
       .todos-launch { display: flex; justify-content: flex-end; padding-bottom: 8px; }
       .note-action-dialog.todos-dialog { width: min(680px, calc(100% - 24px)); max-height: min(82dvh, 780px); }
       .todos-header, .todo-date-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -4708,6 +4753,7 @@
               <span>Link underlines</span><span class="tool-state" id="link-style-state">On</span>
             </button>
             <button class="link-style-toggle dictionary-ui" id="spelling-open" type="button" title="Open spellcheck settings, names and ignored words" aria-haspopup="dialog"><span>Spellcheck ›</span><span class="tool-state" id="spelling-state">On</span></button>
+            <button class="link-style-toggle" id="markdown-style-open" type="button" aria-haspopup="dialog">Markdown styles ›</button>
             </div>
             <div class="time-zone-control">
               <label for="note-time-zone">Time zone</label>
@@ -5018,6 +5064,40 @@
         <button type="button" id="todo-undo" hidden>Undo</button>
       </div>
       <div id="todo-list"></div>
+    </dialog>
+    <dialog class="note-action-dialog markdown-style-dialog" id="markdown-style-dialog" aria-labelledby="markdown-style-title">
+      <h2 id="markdown-style-title">Markdown styles</h2>
+      <form id="markdown-style-form">
+        <fieldset>
+          <div class="markdown-style-workspace">
+            <div class="markdown-style-recipes">
+              <label>Apply to <select id="markdown-style-target" aria-describedby="markdown-style-scope-help"></select></label>
+              <p id="markdown-style-scope-help">For one note, give it a unique tag.</p>
+              <label hidden>Tag <input id="markdown-style-tag" maxlength="128" spellcheck="false" autocomplete="off"></label>
+              <label>Recipe category <select id="markdown-style-category" disabled></select></label>
+              <p id="markdown-style-recipe-status" role="status"></p>
+              <div class="markdown-style-actions" id="markdown-style-recipes" aria-label="Style recipes" role="group"></div>
+              <div class="markdown-style-actions">
+                <button class="markdown-style-secondary" id="markdown-style-restore" type="button" hidden>Restore previous CSS</button>
+                <button class="markdown-style-secondary" id="markdown-style-recipe-retry" type="button" hidden>Retry recipes</button>
+              </div>
+            </div>
+            <section class="markdown-style-preview" aria-labelledby="markdown-style-preview-title">
+              <h3 id="markdown-style-preview-title">Sample note preview</h3>
+              <div class="markdown-style-sample" tabindex="0" role="region" aria-labelledby="markdown-style-preview-title">
+                <article class="note-content markdown-body" id="markdown-style-sample"></article>
+              </div>
+            </section>
+            <label class="markdown-style-source">CSS <textarea id="markdown-style-source" rows="6" maxlength="8192" placeholder=".markdown-body h2 { color: #1f5c57; }" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+          </div>
+        </fieldset>
+        <p id="markdown-style-status" role="status"></p>
+        <div class="markdown-style-actions">
+          <button type="submit" id="markdown-style-save" disabled>Save style</button>
+          <button type="button" id="markdown-style-retry" hidden>Retry</button>
+          <button class="markdown-style-secondary" type="button" id="markdown-style-close">Close</button>
+        </div>
+      </form>
     </dialog>
     <dialog class="note-action-dialog" id="todo-details" aria-labelledby="todo-detail-title">
       <h2 id="todo-detail-title">To-do details</h2>
@@ -5493,6 +5573,8 @@
     </section>
 
     <script src="/note-list.js"></script>
+    <script src="/markdown-styles.js"></script>
+    <script src="/markdown-style-settings.js"></script>
     <script src="/todos.js"></script>
     <script src="/rich-editor.js"></script>
     <script src="/features.js"></script>
@@ -6776,6 +6858,7 @@
 
       function showAuth(message = "") {
         todos.reset();
+        GnotesMarkdownStyleSettings.reset();
         authRequestVersion++;
         window.GnotesMFA?.reset();
         window.GnotesPassword?.reset();
@@ -6935,7 +7018,9 @@
         document.getElementById("auth-screen").hidden = true;
         document.getElementById("app-shell").hidden = true;
         document.getElementById("startup-screen").hidden = false;
-        const [notesResult, , draftResult] = await Promise.allSettled([loadNotes(), loadTrash(), loadDraft(), loadSpellingLists()]);
+        const [notesResult, , draftResult] = await Promise.allSettled([
+          loadNotes(), loadTrash(), loadDraft(), loadSpellingLists(), GnotesMarkdownStyleSettings.start(apiFetch),
+        ]);
         if (currentUser !== session) return;
         if (notesResult.status === "rejected") {
           showNotesLoadError("Could not display notes. Reload the page to try again.");
@@ -7579,7 +7664,7 @@
               <button class="note-privacy-toggle" type="button" onclick="GnotesPrivacy.lock(${n.id})" aria-label="Privacy-lock note" title="Privacy-lock note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
               <h2 class="${hasTitle ? "" : `fallback-title${canRoll ? " note-preview-title" : ""}`}">${escapeHTML(displayTitle)}</h2>
               ${(n.tags || []).length ? `<div class="note-tags" id="note-tags-${n.id}" aria-label="Note tags">${n.tags.map((tag, index) => `<button class="note-tag" type="button" data-tag="${escapeHTML(tag)}" data-short-label="#${escapeHTML(Array.from(tag).length > 10 ? Array.from(tag).slice(0, 10).join('') + '…' : tag)}" aria-label="#${escapeHTML(tag)}" title="#${escapeHTML(tag)}"${index >= 3 ? ' data-extra-tag hidden' : ''}><span class="note-tag-label">#${escapeHTML(tag)}</span></button>`).join("")}${n.tags.length > 3 ? `<button class="note-tags-toggle" type="button" aria-expanded="false" aria-controls="note-tags-${n.id}">+${n.tags.length - 3} more</button>` : ''}</div>` : ""}
-              <div class="note-content" id="note-content-${n.id}">${flavoredBody}</div>
+              <div class="note-content markdown-body" data-markdown-tags="${escapeHTML((n.tags || []).join(' ')).replaceAll('"', '&quot;')}" id="note-content-${n.id}">${flavoredBody}</div>
             </div>
         </article>`;
       }
@@ -9614,7 +9699,7 @@
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
             <div class="vim-editor" id="vim-editor-${id}" hidden></div>
-            <div class="note-content note-editor-preview" id="edit-preview-${id}" role="region" aria-label="Note preview" hidden></div>
+            <div class="note-content note-editor-preview markdown-body" data-markdown-tags="${escapeHTML((loadedNotes.get(id)?.tags || []).join(' ')).replaceAll('"', '&quot;')}" id="edit-preview-${id}" role="region" aria-label="Note preview" hidden></div>
             <div class="editor-footer">
             <div class="editor-note-actions"></div>
             <div class="editor-actions">
@@ -10716,6 +10801,10 @@
         closeViewMenu(); hideRichContext();
         document.getElementById('spelling-dialog').showModal();
         loadSpellingLists();
+      });
+      document.getElementById('markdown-style-open').addEventListener('click', () => {
+        closeViewMenu(); hideRichContext();
+        GnotesMarkdownStyleSettings.open();
       });
       document.getElementById('spelling-retry').addEventListener('click', loadSpellingLists);
       window.addEventListener('focus', () => { if (spellingReady && !spellingBusy) loadSpellingLists(); });
