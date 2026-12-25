@@ -84,6 +84,15 @@ func initSchema(filepath string) {
 	pinned INTEGER NOT NULL DEFAULT 0
   );
 
+  CREATE TABLE IF NOT EXISTS note_history (
+    note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    saved_at TEXT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    PRIMARY KEY (note_id, revision)
+  ) WITHOUT ROWID;
+
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -230,6 +239,21 @@ func initSchema(filepath string) {
 		AFTER UPDATE OF title, content ON notes
 		WHEN new.revision = old.revision AND (new.title IS NOT old.title OR new.content IS NOT old.content)
 		BEGIN UPDATE notes SET revision = old.revision + 1 WHERE id = new.id; END;`); err != nil {
+		log.Fatal(err)
+	}
+	// Store snapshots in the same transaction as the text update, including
+	// writes from mobile sync. The first snapshot predates history tracking.
+	if _, err := DB.Exec(`CREATE TRIGGER IF NOT EXISTS notes_record_history
+		AFTER UPDATE OF title, content ON notes
+		WHEN new.title IS NOT old.title OR new.content IS NOT old.content
+		BEGIN
+			INSERT INTO note_history (note_id, revision, title, content)
+				SELECT old.id, old.revision, coalesce(old.title, ''), coalesce(old.content, '')
+				WHERE NOT EXISTS (SELECT 1 FROM note_history WHERE note_id = old.id);
+			INSERT INTO note_history (note_id, revision, saved_at, title, content)
+				VALUES (new.id, CASE WHEN new.revision = old.revision THEN old.revision + 1 ELSE new.revision END,
+					strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), coalesce(new.title, ''), coalesce(new.content, ''));
+		END;`); err != nil {
 		log.Fatal(err)
 	}
 	ensureTableColumn("users", "role", "TEXT NOT NULL DEFAULT 'user'")

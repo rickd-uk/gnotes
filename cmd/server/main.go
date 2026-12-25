@@ -156,6 +156,7 @@ func run() error {
 	mux.HandleFunc("/api/notes/search", protect(searchNotesHandler, false))
 	mux.HandleFunc("/api/notes/search-page", protect(pagedSearchNotesHandler, false))
 	mux.HandleFunc("/api/notes/update", protect(updateNoteHandler, true))
+	mux.HandleFunc("/api/notes/history", protect(noteHistoryHandler, false))
 	mux.HandleFunc("/api/notes/preview", protect(previewNoteHandler, true))
 	mux.HandleFunc("/api/notes/tags", protect(updateNoteTagsHandler, true))
 	mux.HandleFunc("/api/tags", protect(tagsHandler, false))

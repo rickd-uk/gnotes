@@ -301,7 +301,7 @@
       .width-presets button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--paper)); border-color: var(--accent); color: var(--accent); }
       .width-reset { margin-top: 8px; }
       .quick-actions-help { margin: 6px 10px; color: var(--muted); font-size: .72rem; line-height: 1.45; }
-      .customize-note-buttons { flex: 0 0 100%; padding: 7px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--accent); text-align: left; font: inherit; font-size: .74rem; cursor: pointer; }
+      .customize-note-buttons, .note-history-action { flex: 0 0 100%; padding: 7px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--accent); text-align: left; font: inherit; font-size: .74rem; cursor: pointer; }
 
       .note-text-preview {
         display: grid;
@@ -2359,6 +2359,16 @@
       }
 
       .note-action-dialog button:hover { background: var(--accent-hover); }
+      .note-action-dialog.note-history-dialog { width: min(760px, calc(100% - 24px)); background: var(--paper); }
+      .note-history-toolbar, .note-history-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+      .note-history-toolbar label:not([hidden]) { display: grid; flex: 1 1 14rem; gap: 4px; min-width: 0; }
+      .note-history-toolbar select { min-height: 42px; max-width: 100%; font: inherit; }
+      .note-history-dialog [role="status"] { margin: 8px 0; }
+      .note-history-dialog button[hidden] { display: none; }
+      .note-history-dialog button:disabled { opacity: 0.6; cursor: default; }
+      .note-history-diff { margin: 4px 0 16px; max-height: 48dvh; overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+      .note-history-diff del { color: #861f25; background: #ffe4e3; text-decoration: none; }
+      .note-history-diff ins { color: #155734; background: #dbf5e1; text-decoration: none; }
       .note-action-dialog.markdown-style-dialog { width: min(940px, calc(100% - 24px)); background: var(--paper); }
       #markdown-style-form fieldset { display: grid; gap: 12px; padding: 0; border: 0; margin: 0; min-width: 0; }
       #markdown-style-form label:not([hidden]) { display: grid; gap: 4px; }
@@ -5053,6 +5063,22 @@
       </section>
     </main>
 
+    <dialog class="note-action-dialog note-history-dialog" id="note-history-dialog" aria-labelledby="note-history-title">
+      <h2 id="note-history-title">Note history</h2>
+      <div class="note-history-toolbar">
+        <label id="note-history-picker" hidden>Saved version <select id="note-history-version"></select></label>
+        <button id="note-history-more" type="button" hidden>Load older versions</button>
+      </div>
+      <p id="note-history-status" role="status"></p>
+      <div id="note-history-comparison" hidden>
+        <p>Changes from this version to the current note. − removed, + added.</p>
+        <pre class="note-history-diff" id="note-history-diff" tabindex="0" aria-label="Note changes"></pre>
+      </div>
+      <div class="note-history-actions">
+        <button id="note-history-restore" type="button" hidden>Restore this version</button>
+        <button id="note-history-close" type="button" autofocus>Close</button>
+      </div>
+    </dialog>
     <dialog class="note-action-dialog todos-dialog" id="todos-dialog" aria-labelledby="todos-title">
       <div class="todos-header">
         <h2 id="todos-title">To-dos</h2>
@@ -6338,8 +6364,7 @@
             if (element) quick.append(element);
           });
           divider.hidden = !safe.children.length || effectiveQuickActions.includes("delete");
-          const customize = menu.querySelector('.customize-note-buttons');
-          if (customize) menu.append(customize);
+          menu.querySelectorAll('.note-history-action, .customize-note-buttons').forEach(button => menu.append(button));
         });
       }
 
@@ -6897,6 +6922,8 @@
         actionToast.hidden = true;
         actionToast.replaceChildren();
         document.getElementById("note-action-dialog").close();
+        resetNoteHistory();
+        document.getElementById("note-history-dialog").close();
         document.getElementById("archive-remove-dialog").close();
         document.getElementById("rich-link-dialog").close();
         deletedNoteUndoId = null;
@@ -7656,6 +7683,7 @@
                 </svg>
                 <span class="visually-hidden">Delete note</span>
               </button>
+              <button class="note-history-action" type="button" onclick="openNoteHistory(${n.id})" aria-label="Note history">History…</button>
               <button class="customize-note-buttons" type="button" onclick="customizeNoteButtons()">Customize buttons…</button>
               </div>
             </div>
@@ -9813,6 +9841,226 @@
         document.querySelectorAll(".note-card.actions-expanded").forEach((openCard) => setNoteActionsOpen(openCard, false));
         if (shouldOpen) setNoteActionsOpen(card, true);
       }
+
+      const noteHistoryDialog = document.getElementById("note-history-dialog");
+      const noteHistoryPicker = document.getElementById("note-history-picker");
+      const noteHistoryVersion = document.getElementById("note-history-version");
+      const noteHistoryMore = document.getElementById("note-history-more");
+      const noteHistoryStatus = document.getElementById("note-history-status");
+      const noteHistoryComparison = document.getElementById("note-history-comparison");
+      const noteHistoryDiff = document.getElementById("note-history-diff");
+      const noteHistoryRestore = document.getElementById("note-history-restore");
+      const noteHistoryClose = document.getElementById("note-history-close");
+      let noteHistorySession = null;
+
+      function resetNoteHistory() {
+        noteHistorySession = null;
+        noteHistoryVersion.replaceChildren();
+        noteHistoryDiff.replaceChildren();
+        noteHistoryPicker.hidden = noteHistoryMore.hidden = noteHistoryComparison.hidden = noteHistoryRestore.hidden = true;
+        noteHistoryVersion.disabled = noteHistoryMore.disabled = noteHistoryRestore.disabled = noteHistoryClose.disabled = false;
+        noteHistoryStatus.textContent = "";
+      }
+
+      function openNoteHistory(id) {
+        if (noteHistoryDialog.open) return;
+        resetNoteHistory();
+        const card = document.getElementById(`note-${id}`);
+        if (card) setNoteActionsOpen(card, false);
+        const session = { id, owner: currentUser, before: null, request: 0, selected: null };
+        noteHistorySession = session;
+        noteHistoryDialog.showModal();
+        loadNoteHistory(session);
+      }
+
+      function isNoteHistoryOpen(session) {
+        return noteHistoryDialog.open && noteHistorySession === session && currentUser === session.owner;
+      }
+
+      async function fetchNoteHistory(session, filters) {
+        const response = await apiFetch("/api/notes/history?" + new URLSearchParams({ id: session.id, ...filters }));
+        if (response.status === 404) throw new Error("History for this note is unavailable.");
+        if (!response.ok) throw new Error("Could not load note history.");
+        return response.json();
+      }
+
+      async function loadNoteHistory(session) {
+        noteHistoryMore.disabled = true;
+        noteHistoryVersion.disabled = true;
+        noteHistoryRestore.disabled = true;
+        noteHistoryStatus.textContent = "Loading history…";
+        try {
+          const firstPage = session.before === null;
+          const data = await fetchNoteHistory(session, firstPage ? {} : { before: session.before });
+          if (!isNoteHistoryOpen(session)) return;
+          const entries = data.entries || [];
+          for (const entry of entries) {
+            const label = entry.saved_at ? new Date(entry.saved_at).toLocaleString([], {
+              dateStyle: "medium", timeStyle: "medium", timeZone: noteTimeZone(),
+            }) : "Before the first recorded edit";
+            noteHistoryVersion.add(new Option(label, entry.revision));
+            session.before = entry.revision;
+          }
+          noteHistoryPicker.hidden = !noteHistoryVersion.options.length;
+          noteHistoryMore.textContent = "Load older versions";
+          noteHistoryMore.hidden = !data.more;
+          if (noteHistoryPicker.hidden) {
+            noteHistoryStatus.textContent = "No edits recorded yet.";
+          } else {
+            if (firstPage && entries.length > 1) noteHistoryVersion.selectedIndex = 1;
+            await selectNoteHistoryVersion(session);
+          }
+        } catch (error) {
+          if (!isNoteHistoryOpen(session)) return;
+          noteHistoryStatus.textContent = error.message || "Could not load note history.";
+          noteHistoryMore.textContent = "Retry";
+          noteHistoryMore.hidden = false;
+        } finally {
+          if (isNoteHistoryOpen(session)) {
+            noteHistoryMore.disabled = false;
+            noteHistoryVersion.disabled = false;
+          }
+        }
+      }
+
+      function renderNoteHistoryDiff(version, current) {
+        const previous = `Title: ${version.title}\n\n${version.content}`.split("\n");
+        const latest = `Title: ${current.title}\n\n${current.content}`.split("\n");
+        let start = 0, previousEnd = previous.length, latestEnd = latest.length;
+        while (start < previousEnd && start < latestEnd && previous[start] === latest[start]) start++;
+        while (start < previousEnd && start < latestEnd && previous[previousEnd - 1] === latest[latestEnd - 1]) {
+          previousEnd--;
+          latestEnd--;
+        }
+
+        const chunks = [];
+        function append(kind, line) {
+          const prefix = kind === "del" ? "− " : kind === "ins" ? "+ " : "  ";
+          const last = chunks.at(-1);
+          if (last?.kind === kind) last.text += prefix + line + "\n";
+          else chunks.push({ kind, text: prefix + line + "\n" });
+        }
+        for (let index = 0; index < start; index++) append("", previous[index]);
+
+        const removed = previousEnd - start, added = latestEnd - start;
+        if (removed && added && (removed + 1) * (added + 1) <= 250000) {
+          // A bounded longest-common-subsequence table aligns unchanged lines.
+          const width = added + 1;
+          const matches = new Uint32Array((removed + 1) * width);
+          for (let row = removed - 1; row >= 0; row--) {
+            for (let column = added - 1; column >= 0; column--) {
+              const offset = row * width + column;
+              matches[offset] = previous[start + row] === latest[start + column]
+                ? 1 + matches[offset + width + 1]
+                : Math.max(matches[offset + width], matches[offset + 1]);
+            }
+          }
+          let row = 0, column = 0;
+          while (row < removed || column < added) {
+            const offset = row * width + column;
+            if (row < removed && column < added && previous[start + row] === latest[start + column]) {
+              append("", previous[start + row++]);
+              column++;
+            } else if (row < removed && (column === added || matches[offset + width] >= matches[offset + 1])) {
+              append("del", previous[start + row++]);
+            } else {
+              append("ins", latest[start + column++]);
+            }
+          }
+        } else {
+          for (let index = start; index < previousEnd; index++) append("del", previous[index]);
+          for (let index = start; index < latestEnd; index++) append("ins", latest[index]);
+        }
+        for (let index = previousEnd; index < previous.length; index++) append("", previous[index]);
+
+        const fragment = document.createDocumentFragment();
+        for (const chunk of chunks) {
+          if (chunk.kind) {
+            const element = document.createElement(chunk.kind);
+            element.textContent = chunk.text;
+            fragment.append(element);
+          } else {
+            fragment.append(chunk.text);
+          }
+        }
+        noteHistoryDiff.replaceChildren(fragment);
+        noteHistoryDiff.scrollTop = 0;
+      }
+
+      async function selectNoteHistoryVersion(session) {
+        const request = ++session.request;
+        session.selected = null;
+        noteHistoryRestore.hidden = noteHistoryComparison.hidden = true;
+        noteHistoryDiff.replaceChildren();
+        noteHistoryStatus.textContent = "Loading version…";
+        try {
+          const data = await fetchNoteHistory(session, { version: noteHistoryVersion.value });
+          if (!isNoteHistoryOpen(session) || request !== session.request) return;
+          const { current, version, revision, locked } = data;
+          const unchanged = current.title === version.title && current.content === version.content;
+          session.selected = { ...version, revision };
+          noteHistoryStatus.textContent = unchanged ? "This version matches the current note." :
+            locked ? "Unlock the note to restore this version." : "";
+          renderNoteHistoryDiff(version, current);
+          noteHistoryComparison.hidden = unchanged;
+          noteHistoryRestore.hidden = unchanged || locked;
+          noteHistoryRestore.disabled = false;
+        } catch (error) {
+          if (isNoteHistoryOpen(session) && request === session.request) {
+            noteHistoryStatus.textContent = error.message || "Could not load this version.";
+          }
+        }
+      }
+
+      async function restoreNoteHistoryVersion() {
+        const session = noteHistorySession;
+        if (!session?.selected || session.restoring) return;
+        if (pendingNoteEdits.has(session.id) || editingNoteId === session.id) {
+          noteHistoryStatus.textContent = "Finish saving your edits before restoring a version.";
+          return;
+        }
+        if (!confirm("Restore this version? The current version will stay in history.")) return;
+        session.restoring = true;
+        noteHistoryRestore.disabled = noteHistoryVersion.disabled = noteHistoryMore.disabled = noteHistoryClose.disabled = true;
+        noteHistoryStatus.textContent = "Restoring version…";
+        try {
+          const response = await apiFetch(`/api/notes/update?id=${session.id}`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(session.selected),
+          });
+          if (!isNoteHistoryOpen(session)) return;
+          if (!response.ok) {
+            if (response.status === 409 || response.status === 423 || response.status === 404) {
+              await selectNoteHistoryVersion(session);
+              noteHistoryStatus.textContent = "The note changed. Review the current comparison before restoring.";
+              return;
+            }
+            throw new Error("Could not restore this version.");
+          }
+          noteHistoryDialog.close();
+          await loadNotes();
+        } catch (error) {
+          if (isNoteHistoryOpen(session)) noteHistoryStatus.textContent = error.message || "Could not restore this version.";
+        } finally {
+          if (isNoteHistoryOpen(session)) {
+            session.restoring = false;
+            noteHistoryRestore.disabled = noteHistoryVersion.disabled = noteHistoryMore.disabled = noteHistoryClose.disabled = false;
+          }
+        }
+      }
+
+      noteHistoryVersion.addEventListener("change", () => selectNoteHistoryVersion(noteHistorySession));
+      noteHistoryMore.addEventListener("click", () => loadNoteHistory(noteHistorySession));
+      noteHistoryRestore.addEventListener("click", restoreNoteHistoryVersion);
+      noteHistoryClose.addEventListener("click", () => noteHistoryDialog.close());
+      noteHistoryDialog.addEventListener("cancel", event => {
+        if (noteHistorySession?.restoring) event.preventDefault();
+      });
+      noteHistoryDialog.addEventListener("close", () => {
+        if (noteHistoryDialog.open) return;
+        const id = noteHistorySession?.id;
+        resetNoteHistory();
+        document.querySelector(`#note-${id} .note-actions-toggle`)?.focus();
+      });
 
       async function copyNoteText(id, button, textOverride = null) {
         if (editingNoteId === id && textOverride === null) return copyEditedNoteText(id, button);

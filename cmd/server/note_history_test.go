@@ -1,0 +1,142 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+
+	"gnotes/internal/db"
+)
+
+func TestNoteHistory(t *testing.T) {
+	_, _, login, _ := recoveryFixture(t)
+	mustRecoveryExec(t, "INSERT INTO notes(id,user_id,title,content) VALUES (10,1,'Original','a')")
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/notes/history", protect(noteHistoryHandler, false))
+	mux.HandleFunc("/api/notes/update", protect(updateNoteHandler, true))
+	const path = "/api/notes/history?id=10"
+
+	read := func(suffix string) *httptest.ResponseRecorder {
+		t.Helper()
+		return authenticatedRequest(t, mux.ServeHTTP, http.MethodGet, path+suffix, "", login, false)
+	}
+	write := func(body string, status int) {
+		t.Helper()
+		got := authenticatedRequest(t, mux.ServeHTTP, http.MethodPut, "/api/notes/update?id=10", body, login, true)
+		if got.Code != status {
+			t.Fatalf("update returned %d, want %d: %s", got.Code, status, got.Body)
+		}
+	}
+	type historyPage struct {
+		Revision int64              `json:"revision"`
+		Entries  []noteHistoryEntry `json:"entries"`
+		Current  noteHistoryText    `json:"current"`
+		Version  noteHistoryText    `json:"version"`
+		More     bool               `json:"more"`
+	}
+	decode := func(suffix string) historyPage {
+		t.Helper()
+		response := read(suffix)
+		var data historyPage
+		if err := json.Unmarshal(response.Body.Bytes(), &data); err != nil || response.Code != http.StatusOK ||
+			response.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("history returned %d: %s", response.Code, response.Body)
+		}
+		return data
+	}
+	if data := decode(""); len(data.Entries) != 0 {
+		t.Fatalf("new note recorded history before any edits: %+v", data)
+	}
+
+	write(`{"title":"Updated","content":"b","revision":0}`, http.StatusNoContent)
+	write(`{"title":"Updated","content":"b","revision":0}`, http.StatusNoContent)
+	write(`{"title":"Updated","content":"b","revision":1}`, http.StatusNoContent)
+	data := decode("")
+	if len(data.Entries) != 2 || data.Revision != 2 ||
+		data.Entries[0].Revision != 1 || data.Entries[0].SavedAt == "" ||
+		data.Entries[1] != (noteHistoryEntry{Revision: 0}) {
+		t.Fatalf("unexpected recorded revisions: %+v", data)
+	}
+	data = decode("&version=0")
+	if data.Version != (noteHistoryText{Title: "Original", Content: "a"}) ||
+		data.Current != (noteHistoryText{Title: "Updated", Content: "b"}) {
+		t.Fatalf("unexpected version comparison: %+v", data)
+	}
+	write(`{"title":"Original","content":"a","revision":1}`, http.StatusConflict)
+	write(`{"title":"Original","content":"a","revision":2}`, http.StatusNoContent)
+	if data := decode("&version=1"); data.Current.Content != "a" || data.Version.Content != "b" {
+		t.Fatalf("restore lost the replaced version: %+v", data)
+	}
+
+	// Maintenance writes use the text-revision trigger rather than incrementing
+	// the revision in the SQL statement.
+	for range 31 {
+		mustRecoveryExec(t, "UPDATE notes SET content=content || '!' WHERE id=10")
+	}
+	page := decode("")
+	if len(page.Entries) != 30 || !page.More || page.Entries[0].Revision != 34 {
+		t.Fatalf("unexpected first history page: %+v", page)
+	}
+	page = decode("&before=5")
+	if len(page.Entries) != 4 || page.More || page.Entries[0].Revision != 4 || page.Entries[3].Revision != 0 {
+		t.Fatalf("unexpected older history page: %+v", page)
+	}
+
+	other := httptest.NewRecorder()
+	noteHistoryHandler(other, tagsTestRequest(http.MethodGet, path+"&version=0", nil, 2))
+	if other.Code != http.StatusNotFound {
+		t.Fatalf("cross-account history returned %d", other.Code)
+	}
+	mustRecoveryExec(t, "UPDATE notes SET privacy_locked=1 WHERE id=10")
+	if got := read("&version=0"); got.Code != http.StatusNotFound {
+		t.Fatalf("private history returned %d", got.Code)
+	}
+	mustRecoveryExec(t, "UPDATE notes SET privacy_locked=0, deleted_at=CURRENT_TIMESTAMP WHERE id=10")
+	if got := read(""); got.Code != http.StatusNotFound {
+		t.Fatalf("trashed note history returned %d", got.Code)
+	}
+	mustRecoveryExec(t, "DELETE FROM notes WHERE id=10")
+	var count int
+	if err := db.DB.QueryRow("SELECT count(*) FROM note_history WHERE note_id=10").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("history remained after permanent deletion: count=%d, err=%v", count, err)
+	}
+}
+
+func TestNoteHistoryBrowser(t *testing.T) {
+	if os.Getenv("GNOTES_BROWSER_CHECK") != "1" {
+		t.Skip("optional local Chromium check")
+	}
+	recoveryFixture(t)
+	mustRecoveryExec(t, "INSERT INTO notes(id,user_id,title,content,created_at) VALUES (10,1,'History browser','First line',CURRENT_TIMESTAMP)")
+	mustRecoveryExec(t, "UPDATE notes SET content=? WHERE id=10", "First line\n<em>Added line</em>")
+	mux := vimBrowserMux()
+	mux.HandleFunc("/api/notes/history", protect(noteHistoryHandler, false))
+	server := httptest.NewServer(securityHeaders(mux))
+	t.Cleanup(server.Close)
+
+	browser := newRecoveryBrowser(t)
+	browser.navigate(server.URL)
+	browser.wait(`!document.getElementById('auth-screen').hidden`)
+	browser.script(`document.getElementById('auth-username').value='rick'; document.getElementById('auth-password').value='original password'; document.getElementById('auth-form').requestSubmit();`)
+	browser.wait(`loadedNotes.has(10) && !notesLoading`)
+	browser.script(`
+		const action = document.querySelector('#note-10 button[aria-label="Note history"]');
+		if (action.getClientRects().length || noteHistoryDialog.open) throw new Error('History visible before opening the menu');
+		document.querySelector('#note-10 .note-actions-toggle').click();
+		if (!action.getClientRects().length) throw new Error('History action missing from menu');
+		action.click();
+	`)
+	browser.wait(`noteHistoryDialog.open && !noteHistoryRestore.hidden && noteHistoryVersion.options.length === 2`)
+	browser.script(`
+		if (!noteHistoryDiff.querySelector('ins')?.textContent.includes('<em>Added line</em>') || noteHistoryDiff.querySelector('em')) throw new Error('Comparison did not display literal source');
+		window.confirm = () => true;
+		noteHistoryRestore.click();
+	`)
+	browser.wait(`!noteHistoryDialog.open && !notesLoading && loadedNotes.get(10).content === 'First line'`)
+	browser.script(`openNoteHistory(10);`)
+	browser.wait(`noteHistoryDialog.open && noteHistoryVersion.options.length === 3 && !noteHistoryRestore.hidden`)
+	browser.script(`if (!noteHistoryDiff.querySelector('del')?.textContent.includes('Added line')) throw new Error('Replaced version missing after restore'); noteHistoryRestore.click();`)
+	browser.wait(`!noteHistoryDialog.open && !notesLoading && loadedNotes.get(10).content.includes('Added line')`)
+}
