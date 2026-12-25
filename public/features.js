@@ -39,15 +39,29 @@ window.GnotesFeatures = (() => {
   const advancedMenuSection = advanced.parentElement;
   dialog.querySelector('.feature-choices').after(advanced);
   advancedMenuSection.remove();
+  const theme = document.getElementById('feature-theme');
+  const brightness = document.getElementById('feature-brightness');
+  const brightnessValue = document.getElementById('feature-brightness-value');
+  function previewBrightness(value) {
+    const percent = `${value}%`;
+    document.documentElement.style.setProperty('--theme-brightness', percent);
+    brightnessValue.value = percent;
+  }
+  function syncTheme() {
+    theme.value = prefs.theme || 'light';
+    document.documentElement.dataset.theme = theme.value;
+    brightness.closest('label').hidden = theme.value === 'light';
+    brightness.value = prefs.theme_brightness ?? 50;
+    previewBrightness(brightness.value);
+  }
   function syncControls() {
     dialog.querySelectorAll('[data-feature]').forEach(input => { input.checked = enabled(input.dataset.feature); });
-    document.getElementById('feature-theme').value = prefs.theme || 'light';
+    syncTheme();
     document.getElementById('features-open').setAttribute('aria-label', `More features: ${Object.keys(groups).every(enabled) ? 'Full mode' : Object.keys(groups).some(enabled) ? 'Custom mode' : 'Simple mode'}`);
   }
   function apply(next) {
     prefs = { ...next };
     for (const key of Object.keys(groups)) document.body.setAttribute(`data-feature-${key}`, enabled(key) ? 'on' : 'off');
-    document.documentElement.dataset.theme = prefs.theme || 'light';
     syncControls();
     document.getElementById("font-settings").open = !enabled("appearance");
   }
@@ -73,7 +87,7 @@ window.GnotesFeatures = (() => {
     busy = true;
     revision++;
     dialog.querySelectorAll('input,button').forEach(el => { el.disabled = true; });
-    document.getElementById('feature-theme').disabled = true;
+    theme.disabled = brightness.disabled = true;
     const status = document.getElementById('features-status');
     status.textContent = 'Saving…';
     try {
@@ -81,15 +95,20 @@ window.GnotesFeatures = (() => {
       if (!response.ok) throw new Error('Could not save. Please try again.');
       const next = await response.json();
       if (currentUser !== owner) return;
-      apply(next);
-      await reconcile();
+      if (change.theme || change.theme_brightness !== undefined) {
+        prefs = { ...prefs, theme: next.theme, theme_brightness: next.theme_brightness };
+        syncTheme();
+      } else {
+        apply(next);
+        await reconcile();
+      }
       status.textContent = 'Saved for your account.';
     } catch (error) {
       if (currentUser === owner) { syncControls(); status.textContent = error.message; showNoteActionToast(error.message); }
     } finally {
       busy = false;
       dialog.querySelectorAll('input,button').forEach(el => { el.disabled = false; });
-      document.getElementById('feature-theme').disabled = false;
+      theme.disabled = brightness.disabled = false;
     }
   }
   async function refresh() {
@@ -114,6 +133,9 @@ window.GnotesFeatures = (() => {
     refresh();
   }
   dialog.addEventListener('change', event => { if (event.target.dataset.feature) save({feature:event.target.dataset.feature, enabled:event.target.checked}); });
+  theme.addEventListener('change', () => save({theme: theme.value}));
+  brightness.addEventListener('input', () => previewBrightness(brightness.value));
+  brightness.addEventListener('change', () => save({theme_brightness: brightness.valueAsNumber}));
   dialog.querySelector('#features-full').onclick = () => save({mode:'full'});
   dialog.querySelector('#features-simple').onclick = () => save({mode:'simple'});
   dialog.querySelector('#features-close').onclick = () => dialog.close();

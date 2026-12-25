@@ -20,7 +20,7 @@ func TestFeaturePreferencesDefaultsPersistenceAndIsolation(t *testing.T) {
 		}
 		return prefs
 	}
-	if prefs := get(login); !prefs.Organization || !prefs.AdvancedEditing || prefs.Theme != "light" {
+	if prefs := get(login); !prefs.Organization || !prefs.AdvancedEditing || prefs.Theme != "light" || prefs.ThemeBrightness != 50 {
 		t.Fatal("existing admin lost Full mode", prefs)
 	}
 	existing, err := loadFeaturePreferences(2)
@@ -47,21 +47,21 @@ func TestFeaturePreferencesDefaultsPersistenceAndIsolation(t *testing.T) {
 	if got := authenticatedRequest(t, handler, "PUT", "/api/features", `{"mode":"full"}`, user, false); got.Code != 403 {
 		t.Fatal("missing CSRF accepted", got.Code)
 	}
-	for _, body := range []string{`{}`, `{"mode":"invalid"}`, `{"feature":"organization","enabled":null}`, `{"feature":"user_id","enabled":true}`, `{"feature":"organization","enabled":true,"mode":"full"}`, `{"theme":"unknown"}`, `{"mode":"full"} {}`, `{"mode":"full","user_id":1}`} {
+	for _, body := range []string{`{}`, `{"mode":"invalid"}`, `{"feature":"organization","enabled":null}`, `{"feature":"user_id","enabled":true}`, `{"feature":"organization","enabled":true,"mode":"full"}`, `{"theme":"unknown"}`, `{"theme_brightness":-1}`, `{"theme_brightness":101}`, `{"theme_brightness":null}`, `{"theme":"forest","theme_brightness":25}`, `{"mode":"full"} {}`, `{"mode":"full","user_id":1}`} {
 		if got := authenticatedRequest(t, handler, "PUT", "/api/features", body, user, true); got.Code != 400 {
 			t.Fatalf("accepted invalid %s: %d", body, got.Code)
 		}
 	}
-	for _, body := range []string{`{"feature":"organization","enabled":true}`, `{"theme":"dark"}`} {
+	for _, body := range []string{`{"feature":"organization","enabled":true}`, `{"theme":"dark"}`, `{"theme":"forest"}`, `{"theme_brightness":0}`} {
 		if got := authenticatedRequest(t, handler, "PUT", "/api/features", body, user, true); got.Code != 200 {
 			t.Fatalf("save: %d %s", got.Code, got.Body.String())
 		}
 	}
 	prefs := get(user)
-	if !prefs.Organization || prefs.WritingTools || prefs.Theme != "dark" {
+	if !prefs.Organization || prefs.WritingTools || prefs.Theme != "forest" || prefs.ThemeBrightness != 0 {
 		t.Fatal("individual choices not retained", prefs)
 	}
-	if get(login).Theme != "light" {
+	if other := get(login); other.Theme != "light" || other.ThemeBrightness != 50 {
 		t.Fatal("settings leaked to another account")
 	}
 	authenticatedRequest(t, handler, "PUT", "/api/features", `{"mode":"full"}`, user, true)
@@ -69,7 +69,7 @@ func TestFeaturePreferencesDefaultsPersistenceAndIsolation(t *testing.T) {
 		t.Fatal("Full mode incomplete", p)
 	}
 	authenticatedRequest(t, handler, "PUT", "/api/features", `{"mode":"simple"}`, user, true)
-	if p := get(user); p.Organization || p.AdvancedEditing || p.OfflineReading || p.Theme != "dark" {
+	if p := get(user); p.Organization || p.AdvancedEditing || p.OfflineReading || p.Theme != "forest" || p.ThemeBrightness != 0 {
 		t.Fatal("Simple defaults failed", p)
 	}
 	// A new login reads settings from SQLite, independent of browser state.
@@ -77,7 +77,7 @@ func TestFeaturePreferencesDefaultsPersistenceAndIsolation(t *testing.T) {
 	var profile struct {
 		Features featurePreferences `json:"features"`
 	}
-	if err := json.Unmarshal(response.Body.Bytes(), &profile); err != nil || profile.Features.Theme != "dark" || profile.Features.Organization {
+	if err := json.Unmarshal(response.Body.Bytes(), &profile); err != nil || profile.Features.Theme != "forest" || profile.Features.ThemeBrightness != 0 || profile.Features.Organization {
 		t.Fatal("profile did not persist preferences", err, response.Body.String())
 	}
 	var count int

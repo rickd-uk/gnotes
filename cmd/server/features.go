@@ -24,6 +24,7 @@ type featurePreferences struct {
 	AdvancedEditing bool   `json:"advanced_editing"`
 	OfflineReading  bool   `json:"offline_reading"`
 	Theme           string `json:"theme"`
+	ThemeBrightness int    `json:"theme_brightness"`
 }
 
 func featurePreferencesHandler(w http.ResponseWriter, r *http.Request) {
@@ -45,10 +46,11 @@ func featurePreferencesHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var change struct {
-			Mode    string `json:"mode"`
-			Feature string `json:"feature"`
-			Enabled *bool  `json:"enabled"`
-			Theme   string `json:"theme"`
+			Mode       string `json:"mode"`
+			Feature    string `json:"feature"`
+			Enabled    *bool  `json:"enabled"`
+			Theme      string `json:"theme"`
+			Brightness *int   `json:"theme_brightness"`
 		}
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
 		decoder.DisallowUnknownFields()
@@ -63,16 +65,19 @@ func featurePreferencesHandler(w http.ResponseWriter, r *http.Request) {
 		var query string
 		var value any
 		switch {
-		case (change.Mode == "simple" || change.Mode == "full") && change.Feature == "" && change.Enabled == nil && change.Theme == "":
+		case (change.Mode == "simple" || change.Mode == "full") && change.Feature == "" && change.Enabled == nil && change.Theme == "" && change.Brightness == nil:
 			query = `UPDATE feature_preferences SET organization=?, writing_tools=?, note_controls=?, appearance=?, advanced_editing=?, offline_reading=? WHERE user_id=?`
 			value = change.Mode == "full"
-		case featureColumns[change.Feature] && change.Enabled != nil && change.Mode == "" && change.Theme == "":
+		case featureColumns[change.Feature] && change.Enabled != nil && change.Mode == "" && change.Theme == "" && change.Brightness == nil:
 			// Column names come exclusively from the fixed allowlist above.
 			query = `UPDATE feature_preferences SET ` + change.Feature + `=? WHERE user_id=?`
 			value = *change.Enabled
-		case (change.Theme == "light" || change.Theme == "dark") && change.Mode == "" && change.Feature == "" && change.Enabled == nil:
+		case (change.Theme == "light" || change.Theme == "dark" || change.Theme == "forest") && change.Mode == "" && change.Feature == "" && change.Enabled == nil && change.Brightness == nil:
 			query = `UPDATE feature_preferences SET theme=? WHERE user_id=?`
 			value = change.Theme
+		case change.Brightness != nil && *change.Brightness >= 0 && *change.Brightness <= 100 && change.Mode == "" && change.Feature == "" && change.Enabled == nil && change.Theme == "":
+			query = `UPDATE feature_preferences SET theme_brightness=? WHERE user_id=?`
+			value = *change.Brightness
 		default:
 			http.Error(w, "Invalid preference", 400)
 			return
@@ -109,8 +114,8 @@ func featurePreferencesHandler(w http.ResponseWriter, r *http.Request) {
 
 func loadFeaturePreferences(userID int) (featurePreferences, error) {
 	// Missing rows identify accounts created before Simple mode.
-	prefs := featurePreferences{true, true, true, true, true, true, "light"}
-	err := db.DB.QueryRow(`SELECT organization,writing_tools,note_controls,appearance,advanced_editing,offline_reading,theme FROM feature_preferences WHERE user_id=?`, userID).Scan(&prefs.Organization, &prefs.WritingTools, &prefs.NoteControls, &prefs.Appearance, &prefs.AdvancedEditing, &prefs.OfflineReading, &prefs.Theme)
+	prefs := featurePreferences{true, true, true, true, true, true, "light", 50}
+	err := db.DB.QueryRow(`SELECT organization,writing_tools,note_controls,appearance,advanced_editing,offline_reading,theme,theme_brightness FROM feature_preferences WHERE user_id=?`, userID).Scan(&prefs.Organization, &prefs.WritingTools, &prefs.NoteControls, &prefs.Appearance, &prefs.AdvancedEditing, &prefs.OfflineReading, &prefs.Theme, &prefs.ThemeBrightness)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = nil
 	}

@@ -57,7 +57,8 @@ func initSchema(filepath string) {
     appearance INTEGER NOT NULL DEFAULT 1,
     advanced_editing INTEGER NOT NULL DEFAULT 1,
     offline_reading INTEGER NOT NULL DEFAULT 1,
-    theme TEXT NOT NULL DEFAULT 'light'
+    theme TEXT NOT NULL DEFAULT 'light',
+    theme_brightness INTEGER NOT NULL DEFAULT 50
   );
 
   CREATE TABLE IF NOT EXISTS privacy_settings (
@@ -234,6 +235,7 @@ func initSchema(filepath string) {
 	ensureColumn("rendered_content", "TEXT")
 	ensureColumn("revision", "INTEGER NOT NULL DEFAULT 0")
 	ensureTableColumn("drafts", "revision", "INTEGER NOT NULL DEFAULT 0")
+	ensureTableColumn("feature_preferences", "theme_brightness", "INTEGER NOT NULL DEFAULT 50")
 	// Also invalidate text revisions for maintenance writes outside the API.
 	if _, err := DB.Exec(`CREATE TRIGGER IF NOT EXISTS notes_text_revision
 		AFTER UPDATE OF title, content ON notes

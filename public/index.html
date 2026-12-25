@@ -147,7 +147,7 @@
         top: calc(100% + 7px);
         right: 0;
         display: none;
-        width: min(300px, calc(100vw - 32px));
+        width: min(336px, calc(100vw - 32px));
         max-height: calc(100dvh - 88px);
         overflow-y: auto;
         padding: 6px;
@@ -2901,7 +2901,9 @@
         border: 1px solid var(--line);
         border-radius: 6px;
         font-size: 0.72rem;
+        overflow-wrap: anywhere;
       }
+      .display-options .link-style-toggle > span:first-child { min-width: 0; }
       .display-options .tool-state { flex: 0 0 auto; }
       .display-options button[aria-pressed="true"] { background: #e6eee9; }
       .font-settings { margin: 0 10px 8px; border: 1px solid var(--line); border-radius: 6px; }
@@ -4189,7 +4191,6 @@
           top: var(--controls-menu-top, 88px);
           left: var(--controls-menu-left, 16px);
           right: auto;
-          width: min(280px, calc(100vw - 32px));
           max-height: calc(100dvh - var(--controls-menu-top, 88px) - 16px);
         }
         .tool-visibility {
@@ -4404,7 +4405,7 @@
           bottom: 0;
           left: 0;
           display: flex;
-          width: min(300px, calc(100vw - 48px));
+          width: min(360px, calc(100vw - 16px));
           max-height: none;
           flex-direction: column;
           padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
@@ -4770,7 +4771,11 @@
             </div>
             <p class="quick-actions-help" id="quick-actions-help">Pick up to 4. More in ⋯.</p>
           </section>
-          <label class="feature-theme-control">Appearance<select id="feature-theme" aria-label="Light or dark appearance" onchange="GnotesFeatures.save({theme:this.value})"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <label class="feature-theme-control">Appearance<select id="feature-theme"><option value="light">Light</option><option value="dark">Dark Slate</option><option value="forest">Dark Forest</option></select></label>
+          <label class="feature-theme-control feature-brightness-control" hidden>
+            <span>Dark theme brightness <output id="feature-brightness-value" for="feature-brightness">50%</output></span>
+            <input id="feature-brightness" type="range" min="0" max="100" step="1" value="50" aria-label="Dark theme brightness">
+          </label>
           <section class="controls-group" aria-label="Appearance">
             <h2 class="controls-group-title">Display</h2>
             <div class="display-options" role="group" aria-label="Display options">
