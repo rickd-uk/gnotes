@@ -75,7 +75,26 @@ func TestIncrementalNoteRenderingBrowser(t *testing.T) {
               const toggle=document.getElementById('edit-rich-format-toggle-'+note.id),toolbar=document.getElementById('rich-editor-'+note.id+'-toolbar');
               if(!richEdit||toggle.hidden||toggle.getAttribute('aria-expanded')!==String(enabled)||toolbar.hidden===enabled)throw new Error('Lazy rich toolbar used stale settings');
             }else if(richEdit||getComputedStyle(body).display==='none')throw new Error('Lazy source editor unavailable');
+            if(i<2){
+              const button=card.querySelector('.editor-expand-toggle'), original=card.getBoundingClientRect();
+              const adapter=richEdit;
+              title.value += ' unsaved';
+              button.click();
+              const full=card.getBoundingClientRect(), viewport=visualViewport;
+              if(Math.abs(full.top-viewport.offsetTop)>1||Math.abs(full.left-viewport.offsetLeft)>1||
+                Math.abs(full.width-viewport.width)>1||Math.abs(full.height-viewport.height)>1)throw new Error('Expanded editor does not fill the viewport: '+JSON.stringify(full));
+              if(innerWidth<=560&&getComputedStyle(document.getElementById('primary-navigation')).visibility!=='hidden')throw new Error('Mobile navigation overlaps expanded editor');
+              if(button.getAttribute('aria-label')!=='Return to regular size')throw new Error('Return control missing');
+              button.click();
+              const restored=card.getBoundingClientRect();
+              if(Math.abs(restored.width-original.width)>1||Math.abs(restored.height-original.height)>1||
+                title.value!==note.title+' unsaved'||richEdit!==adapter)throw new Error('Returning to regular size disturbed the editor');
+              if(button.getAttribute('aria-label')!=='Expand to full screen')throw new Error('Expand control missing');
+              title.value=note.title;
+              button.click();
+            }
             setNotePreview(note.id,true);close();closed();
+            if(card.classList.contains('is-editor-expanded'))throw new Error('Closed note retained full-screen state');
           }
           applyEditorMode(false);
           note.content='| One | Two |\n| --- | --- |\n| A | B |';

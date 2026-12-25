@@ -121,6 +121,23 @@ func TestNoteHistoryBrowser(t *testing.T) {
 	browser.wait(`!document.getElementById('auth-screen').hidden`)
 	browser.script(`document.getElementById('auth-username').value='rick'; document.getElementById('auth-password').value='original password'; document.getElementById('auth-form').requestSubmit();`)
 	browser.wait(`loadedNotes.has(10) && !notesLoading`)
+	browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride",
+		"params": map[string]any{"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": false}})
+	browser.script(`
+		quickActions = ['delete', 'favorite', 'archive'];
+		refreshQuickActions();
+		applyEditorMode(true);
+		openNoteEditor(10);
+		const footer = document.querySelector('#note-10 .editor-footer');
+		if (footer.querySelector('.note-history-action').getClientRects().length) throw new Error('History visible in editor footer');
+		const quick = footer.querySelector('.note-quick-actions button').getBoundingClientRect();
+		const tool = [...footer.querySelectorAll('.note-safe-actions button')].find(button => button.getClientRects().length).getBoundingClientRect();
+		if (Math.abs(quick.top + quick.height / 2 - tool.top - tool.height / 2) > 1) throw new Error('Editor toolbar icons are misaligned');
+		const customize = footer.querySelector('.customize-note-buttons').getBoundingClientRect();
+		if (Math.abs(quick.top + quick.height / 2 - customize.top - customize.height / 2) > 1) throw new Error('Editor toolbar text is misaligned');
+		updateNote(10);
+	`)
+	browser.wait(`editingNoteId === null && !notesLoading`)
 	browser.script(`
 		const action = document.querySelector('#note-10 button[aria-label="Note history"]');
 		if (action.getClientRects().length || noteHistoryDialog.open) throw new Error('History visible before opening the menu');

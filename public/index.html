@@ -507,6 +507,12 @@
       .editor-title-row { display: flex; gap: 12px; align-items: center; flex: 0 0 auto; }
       .editor-title-row > input { flex: 1; min-width: 0; }
       .note-card.is-editing .editor-title-row > .edit-title { flex: 1; min-width: 0; }
+      .editor-expand-toggle { flex: 0 0 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+      .editor-expand-toggle:hover, .editor-expand-toggle:focus-visible { background: #e9e4da; }
+      .editor-expand-toggle .icon { width: 20px; height: 20px; }
+      .editor-expand-toggle .restore-size-icon,
+      .is-editor-expanded .editor-expand-toggle .expand-size-icon { display: none; }
+      .is-editor-expanded .editor-expand-toggle .restore-size-icon { display: block; }
       .vim-toggle {
         flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 6px 10px;
         border: 1px solid var(--line); border-radius: 7px;
@@ -2590,12 +2596,15 @@
       .note-card.is-editing:has(.note-color-menu:not([hidden])) { overflow: visible; }
       .editor-footer .note-tools,
       .editor-footer .note-color-menu { top: auto; bottom: calc(100% + 8px); }
+      .editor-footer .note-history-action { display: none; }
 
       @media (min-width: 1024px) {
+        .editor-footer .editor-note-actions { min-width: 0; max-width: 100%; }
         .note-card.is-editing .editor-footer .note-actions {
           flex: 1 1 100%;
           min-width: 0;
           flex-wrap: wrap;
+          align-items: flex-start;
         }
         .note-card.is-editing .editor-footer .note-actions-toggle { display: none; }
         .note-card.is-editing .editor-footer .note-tools {
@@ -2696,6 +2705,17 @@
         transform: translate(-50%, -50%);
         transition: none;
       }
+
+      #notes-list .note-card.is-editing.is-editor-expanded {
+        top: calc(var(--edit-viewport-top, 0px) + var(--edit-viewport-height, 100dvh) / 2);
+        width: var(--edit-viewport-width, 100vw);
+        height: var(--edit-viewport-height, 100dvh);
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .note-card.is-editing.is-editor-expanded .vim-editor .cm-scroller { max-height: none; }
 
       .date-group.is-collapsed .note-card.is-editing { display: flex; }
 
@@ -4610,6 +4630,7 @@
           box-shadow: 0 -4px 18px rgba(51, 45, 35, 0.08);
         }
         #primary-navigation > * { flex: 0 0 46px; min-width: 0; }
+        body:has(.note-card.is-editing.is-editor-expanded) #primary-navigation { visibility: hidden; }
         #primary-navigation .view-control { position: static; }
         #primary-navigation .view-toggle,
         #primary-navigation .search-toggle,
@@ -9635,6 +9656,18 @@
         document.documentElement.style.setProperty("--edit-viewport-height", `${viewport?.height || innerHeight}px`);
       }
 
+      function toggleNoteEditorSize(button) {
+        const card = button.closest(".note-card.is-editing");
+        if (!card) return;
+        const expanded = card.classList.toggle("is-editor-expanded");
+        const label = expanded ? "Return to regular size" : "Expand to full screen";
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        const textarea = card.querySelector(".edit-content");
+        if (textarea.getClientRects().length) resizeTextareaToContent(textarea);
+        hideRichContext();
+      }
+
       function setNotePreview(id, enabled) {
         const editor = document.getElementById(`note-editor-${id}`);
         const preview = document.getElementById(`edit-preview-${id}`);
@@ -9699,7 +9732,7 @@
         setNotePreview(editingNoteId, false);
         const card = document.getElementById(`note-${editingNoteId}`);
         if (!card) return;
-        card.classList.remove("is-editing");
+        card.classList.remove("is-editing", "is-editor-expanded");
         card.removeAttribute("role");
         card.removeAttribute("aria-modal");
         card.removeAttribute("aria-label");
@@ -9725,6 +9758,10 @@
             <div class="editor-title-row">
               <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
               <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
+              <button class="editor-expand-toggle" type="button" onclick="toggleNoteEditorSize(this)" aria-label="Expand to full screen" title="Expand to full screen">
+                <svg class="icon expand-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+                <svg class="icon restore-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
+              </button>
             </div>
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
