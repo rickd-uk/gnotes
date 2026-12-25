@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,6 +26,22 @@ func TestEditorInputBrowser(t *testing.T) {
 	browser.call("POST", "/element/"+id+"/value", map[string]string{"text": " https://example.org "})
 	browser.script(`const links=inputCheck.editor.view.dom.querySelectorAll('a');if(links.length!==2||links[0].textContent!=='First'||links[1].textContent!=='https://example.org')throw new Error('Link formatting continued across the separating space: '+inputCheck.editor.view.dom.innerHTML);`)
 	browser.script(`inputCheck.setMarkdown(inputCheck.getMarkdown());const links=inputCheck.editor.view.dom.querySelectorAll('a');if(links.length!==2||links[0].href===links[1].href)throw new Error('Reopening merged URLs');window.openedLinks=[];window.open=(...args)=>openedLinks.push(args);links[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));if(openedLinks.length)throw new Error('Editing click opened a page');links[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));if(openedLinks[0]?.[0]!=='https://example.com/')throw new Error('Ctrl-click did not open the URL');inputCheck.editor.commands.setTextSelection(2);inputCheck.format('link');if(!document.getElementById('rich-link-dialog').open||document.getElementById('rich-link-open').hidden)throw new Error('Link actions unavailable');document.getElementById('rich-link-open').click();if(openedLinks.length!==2)throw new Error('Open link action failed');document.getElementById('rich-link-cancel').click();`)
+	const namedLink = "[Audio University](https://www.youtube.com/@AudioUniversity/videos)"
+	for _, prefix := range []string{"", "- [ ] "} {
+		browser.script(`inputCheck.setMarkdown('');inputCheck.editor.commands.focus('end');`)
+		browser.call("POST", "/element/"+id+"/value", map[string]string{"text": prefix + namedLink})
+		got := browser.script(`return inputCheck.getMarkdown();`).(string)
+		if !strings.Contains(mdToHTML(got), `<a href="https://www.youtube.com/@AudioUniversity/videos">Audio University</a>`) {
+			t.Fatalf("typed link with prefix %q did not render as a named link: %q", prefix, got)
+		}
+	}
+	// A browser can leave the destination auto-linked and the label as text.
+	// Exercise that document shape at the rich editor's save boundary.
+	browser.script(`inputCheck.setMarkdown('Before \\[Audio University\\]([https://www.youtube.com/@AudioUniversity/videos](https://www.youtube.com/@AudioUniversity/videos)) after');`)
+	got := browser.script(`return inputCheck.getMarkdown();`).(string)
+	if want := "Before " + namedLink + " after"; got != want {
+		t.Fatalf("saving a split Markdown link gave %q, want %q", got, want)
+	}
 	// Use an actual Tab key to catch focus leaving the writing area.
 	browser.script(`inputCheck.setMarkdown('first\n\nsecond');inputCheck.editor.chain().focus().selectAll().run();`)
 	browser.call("POST", "/element/"+id+"/value", map[string]string{"text": "\ue004"})

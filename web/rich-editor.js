@@ -47,11 +47,36 @@ const MarkdownLinkShortcut = Extension.create({
   },
 });
 
+// Autolink can mark the destination before a Markdown shortcut is handled.
+// Serialize that split representation as one named link.
+function mergeAutolinkedDestinations(content) {
+  const merged = [];
+  for (let index = 0; index < content.length; index++) {
+    const node = content[index];
+    const before = merged.at(-1);
+    const after = content[index + 1];
+    const link = node.marks?.find(mark => mark.type === 'link');
+    const label = before?.text?.match(/(?<![!\\])\[([^\[\]\n]+)\]\($/);
+    if (!link || link.attrs.href !== node.text || !/^(?:https?:\/\/|mailto:)[^\s)]+$/.test(node.text) ||
+        !label || before.marks?.some(mark => ['link', 'code'].includes(mark.type)) ||
+        !after?.text?.startsWith(')') || after.marks?.length) {
+      merged.push(node);
+      continue;
+    }
+    merged.pop();
+    if (label.index) merged.push({ ...before, text: before.text.slice(0, label.index) });
+    merged.push({ ...node, text: label[1], marks: [...(before.marks || []), link] });
+    if (after.text.length > 1) merged.push({ ...after, text: after.text.slice(1) });
+    index++;
+  }
+  return merged;
+}
+
 // Preserve visual paragraph indentation without creating Markdown code blocks.
 // Work only at serialization boundaries, leaving typing/undo and code untouched.
 function paragraphWithSafeIndent(node) {
   let atLineStart = true;
-  const content = (node.content || []).map(child => {
+  const content = mergeAutolinkedDestinations(node.content || []).map(child => {
     if (child.type !== 'text') {
       atLineStart = child.type === 'hardBreak';
       return child;

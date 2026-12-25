@@ -4841,7 +4841,7 @@
                 <path class="trash-lid" d="M4 7h16M9 7V4h6v3" />
                 <path d="M10 11v5M14 11v5" />
               </svg>
-              <span class="trash-count" id="trash-count">0</span>
+              <span class="trash-count" id="trash-count" hidden></span>
             </button>
             <section class="trash-panel" id="trash-panel" aria-label="Recycle bin" hidden>
               <div class="trash-panel-header">
@@ -8911,7 +8911,9 @@
         const notes = [...loadedTrash.values()];
         trashNextCursor = page.next_cursor || "";
         trashedNoteCount = page.total || 0;
-        document.getElementById("trash-count").textContent = trashedNoteCount;
+        const trashCountBadge = document.getElementById("trash-count");
+        trashCountBadge.textContent = trashedNoteCount;
+        trashCountBadge.hidden = trashedNoteCount === 0;
         document.getElementById("recover-all").disabled = trashedNoteCount === 0;
         document.getElementById("empty-trash").disabled = trashedNoteCount === 0;
 
