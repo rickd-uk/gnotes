@@ -2145,6 +2145,17 @@
       .note-actions:not(.is-open) .note-tools { display: none; }
       .note-card.is-editing .note-actions { display: none; }
 
+      .note-actions.is-open .note-tools { gap: 8px; padding: 8px; }
+      .note-actions.is-open .note-safe-actions { gap: 8px; }
+      .note-actions.is-open .note-tools .note-action { width: 48px; height: 48px; }
+      .note-actions.is-open .note-tools .note-action .icon { width: 24px; height: 24px; }
+      .note-actions.is-open .note-tools :is(.note-history-action, .customize-note-buttons) {
+        min-height: 48px;
+        padding: 10px 12px;
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+      }
+
       .note-safe-actions {
         display: flex;
         flex-wrap: wrap;

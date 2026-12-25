@@ -138,6 +138,27 @@ func TestNoteHistoryBrowser(t *testing.T) {
 		updateNote(10);
 	`)
 	browser.wait(`editingNoteId === null && !notesLoading`)
+	for _, viewportWidth := range []int{1280, 320} {
+		browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride",
+			"params": map[string]any{"width": viewportWidth, "height": 900, "deviceScaleFactor": 1, "mobile": false}})
+		browser.script(`
+			const toggle = document.querySelector('#note-10 .note-actions-toggle');
+			toggle.click();
+			const menu = document.querySelector('#note-10 .note-tools');
+			const rect = menu.getBoundingClientRect();
+			if (rect.left < 7 || rect.right > innerWidth - 7) throw new Error('Note menu overflows viewport');
+			for (const button of menu.querySelectorAll('.note-action')) {
+				if (!button.getClientRects().length) continue;
+				if (button.offsetWidth < 48 || button.offsetHeight < 48 ||
+					button.querySelector('.icon').getBoundingClientRect().width < 24) throw new Error('Note menu icon or button is too small');
+			}
+			const history = menu.querySelector('.note-history-action');
+			const customize = menu.querySelector('.customize-note-buttons');
+			if ([history, customize].some(button => parseFloat(getComputedStyle(button).fontSize) < 16 || button.offsetHeight < 48) ||
+				customize.getBoundingClientRect().top - history.getBoundingClientRect().bottom < 8) throw new Error('Note menu labels are too small or crowded');
+			toggle.click();
+		`)
+	}
 	browser.script(`
 		const action = document.querySelector('#note-10 button[aria-label="Note history"]');
 		if (action.getClientRects().length || noteHistoryDialog.open) throw new Error('History visible before opening the menu');
