@@ -20,13 +20,15 @@ const comparisonMarkdown = new Marked({ gfm: true, breaks: true, renderer: {
   },
 } });
 
-const markdownLinkPattern = /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g;
+const markdownLinkPattern = /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/\?note=[1-9][0-9]*)\)/g;
 
 function replaceMarkdownLink({ state, range, match }) {
   const [, label, href] = match;
-  try {
-    if (!['http:', 'https:', 'mailto:'].includes(new URL(href).protocol)) return null;
-  } catch { return null; }
+  if (!/^\/\?note=[1-9][0-9]*$/.test(href)) {
+    try {
+      if (!['http:', 'https:', 'mailto:'].includes(new URL(href).protocol)) return null;
+    } catch { return null; }
+  }
   const link = state.schema.marks.link;
   if (!link) return null;
   const marks = state.doc.resolve(range.from).marks().filter((mark) => mark.type !== link);
@@ -38,7 +40,7 @@ const MarkdownLinkShortcut = Extension.create({
   name: 'markdownLinkShortcut',
   addInputRules() {
     return [new InputRule({
-      find: /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)$/,
+      find: /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/\?note=[1-9][0-9]*)\)$/,
       handler: replaceMarkdownLink,
     })];
   },
@@ -173,7 +175,7 @@ const extensions = [
 
 // onDirty opts into lazy serialization. App read/save boundaries call the
 // adapter's cached getMarkdown(); legacy onChange callbacks still receive text.
-function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}, { onDirty } = {}) {
+function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}, { onDirty, onNoteLink } = {}) {
   let serializedDoc = null, serializedMarkdown = '';
   let contentDoc = null, containsContent = false;
   function readMarkdown(current) {
@@ -233,6 +235,11 @@ function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}
           const link = event.target.closest?.('a[href]');
           if (!link) return false;
           event.preventDefault();
+          const internalNote = link.getAttribute('href')?.match(/^\/\?note=([1-9][0-9]*)$/);
+          if (internalNote) {
+            onNoteLink?.(Number(internalNote[1]));
+            return true;
+          }
           if (event.ctrlKey || event.metaKey) {
             window.open(link.href, '_blank', 'noopener,noreferrer');
             return true;

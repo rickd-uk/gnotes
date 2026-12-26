@@ -153,6 +153,8 @@ func run() error {
 	mux.HandleFunc("/api/notes/todos", protect(listTodoNotesHandler, false))
 	mux.HandleFunc("/api/notes/page", protect(pagedListNotesHandler, false))
 	mux.HandleFunc("/api/notes/get", protect(getNoteHandler, false))
+	mux.HandleFunc("/api/notes/link-targets", protect(noteLinkTargetsHandler, false))
+	mux.HandleFunc("/api/notes/backlinks", protect(noteBacklinksHandler, false))
 	mux.HandleFunc("/api/notes/search", protect(searchNotesHandler, false))
 	mux.HandleFunc("/api/notes/search-page", protect(pagedSearchNotesHandler, false))
 	mux.HandleFunc("/api/notes/update", protect(updateNoteHandler, true))

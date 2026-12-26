@@ -2508,6 +2508,9 @@
       .rich-link-dialog .link-dialog-actions .link-dialog-cancel { background: transparent; color: var(--accent); }
       .rich-link-dialog .link-dialog-actions .link-dialog-cancel:hover { background: #e9e5dc; }
       .rich-link-dialog .link-dialog-error { margin: 0; color: var(--danger); font-size: 0.8rem; }
+      #rich-link-note-picker-toggle, .rich-link-note-target { width: 100%; text-align: left; }
+      #rich-link-note-results { display: grid; gap: 5px; max-height: 220px; overflow-y: auto; }
+      #rich-link-note-results:empty, #note-backlinks-list:empty { display: none; }
 
       .note-color-control { position: relative; }
 
@@ -5286,6 +5289,11 @@
         <h2 id="rich-link-dialog-title">Add link</h2>
         <label>Display text<input id="rich-link-text" type="text" required /></label>
         <label>Web address<input id="rich-link-url" type="url" inputmode="url" placeholder="https://example.com" required /></label>
+        <button class="link-dialog-cancel" id="rich-link-note-picker-toggle" type="button" aria-expanded="false">Link to a note</button>
+        <section id="rich-link-note-picker" hidden aria-label="Choose a note to link">
+          <label>Find a note<input id="rich-link-note-query" type="search" autocomplete="off" /></label>
+          <div id="rich-link-note-results" role="list" aria-live="polite"></div>
+        </section>
         <p class="link-dialog-error" id="rich-link-error" role="alert" hidden></p>
         <div class="link-dialog-actions">
           <button class="link-dialog-cancel" id="rich-link-open" type="button" hidden>Open link</button>
@@ -5294,6 +5302,11 @@
           <button type="submit">Save link</button>
         </div>
       </form>
+    </dialog>
+    <dialog class="note-action-dialog rich-link-dialog" id="note-backlinks-dialog" aria-labelledby="note-backlinks-title">
+      <h2 id="note-backlinks-title">Linked from</h2>
+      <div id="note-backlinks-list" aria-live="polite">Loading…</div>
+      <div class="link-dialog-actions"><button class="link-dialog-cancel" id="note-backlinks-close" type="button">Close</button></div>
     </dialog>
 
     <section class="archive-panel" id="archive-panel" role="dialog" aria-labelledby="archive-heading" hidden>
@@ -5791,7 +5804,11 @@
         document.getElementById("rich-link-url").value = request.href ||
           (/^(https?:\/\/|mailto:)/i.test(request.text) ? request.text : "");
         document.getElementById("rich-link-remove").hidden = !request.href;
-        document.getElementById("rich-link-open").hidden = !request.href;
+        document.getElementById("rich-link-open").hidden = !request.href || /^\/\?note=[1-9][0-9]*$/.test(request.href);
+        document.getElementById("rich-link-note-picker").hidden = true;
+        document.getElementById("rich-link-note-picker-toggle").setAttribute("aria-expanded", "false");
+        document.getElementById("rich-link-note-query").value = "";
+        document.getElementById("rich-link-note-results").replaceChildren();
         document.getElementById("rich-link-error").hidden = true;
         document.getElementById("rich-link-dialog").showModal();
         document.getElementById(request.text ? "rich-link-text" : "rich-link-url").focus();
@@ -5799,6 +5816,46 @@
 
       document.getElementById("rich-link-cancel").addEventListener("click", () => {
         document.getElementById("rich-link-dialog").close();
+      });
+      let noteLinkSearchRevision = 0;
+      async function searchNoteLinkTargets(query) {
+        const revision = ++noteLinkSearchRevision;
+        const results = document.getElementById("rich-link-note-results");
+        results.textContent = "Searching…";
+        try {
+          const response = await apiFetch(`/api/notes/link-targets?q=${encodeURIComponent(query)}`);
+          if (revision !== noteLinkSearchRevision || !document.getElementById("rich-link-dialog").open) return;
+          if (!response.ok) throw new Error();
+          const targets = await response.json();
+          if (!targets.length) { results.textContent = "No notes found."; return; }
+          results.innerHTML = targets.map(note => `<button class="link-dialog-cancel rich-link-note-target" type="button" data-note-id="${note.id}" data-note-title="${escapeHTML(note.title)}">${escapeHTML(note.title || "Untitled note")}</button>`).join("");
+        } catch {
+          if (revision === noteLinkSearchRevision && document.getElementById("rich-link-dialog").open) results.textContent = "Could not search notes.";
+        }
+      }
+      document.getElementById("rich-link-note-picker-toggle").addEventListener("click", event => {
+        const picker = document.getElementById("rich-link-note-picker");
+        picker.hidden = !picker.hidden;
+        event.currentTarget.setAttribute("aria-expanded", String(!picker.hidden));
+        if (!picker.hidden) {
+          const query = document.getElementById("rich-link-note-query");
+          searchNoteLinkTargets(query.value.trim());
+          query.focus();
+        }
+      });
+      document.getElementById("rich-link-note-query").addEventListener("input", event => {
+        clearTimeout(event.currentTarget.searchTimer);
+        const query = event.currentTarget.value.trim();
+        event.currentTarget.searchTimer = setTimeout(() => searchNoteLinkTargets(query), 120);
+      });
+      document.getElementById("rich-link-note-results").addEventListener("click", event => {
+        const button = event.target.closest(".rich-link-note-target");
+        if (!button || !richLinkRequest) return;
+        const request = richLinkRequest;
+        const label = document.getElementById("rich-link-text").value.trim() || button.dataset.noteTitle || "Untitled note";
+        const href = `/?note=${button.dataset.noteId}`;
+        document.getElementById("rich-link-dialog").close();
+        request.apply(label, href);
       });
       document.getElementById("rich-link-open").addEventListener("click", () => {
         const href = richLinkRequest?.href;
@@ -5818,10 +5875,10 @@
         const label = document.getElementById("rich-link-text").value.trim();
         const href = document.getElementById("rich-link-url").value.trim();
         const error = document.getElementById("rich-link-error");
-        let validURL = false;
-        try { validURL = ["http:", "https:", "mailto:"].includes(new URL(href).protocol); } catch {}
+        let validURL = /^\/\?note=[1-9][0-9]*$/.test(href);
+        try { validURL ||= ["http:", "https:", "mailto:"].includes(new URL(href).protocol); } catch {}
         if (!label || !validURL) {
-          error.textContent = "Enter display text and a valid web address.";
+          error.textContent = "Enter display text and a valid web address, or choose a note.";
           error.hidden = false;
           document.getElementById(!label ? "rich-link-text" : "rich-link-url").focus();
           return;
@@ -5830,6 +5887,36 @@
         document.getElementById("rich-link-dialog").close();
         request?.apply(label, href);
       });
+      document.getElementById("note-backlinks-close").addEventListener("click", () => {
+        document.getElementById("note-backlinks-dialog").close();
+      });
+      document.getElementById("note-backlinks-list").addEventListener("click", event => {
+        const button = event.target.closest("[data-note-id]");
+        if (!button) return;
+        document.getElementById("note-backlinks-dialog").close();
+        openTodoNote(Number(button.dataset.noteId));
+      });
+
+      let noteBacklinksRevision = 0;
+      async function openNoteBacklinks(id) {
+        const revision = ++noteBacklinksRevision;
+        const dialog = document.getElementById("note-backlinks-dialog");
+        const list = document.getElementById("note-backlinks-list");
+        const owner = currentUser;
+        list.textContent = "Loading…";
+        dialog.showModal();
+        try {
+          const response = await apiFetch(`/api/notes/backlinks?id=${id}`);
+          if (revision !== noteBacklinksRevision || owner !== currentUser || !dialog.open) return;
+          if (!response.ok) throw new Error();
+          const notes = await response.json();
+          list.innerHTML = notes.length
+            ? notes.map(note => `<button class="link-dialog-cancel rich-link-note-target" type="button" data-note-id="${note.id}">${escapeHTML(note.title || "Untitled note")}</button>`).join("")
+            : '<p>No notes link here yet.</p>';
+        } catch {
+          if (revision === noteBacklinksRevision && owner === currentUser && dialog.open) list.textContent = "Could not load linked notes.";
+        }
+      }
 
       function hideRichContext(owner = null) {
         if (owner && owner !== richContextOwner) return;
@@ -6004,7 +6091,7 @@
 
       function mountRichInput(host, input, onDirty, onContext) {
         return mountBoundEditor(input, onDirty, dirty =>
-          window.GnotesRichEditor.mount(host, input.value, null, onContext, openRichLinkDialog, { onDirty: dirty }));
+          window.GnotesRichEditor.mount(host, input.value, null, onContext, openRichLinkDialog, { onDirty: dirty, onNoteLink: openTodoNote }));
       }
 
       function mountDraftRichEditor() {
@@ -6963,6 +7050,7 @@
         document.getElementById("note-history-dialog").close();
         document.getElementById("archive-remove-dialog").close();
         document.getElementById("rich-link-dialog").close();
+        document.getElementById("note-backlinks-dialog").close();
         deletedNoteUndoId = null;
         document.getElementById("note-undo-toast").hidden = true;
         clearTimeout(liveSearchTimer);
@@ -7102,6 +7190,13 @@
           try {
             if (localStorage.getItem(welcomeStorageKey(session.username)) === "pending") showWelcome();
           } catch {}
+        }
+        const linkedNote = new URLSearchParams(location.search).get("note");
+        if (linkedNote && /^[1-9][0-9]*$/.test(linkedNote)) {
+          const cleanURL = new URL(location.href);
+          cleanURL.searchParams.delete("note");
+          history.replaceState(null, "", cleanURL.pathname + cleanURL.search + cleanURL.hash);
+          await openTodoNote(Number(linkedNote));
         }
       }
 
@@ -7721,6 +7816,7 @@
                 <span class="visually-hidden">Delete note</span>
               </button>
               <button class="note-history-action" type="button" onclick="openNoteHistory(${n.id})" aria-label="Note history">History…</button>
+              <button class="note-history-action" type="button" onclick="openNoteBacklinks(${n.id})" aria-label="Show notes linking here">Linked from…</button>
               <button class="customize-note-buttons" type="button" onclick="customizeNoteButtons()">Customize buttons…</button>
               </div>
             </div>
@@ -10311,7 +10407,11 @@
         const current = () => owner === currentUser && token === csrfToken;
         try {
           const response = await apiFetch(`/api/notes/get?id=${id}`);
-          if (!current() || !response.ok) return;
+          if (!current()) return;
+          if (!response.ok) {
+            showNoteActionToast(response.status === 404 ? "This note is archived or no longer available." : "Could not open the note.");
+            return;
+          }
           const note = await response.json();
           if (!current() || note.privacy_locked) return;
           document.getElementById("todos-dialog").close();
@@ -10521,6 +10621,14 @@
       notesList.addEventListener("click", (event) => {
         const target = event.target;
         if (!(target instanceof Element) || suppressNoteClick) return;
+        const noteLink = target.closest(".note-content a[href]");
+        const linkedID = noteLink?.getAttribute("href")?.match(/^\/\?note=([1-9][0-9]*)$/);
+        if (linkedID && !event.shiftKey) {
+          event.preventDefault();
+          event.stopPropagation();
+          openTodoNote(Number(linkedID[1]));
+          return;
+        }
         const card = target.closest(".note-card");
         if (card && !card.classList.contains("is-editing") &&
             event.shiftKey && target.closest(".note-content a[href]")) {

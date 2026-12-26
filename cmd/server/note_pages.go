@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,114 @@ type notePage struct {
 	Total      int           `json:"total"`
 	Pinned     int           `json:"pinned_total,omitempty"`
 	MatchCount int           `json:"match_count,omitempty"`
+}
+
+type noteLinkTarget struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+}
+
+type noteBacklink struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+}
+
+var noteLinkPattern = regexp.MustCompile(`\]\(/\?note=([1-9][0-9]*)\)`)
+
+func noteLinkTargetsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(query) > 200 {
+		http.Error(w, "Search is too long", http.StatusBadRequest)
+		return
+	}
+	rows, err := db.DB.QueryContext(r.Context(), `SELECT id, title FROM notes
+		WHERE user_id = ? AND deleted_at IS NULL AND archived_at IS NULL AND privacy_locked = 0
+		AND (? = '' OR instr(lower(title), lower(?)) > 0)
+		ORDER BY pinned DESC, unixepoch(created_at) DESC, id DESC LIMIT 30`,
+		userIDFromRequest(r), query, query)
+	if err != nil {
+		http.Error(w, "Could not search notes", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	targets := make([]noteLinkTarget, 0, 30)
+	for rows.Next() {
+		var target noteLinkTarget
+		if err := rows.Scan(&target.ID, &target.Title); err != nil {
+			http.Error(w, "Could not search notes", http.StatusInternalServerError)
+			return
+		}
+		targets = append(targets, target)
+	}
+	if err := rows.Err(); err != nil {
+		http.Error(w, "Could not search notes", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(targets)
+}
+
+func noteBacklinksHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	id, ok := noteIDFromRequest(w, r)
+	if !ok {
+		return
+	}
+	userID := userIDFromRequest(r)
+	var exists int
+	if err := db.DB.QueryRowContext(r.Context(), `SELECT 1 FROM notes
+		WHERE id = ? AND user_id = ? AND deleted_at IS NULL AND privacy_locked = 0`, id, userID).Scan(&exists); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Note not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "Could not load note links", http.StatusInternalServerError)
+		}
+		return
+	}
+	needle := fmt.Sprintf("](/?note=%d)", id)
+	rows, err := db.DB.QueryContext(r.Context(), `SELECT id, title, content FROM notes
+		WHERE user_id = ? AND id <> ? AND deleted_at IS NULL AND archived_at IS NULL AND privacy_locked = 0
+		AND instr(content, ?) > 0 ORDER BY unixepoch(created_at) DESC, id DESC LIMIT 500`, userID, id, needle)
+	if err != nil {
+		http.Error(w, "Could not load note links", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	backlinks := make([]noteBacklink, 0)
+	for rows.Next() {
+		var backlink noteBacklink
+		var content string
+		if err := rows.Scan(&backlink.ID, &backlink.Title, &content); err != nil {
+			http.Error(w, "Could not load note links", http.StatusInternalServerError)
+			return
+		}
+		matches := false
+		for _, match := range noteLinkPattern.FindAllStringSubmatch(content, -1) {
+			if match[1] == strconv.Itoa(id) {
+				matches = true
+				break
+			}
+		}
+		if !matches {
+			continue
+		}
+		backlinks = append(backlinks, backlink)
+	}
+	if err := rows.Err(); err != nil {
+		http.Error(w, "Could not load note links", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(backlinks)
 }
 
 type activeNoteCursor struct {
