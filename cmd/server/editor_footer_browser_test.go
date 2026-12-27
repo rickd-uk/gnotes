@@ -49,12 +49,25 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 			// Four quick actions retain usable targets, title space and More.
 			browser.script(`applyQuickActions(['pin','copy','color','archive','delete']);if(quickActions.length!==4)throw new Error('Quick-action cap is not four');document.querySelector('#tool-visibility [data-tool="delete"]').click();if(quickActions.length!==4||quickActions.includes('pin')||!quickActions.includes('delete'))throw new Error('Fifth selection did not replace the first');document.querySelector('#tool-visibility [data-tool="copy"]').click();if(quickActions.length!==3)throw new Error('Could not deselect quick action');document.querySelector('#tool-visibility [data-tool="pin"]').click();saveUIState();if(JSON.parse(localStorage.getItem(uiStateStorageKey())).quickActions.length!==4)throw new Error('Four quick actions not saved');window.checkFourActions=()=>{const card=document.querySelector('.note-card'),actions=[...card.querySelectorAll('.note-quick-actions [data-note-action]')];if(actions.length!==4)throw new Error('Four quick actions not rendered');for(const button of actions){const r=button.getBoundingClientRect();if(r.width<36||r.height<36||r.left<0||r.right>innerWidth)throw new Error('Four-action target shrank or overflowed');}if(document.documentElement.scrollWidth>innerWidth)throw new Error('Four actions overflow the page');};for(const mode of [0,1,2]){applyDensityMode(mode);checkFourActions();if(innerWidth<=560&&mode===2){const title=document.querySelector('.note-view > h2').getBoundingClientRect(),row=document.querySelector('.note-top-row').getBoundingClientRect(),card=document.querySelector('.note-card').getBoundingClientRect();if(title.width<card.width*.7||title.bottom>row.top+1)throw new Error('Four actions squeezed or overlapped phone title');}}applyDensityMode(0);openNoteEditor([...loadedNotes.keys()][0],false);`)
 			browser.wait(`Boolean(richEdit)`)
+			browser.script(`
+				const card = document.querySelector('.note-card.is-editing');
+				const row = card.querySelector('.note-top-row');
+				const source = row.querySelector('.source-toggle')?.getBoundingClientRect();
+				const vim = row.querySelector('.vim-toggle')?.getBoundingClientRect();
+				const full = row.querySelector('.editor-expand-toggle')?.getBoundingClientRect();
+				const title = card.querySelector('.edit-title').getBoundingClientRect();
+				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || vim.right > full.left ||
+					Math.abs(source.top - vim.top) > 1 || Math.abs(vim.top - full.top) > 1 ||
+					Math.abs(full.right - row.getBoundingClientRect().right) > 1 || full.bottom > title.top)
+					throw new Error('Editor buttons did not fit at the right of the top row above the title');
+			`)
 			for _, motion := range []string{"reduce", "no-preference"} {
 				browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setEmulatedMedia", "params": map[string]any{"features": []any{map[string]any{"name": "prefers-reduced-motion", "value": motion}}}})
 				browser.script(`const r=document.querySelector('.note-card.is-editing').getBoundingClientRect(),v=visualViewport;if(Math.abs(r.left+r.width/2-(v.offsetLeft+v.width/2))>1)throw new Error('Editor is not horizontally centered with '+matchMedia('(prefers-reduced-motion: reduce)').matches+' reduced motion');`)
 			}
 			browser.script(`checkFourActions();updateNote([...loadedNotes.keys()][0]);`)
 			browser.wait(`editingNoteId===null && !pendingNoteEdits.size`)
+			browser.script(`if (document.querySelector('.note-card .note-editor-header-controls')) throw new Error('Closed note retained editor buttons');`)
 			browser.script(`applyQuickActions(['archive','delete']);saveUIState();`)
 			// Reading-mode Customize opens Controls during the same click that
 			// reaches the document's outside-click handler. It must stay open.

@@ -101,9 +101,23 @@ func TestIncrementalNoteRenderingBrowser(t *testing.T) {
           openNoteEditor(note.id,false,true);
           const fallback=document.getElementById('edit-content-'+note.id);
           if(richEdit||!fallback.classList.contains('force-source')||fallback.value!==note.content||document.activeElement!==fallback)throw new Error('Lazy editor lost unsupported Markdown fallback');
+          const fallbackToggle=document.querySelector('.note-card.is-editing .source-toggle');
+          fallbackToggle.click();
+          if(richEdit||fallback.value!==note.content||fallbackToggle.getAttribute('aria-pressed')!=='true'||!document.getElementById('note-action-toast').textContent.includes('preserve its formatting'))
+            throw new Error('Markdown toggle lost unsupported source or hid the fallback reason');
           close();closed();note.content=originalContent;
           openNoteEditor(note.id,false,true);
           if(!richEdit||document.getElementById('edit-content-'+note.id).classList.contains('force-source')||!document.getElementById('edit-preview-'+note.id).hidden)throw new Error('Reopening retained fallback or preview state');
+          const toggle=document.querySelector('.note-card.is-editing .source-toggle');
+          richEdit.editor.commands.setContent('<p>Unsaved <strong>rich text</strong></p>');
+          toggle.click();
+          const input=document.getElementById('edit-content-'+note.id);
+          if(richEdit||toggle.getAttribute('aria-pressed')!=='true'||!document.getElementById('markdown-source-enabled').checked||input.value!=='Unsaved **rich text**'||document.activeElement!==input)
+            throw new Error('One-click switch lost unsaved rich text or focus');
+          input.value='Unsaved *Markdown*';
+          toggle.click();
+          if(!richEdit||toggle.getAttribute('aria-pressed')!=='false'||document.getElementById('markdown-source-enabled').checked||currentEdit(note.id).content!=='Unsaved *Markdown*')
+            throw new Error('One-click switch lost unsaved Markdown');
           close();closed();applySpelling(originalSpelling);setRichToolbarVisible(originalToolbar);
         `)
 	}

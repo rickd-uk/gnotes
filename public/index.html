@@ -506,21 +506,20 @@
 
       .editor-title-row { display: flex; gap: 12px; align-items: center; flex: 0 0 auto; }
       .editor-title-row > input { flex: 1; min-width: 0; }
-      .note-card.is-editing .editor-title-row > .edit-title { flex: 1; min-width: 0; }
-      .editor-expand-toggle { flex: 0 0 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
-      .editor-expand-toggle:hover, .editor-expand-toggle:focus-visible { background: #e9e4da; }
-      .editor-expand-toggle .icon { width: 20px; height: 20px; }
+      :is(.editor-expand-toggle, .note-link-button) { flex: 0 0 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+      :is(.editor-expand-toggle, .note-link-button):is(:hover, :focus-visible) { background: #e9e4da; }
+      :is(.editor-expand-toggle, .note-link-button) .icon { width: 20px; height: 20px; }
       .editor-expand-toggle .restore-size-icon,
       .is-editor-expanded .editor-expand-toggle .expand-size-icon { display: none; }
       .is-editor-expanded .editor-expand-toggle .restore-size-icon { display: block; }
-      .vim-toggle {
+      .vim-toggle, .source-toggle {
         flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 6px 10px;
         border: 1px solid var(--line); border-radius: 7px;
         background: transparent; color: var(--ink); cursor: pointer;
         font: 700 1rem ui-monospace, monospace;
       }
-      .vim-toggle:hover, .vim-toggle:focus-visible { background: #e9e4da; }
-      .vim-toggle[aria-pressed="true"] { color: #167344; background: #e1ebe5; border-color: #bad0c2; }
+      :is(.vim-toggle, .source-toggle):is(:hover, :focus-visible) { background: #e9e4da; }
+      :is(.vim-toggle, .source-toggle)[aria-pressed="true"] { color: #167344; background: #e1ebe5; border-color: #bad0c2; }
       .vim-toggle[aria-busy="true"] { opacity: 0.65; cursor: progress; }
       body .has-vim-editor textarea:is(#content, .edit-content) { display: none; }
       .vim-editor[hidden] { display: none; }
@@ -2776,7 +2775,8 @@
 
       .date-group.is-collapsed .note-card.is-editing { display: flex; }
 
-      .note-card.is-editing .note-top-row { flex: 0 0 auto; }
+      .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: nowrap; }
+      .note-editor-header-controls { display: flex; flex: 0 0 auto; gap: 8px; margin-inline-start: auto; }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row { cursor: grab; }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row:active { cursor: grabbing; }
       .note-card.is-editing .note-editor {
@@ -5117,6 +5117,9 @@
       <form class="form-container" id="note-form" aria-label="Create a note">
         <div class="editor-title-row">
           <input type="text" id="title" placeholder="Note title" aria-label="Note title" />
+          <button class="note-link-button" type="button" onclick="openNoteLinkPicker()" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+          </button>
           <button class="vim-toggle" id="draft-vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="false" aria-label="Use Vim editing" title="Use Vim editing">N</button>
         </div>
         <textarea id="content" rows="2" placeholder="Start writing…" aria-label="Note content"></textarea>
@@ -5370,6 +5373,7 @@
       <button id="note-context-cut" type="button" role="menuitem"><svg class="text-action-icon" style="color: #8b7547" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.5 7.5 12 13M8.5 16.5 20 4M13 12l-3 3"/></svg><span>Cut</span></button>
       <button id="note-context-copy" type="button" role="menuitem"><svg class="text-action-icon" style="color: #426a83" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></svg><span>Copy</span></button>
       <button id="note-context-paste" type="button" role="menuitem"><svg class="text-action-icon" style="color: #617f64" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3"/><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 12h8M8 16h6"/></svg><span>Paste</span></button>
+      <button id="note-context-link" type="button" role="menuitem" hidden><svg class="text-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg><span>Link to a note</span></button>
       <button id="note-context-dictionary" type="button" role="menuitem"><svg class="text-action-icon" style="color: #7b6b91" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-2-1-6-2-10 1ZM12 5v15"/></svg><span>Dictionary</span></button>
       <button id="note-context-ignore" type="button" role="menuitem"><svg class="text-action-icon" style="color: #517c83" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 13 5 5 11-12M4 4l3 3M4 7l3-3"/></svg><span>Always ignore spelling</span></button>
       <span>Browser menu: Shift + right-click</span>
@@ -5656,7 +5660,7 @@
       <div class="help-topics">
         <div><h3>Write a note</h3><p>Start typing in the writing area above your notes. Your writing is saved as you go.</p></div>
         <div><h3>Make a note read-only</h3><p>Choose the crossed-out pencil in its ⋯ tools menu. Read-only notes keep that icon visible; click it to enable editing. Title, text, checklists, tags and color cannot be edited across devices. You can add Read only to your quick actions or assign a shortcut.</p></div>
-        <div><h3>Vim editing</h3><p>Choose N beside the title to edit Markdown with Vim keys; choose N again to return to the normal editor. Your choice is remembered for this account in this browser. Press i to insert and Escape to return to Normal mode. In an existing note, press Escape again from Normal mode to save and close. Use :w to save, or :wq, :x or Ctrl/Command+Enter to save and close. New notes save as drafts with :w and become notes with :wq. Notes autosave, so :q also keeps changes and closes. The eye button previews an existing note.</p></div>
+        <div><h3>Vim editing</h3><p>Choose N to edit Markdown with Vim keys. In an existing note, it’s in the top-right corner. In a new note, it’s beside the title. Choose N again to return to the normal editor. Your choice is remembered for this account in this browser. Press i to insert and Escape to return to Normal mode. In an existing note, press Escape again from Normal mode to save and close. Use :w to save, or :wq, :x or Ctrl/Command+Enter to save and close. New notes save as drafts with :w and become notes with :wq. Notes autosave, so :q also keeps changes and closes. The eye button previews an existing note.</p></div>
         <div><h3>Your keyboard shortcuts</h3><p>Open Profile → Keyboard shortcuts to search actions and assign keys. Shortcuts are saved for your account in this browser. Note actions use the focused or pointed-at note. Ctrl+Shift+P toggles preview; Escape saves and closes a note, retaining edits if saving fails. Short notes use a centered, content-sized editor.</p></div>
         <div><h3>Format and link</h3><p>Select text to format it or add a named link. Tab indents text; Shift+Tab moves it back. In lists, these keys change nesting. Type / at the start of a line for a checklist, heading, quote, code block, or divider. Tap a saved checklist box to mark it done. Saved links open normally; Shift-click a link to edit its note. While editing, click a link to place the cursor, then choose Link in the formatting toolbar to change its address or open it. Ctrl/Command-click opens a link directly from the editor.</p></div>
         <div><h3>Keep Favorites</h3><p>Choose the diamond in a note’s More menu to add it to Favorites. Favorites are hidden from the main view and Archive by default, but are always included when searching. General search includes archived notes too; use the search box in Archive to search only archived notes. To show them there too, enable Controls → Display → Favorites. Open Favorites from the header, then search or filter by category. Tags act as categories, and archived favorites stay in the collection.</p></div>
@@ -5905,6 +5909,7 @@
       let richLinkRequest = null;
 
       function openRichLinkDialog(request) {
+        noteLinkSearchRevision++;
         richLinkRequest = request;
         document.getElementById("rich-link-dialog-title").textContent = request.href ? "Edit link" : "Add link";
         document.getElementById("rich-link-text").value = request.text;
@@ -5919,6 +5924,52 @@
         document.getElementById("rich-link-error").hidden = true;
         document.getElementById("rich-link-dialog").showModal();
         document.getElementById(request.text ? "rich-link-text" : "rich-link-url").focus();
+      }
+
+      function openNoteLinkPicker(id = null) {
+        const owner = currentUser;
+        const draft = id === null;
+        const active = () => currentUser === owner && (draft ? !draftFinalizing : editingNoteId === id);
+        if (!owner || !active()) return;
+        const rich = draft ? richDraft : richEdit;
+        if (!draft) setNotePreview(id, false);
+        if (rich) {
+          if (!rich.editor.isEditable) return;
+          rich.format("link");
+          setNoteLinkPickerOpen(true);
+          return;
+        }
+
+        const vim = draft ? vimDraft : vimEdit;
+        const input = document.getElementById(draft ? "content" : `edit-content-${id}`);
+        if (!input || input.disabled || input.readOnly || vim?.view.state.readOnly) return;
+        const snapshot = vim?.view.state.doc;
+        const value = input.value;
+        const { from, to } = vim?.view.state.selection.main ?? { from: input.selectionStart, to: input.selectionEnd };
+        const selected = snapshot ? snapshot.sliceString(from, to) : value.slice(from, to);
+        openRichLinkDialog({
+          text: selected.replace(/\s+/g, " ").trim(),
+          href: "",
+          apply(label, href) {
+            if (!active() || !input.isConnected || (draft ? vimDraft : vimEdit) !== vim ||
+                (draft ? richDraft : richEdit)) return;
+            if (vim ? vim.view.state.doc !== snapshot || vim.view.state.readOnly : input.value !== value || input.readOnly || input.disabled) {
+              showNoteActionToast("The note changed. Select the text again to add the link.");
+              return;
+            }
+            const text = label.replace(/[\\[\]*_~`<>&|]/g, "\\$&");
+            const url = href.replace(/[\\()<>]/g, "\\$&").replace(/\s/g, encodeURIComponent);
+            const replacement = `[${text}](${url})`;
+            const end = from + replacement.length;
+            if (vim) {
+              vim.view.dispatch({ changes: { from, to, insert: replacement }, selection: { anchor: end }, scrollIntoView: true });
+              vim.focus();
+            } else {
+              replaceTextareaRange(input, from, to, replacement, end, end);
+            }
+          },
+        });
+        setNoteLinkPickerOpen(true);
       }
 
       document.getElementById("rich-link-cancel").addEventListener("click", () => {
@@ -5940,15 +5991,18 @@
           if (revision === noteLinkSearchRevision && document.getElementById("rich-link-dialog").open) results.textContent = "Could not search notes.";
         }
       }
-      document.getElementById("rich-link-note-picker-toggle").addEventListener("click", event => {
+      function setNoteLinkPickerOpen(open) {
         const picker = document.getElementById("rich-link-note-picker");
-        picker.hidden = !picker.hidden;
-        event.currentTarget.setAttribute("aria-expanded", String(!picker.hidden));
-        if (!picker.hidden) {
+        picker.hidden = !open;
+        document.getElementById("rich-link-note-picker-toggle").setAttribute("aria-expanded", String(open));
+        if (open) {
           const query = document.getElementById("rich-link-note-query");
           searchNoteLinkTargets(query.value.trim());
           query.focus();
         }
+      }
+      document.getElementById("rich-link-note-picker-toggle").addEventListener("click", event => {
+        setNoteLinkPickerOpen(event.currentTarget.getAttribute("aria-expanded") !== "true");
       });
       document.getElementById("rich-link-note-query").addEventListener("input", event => {
         clearTimeout(event.currentTarget.searchTimer);
@@ -5976,7 +6030,9 @@
         document.getElementById("rich-link-dialog").close();
         request?.remove();
       });
-      document.getElementById("rich-link-dialog").addEventListener("close", () => { richLinkRequest = null; });
+      document.getElementById("rich-link-dialog").addEventListener("close", event => {
+        if (!event.currentTarget.open) richLinkRequest = null;
+      });
       document.getElementById("rich-link-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const label = document.getElementById("rich-link-text").value.trim();
@@ -6316,6 +6372,7 @@
           button.setAttribute('aria-busy', String(loading));
           button.title = loading ? 'Loading Vim… click to cancel' : label;
         });
+        updateNoteSourceControl();
       }
 
       function mountVimInput(host, input, onDirty, onSave, closeOnNormalEscape = false) {
@@ -6434,6 +6491,35 @@
           if (editingNoteId !== null && !richEdit) mountEditRichEditor(editingNoteId);
         }
         if (enabled && editingNoteId !== null && !vimEdit) resizeTextareaToContent(document.getElementById(`edit-content-${editingNoteId}`));
+        updateNoteSourceControl();
+      }
+
+      function updateNoteSourceControl() {
+        if (editingNoteId === null) return;
+        const button = document.querySelector(`#note-${editingNoteId} .source-toggle`);
+        if (!button) return;
+        const source = !vimModeRequested && !richEdit;
+        button.setAttribute("aria-pressed", String(source));
+        button.title = source ? "Switch to rich text" : "Switch to Markdown source";
+      }
+
+      async function toggleNoteSource() {
+        const id = editingNoteId;
+        if (id === null || draftFinalizing) return;
+        const source = vimModeRequested || Boolean(richEdit);
+        applyEditorMode(source);
+        if (vimModeRequested && !await setVimMode(false, { focus: false, persist: false })) return;
+        if (editingNoteId !== id) return;
+        saveUIState();
+        if (richEdit) {
+          richEdit.focus();
+        } else {
+          const input = document.getElementById(`edit-content-${id}`);
+          input.focus();
+          if (!source) showNoteActionToast(input.classList.contains("force-source")
+            ? "This note stays in Markdown source to preserve its formatting."
+            : "Rich text is unavailable.");
+        }
       }
 
       document.addEventListener("click", (event) => {
@@ -10098,11 +10184,13 @@
         card.removeAttribute("aria-label");
         const view = document.getElementById(`note-view-${editingNoteId}`);
         const editor = document.getElementById(`note-editor-${editingNoteId}`);
+        const header = card.querySelector('.note-top-row');
+        header.querySelector('.note-editor-header-controls')?.remove();
         if (view) view.hidden = false;
         const actions = editor?.querySelector('.note-actions');
         if (actions) {
           setNoteActionsOpen(card, false);
-          card.querySelector('.note-top-row').append(actions);
+          header.append(actions);
         }
         editor?.remove();
       }
@@ -10112,17 +10200,25 @@
       window.addEventListener("resize", syncFocusedEditViewport);
 
       // Create controls only for an opened note; closed cards carry no editor DOM.
-      function noteEditorHTML(id) {
+      function noteEditorHeaderHTML(id) {
         return `
-          <div class="note-editor" id="note-editor-${id}" hidden>
-            <div class="editor-title-row">
-              <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
+            <div class="note-editor-header-controls">
+              <button class="note-link-button" type="button" onclick="openNoteLinkPicker(${id})" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+              </button>
+              <button class="source-toggle" type="button" onclick="toggleNoteSource()" aria-label="Markdown source" aria-pressed="false" title="Switch to Markdown source">MD</button>
               <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
               <button class="editor-expand-toggle" type="button" onclick="toggleNoteEditorSize(this)" aria-label="Expand to full screen" title="Expand to full screen">
                 <svg class="icon expand-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
                 <svg class="icon restore-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
               </button>
-            </div>
+            </div>`;
+      }
+
+      function noteEditorHTML(id) {
+        return `
+          <div class="note-editor" id="note-editor-${id}" hidden>
+            <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
             <div class="vim-editor" id="vim-editor-${id}" hidden></div>
@@ -10160,6 +10256,7 @@
         }
         let editor = document.getElementById(`note-editor-${id}`);
         if (!editor) {
+          card.querySelector(".note-top-row").insertAdjacentHTML("beforeend", noteEditorHeaderHTML(id));
           card.insertAdjacentHTML("beforeend", noteEditorHTML(id));
           editor = document.getElementById(`note-editor-${id}`);
           enableNoteEditorResize(card, editor.querySelector(".editor-resize-handle"));

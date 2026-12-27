@@ -13,15 +13,21 @@
   const selectionActions = document.getElementById('note-selection-actions');
   const selectionIgnore = document.getElementById('selection-ignore');
   const contextMenu = document.getElementById('note-context-menu');
+  const contextLink = document.getElementById('note-context-link');
   const noteTextSelector = '.note-content, .tiptap, .note-view > h2';
   const textInputSelector = '#title, .edit-title, #content, .edit-content';
   let contextWord = '', contextText = '', contextEditor = null, contextPaste = null, contextCut = null;
+  let contextLinkID;
   let lastPointerType = '';
   document.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; }, { capture: true, passive: true });
 
   function closeContext() { contextMenu.hidden = true; }
   contextMenu.addEventListener('pointerdown', event => event.preventDefault());
   document.addEventListener('pointerdown', event => { if (!contextMenu.contains(event.target)) closeContext(); });
+  contextLink.addEventListener('click', () => {
+    closeContext();
+    if (contextLinkID !== undefined) openNoteLinkPicker(contextLinkID);
+  });
   document.getElementById('note-context-dictionary').addEventListener('click', () => { closeContext(); open(contextWord); });
   document.getElementById('note-context-ignore').addEventListener('click', async () => {
     const owner = currentUser, editor = contextEditor;
@@ -102,7 +108,7 @@
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      const buttons = [...contextMenu.querySelectorAll('button:not(:disabled)')];
+      const buttons = [...contextMenu.querySelectorAll('button:not(:disabled)')].filter(button => button.getClientRects().length);
       const index = buttons.indexOf(document.activeElement);
       buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : index < 0 ? (event.key === 'ArrowDown' ? 0 : buttons.length - 1) : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
     }
@@ -387,7 +393,6 @@
   window.visualViewport?.addEventListener('resize', refreshSelectionActions);
   window.visualViewport?.addEventListener('scroll', refreshSelectionActions);
   document.addEventListener('contextmenu', (event) => {
-    if (!GnotesFeatures.enabled('writing_tools')) return;
     closeContext();
     // Long presses and selection handles belong to the phone's native text
     // controls. Some mobile browsers report long presses as MouseEvents.
@@ -399,12 +404,18 @@
         (!mouseContext && (lastPointerType === 'touch' || lastPointerType === 'pen' ||
           matchMedia('(hover: none) and (pointer: coarse)').matches))) return;
     const textInput = event.target.closest(textInputSelector);
-    const root = textInput || event.target.closest(noteTextSelector);
-    if (!currentUser || !root || event.target.closest('a, button, pre, code') || (!textInput && event.target.closest('input'))) return;
-    // Native Paste inserts directly; readText() can require a second browser
-    // confirmation. Keep real editing menus native in every browser. Synthetic
-    // contextmenu events still serve the app's configurable text shortcuts.
-    if (event.isTrusted && (textInput || root.matches('.tiptap'))) return;
+    const vim = event.target.closest('.vim-editor:not([hidden]) .cm-content');
+    const root = textInput || vim || event.target.closest(noteTextSelector);
+    if (!currentUser || !root || event.target.closest('button') || (!textInput && event.target.closest('input'))) return;
+    const body = root.matches('#content, .edit-content') && !root.readOnly && !root.disabled ||
+      root.matches('.tiptap, .cm-content') && root.isContentEditable;
+    const writingTools = GnotesFeatures.enabled('writing_tools');
+    if (!body && (!writingTools || event.target.closest('a, pre, code') || (event.isTrusted && textInput))) return;
+    const isDraft = Boolean(body && root.closest('#note-form'));
+    const isEditingNote = Boolean(body && root.closest('.note-card.is-editing'));
+    contextLinkID = isDraft ? null : isEditingNote ? editingNoteId : undefined;
+    const linkOnly = !writingTools || Boolean(vim);
+    if (linkOnly && contextLinkID === undefined) return;
     let word = '', selectedText = '';
     const selection = window.getSelection();
     if (textInput) {
@@ -431,7 +442,7 @@
         }
       }
     }
-    const editable = Boolean(textInput) || root.matches('.tiptap');
+    const editable = Boolean(textInput || vim) || root.matches('.tiptap');
     if (!word && !selectedText && !editable) return;
     event.preventDefault(); hideRichContext(); hideSelectionActions();
     contextWord = word; contextText = selectedText || word;
@@ -452,6 +463,8 @@
     document.getElementById('note-context-copy').disabled = !contextText;
     document.getElementById('note-context-dictionary').disabled = !word;
     document.getElementById('note-context-ignore').disabled = !spellingReady || spellingBusy || !spellingWord(word) || ignoredSpellingWords.includes(spellingWord(word));
+    contextLink.hidden = contextLinkID === undefined;
+    contextMenu.classList.toggle('link-only', linkOnly);
     contextMenu.hidden = false;
     const rect = root.getBoundingClientRect();
     const x = event.clientX || rect.left, y = event.clientY || rect.top;
@@ -459,11 +472,11 @@
     contextMenu.style.top = `${Math.max(8, Math.min(y, innerHeight - contextMenu.offsetHeight - 8))}px`;
     // Mouse menus keep the editor focused so its selected text stays highlighted.
     // Keyboard users can enter the menu immediately or with the arrow keys.
-    if (event.button !== 2) contextMenu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+    if (event.button !== 2) [...contextMenu.querySelectorAll('button:not(:disabled)')].find(button => button.getClientRects().length)?.focus({ preventScroll: true });
   });
 
   function reset() {
-    closeContext(); contextWord = ''; contextText = ''; contextEditor = null; contextPaste = null; contextCut = null;
+    closeContext(); contextWord = ''; contextText = ''; contextEditor = null; contextPaste = null; contextCut = null; contextLinkID = undefined;
     generation++;
     lookupController?.abort(); listController?.abort(); clearTimeout(filterTimer);
     if (dialog.open) dialog.close();

@@ -46,12 +46,16 @@ func TestDictionaryBrowser(t *testing.T) {
 			browser.script(`document.getElementById('auth-username').value='rick'; document.getElementById('auth-password').value='original password'; document.getElementById('auth-form').requestSubmit();`)
 			browser.wait(`!notesLoading && !document.getElementById('app-shell').hidden && document.querySelectorAll('.note-card').length===1`)
 			browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Browser.grantPermissions", "params": map[string]any{"origin": server.URL, "permissions": []string{"clipboardReadWrite", "clipboardSanitizedWrite"}}})
-			// Use actual secondary clicks: synthetic events still implement app shortcuts.
-			rightClickNative := func(selector string) {
+			// Exercise the native menu for titles and the app menu for editor bodies.
+			rightClickEditor := func(selector string, native bool) {
 				t.Helper()
 				point := browser.script(fmt.Sprintf(`const root=document.querySelector(%q);root.scrollIntoView({block:'center'});const r=root.getBoundingClientRect();window.nativeContext=null;document.addEventListener('contextmenu',event=>{window.nativeContext={trusted:event.isTrusted,prevented:event.defaultPrevented};},{once:true});return [Math.round(r.left+Math.min(20,r.width/2)),Math.round(r.top+Math.min(10,r.height/2))];`, selector)).([]any)
 				browser.call("POST", "/actions", map[string]any{"actions": []any{map[string]any{"type": "pointer", "id": "native-edit-right-click", "parameters": map[string]string{"pointerType": "mouse"}, "actions": []any{map[string]any{"type": "pointerMove", "duration": 0, "x": point[0], "y": point[1]}, map[string]any{"type": "pointerDown", "button": 2}, map[string]any{"type": "pointerUp", "button": 2}}}}})
-				browser.wait(`window.nativeContext?.trusted && !nativeContext.prevented && document.getElementById('note-context-menu').hidden`)
+				if native {
+					browser.wait(`window.nativeContext?.trusted && !nativeContext.prevented && document.getElementById('note-context-menu').hidden`)
+				} else {
+					browser.wait(`window.nativeContext?.trusted && nativeContext.prevented && !document.getElementById('note-context-link').hidden && !document.getElementById('note-context-menu').hidden`)
+				}
 			}
 			rightClickTitle := func(selectAll bool) {
 				t.Helper()
@@ -59,12 +63,12 @@ func TestDictionaryBrowser(t *testing.T) {
 				browser.call("POST", "/actions", map[string]any{"actions": []any{map[string]any{"type": "pointer", "id": "title-right-click", "parameters": map[string]string{"pointerType": "mouse"}, "actions": []any{map[string]any{"type": "pointerMove", "duration": 0, "x": point[0], "y": point[1]}, map[string]any{"type": "pointerDown", "button": 2}, map[string]any{"type": "pointerUp", "button": 2}}}}})
 				browser.wait(`!document.getElementById('note-context-menu').hidden && !document.getElementById('dictionary-dialog').open`)
 			}
-			// Draft title, rich text and Markdown source must all keep native Paste.
-			rightClickNative("#title")
-			rightClickNative("#new-rich-editor .tiptap")
-			browser.script(`applyEditorMode(true);`)
-			rightClickNative("#content")
-			browser.script(`applyEditorMode(false);`)
+			// The draft title keeps native Paste. Both body editors expose Link.
+			rightClickEditor("#title", true)
+			rightClickEditor("#new-rich-editor .tiptap", false)
+			browser.script(`document.getElementById("note-context-menu").hidden = true; applyEditorMode(true);`)
+			rightClickEditor("#content", false)
+			browser.script(`document.getElementById("note-context-menu").hidden = true; applyEditorMode(false);`)
 			rightClickTitle(true)
 			browser.script(`if(!document.getElementById('note-context-paste').disabled||!document.getElementById('note-context-cut').disabled)throw new Error('Editing actions enabled on displayed note');`)
 			click("#note-context-copy")
@@ -89,7 +93,7 @@ func TestDictionaryBrowser(t *testing.T) {
 			browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setTouchEmulationEnabled", "params": map[string]any{"enabled": true, "maxTouchPoints": 1}})
 			browser.script(`if(!matchMedia('(hover: none) and (pointer: coarse)').matches)throw new Error('Phone emulation requires a coarse pointer');const e=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});document.querySelector('.note-content p').dispatchEvent(e);if(e.defaultPrevented||!document.getElementById('note-context-menu').hidden)throw new Error('Phone MouseEvent blocked native selection');`)
 			// A mouse remains usable on touch laptops and after a touchscreen tap.
-			browser.script(`const input=document.getElementById('title');input.value='Acme Corporation';input.focus({preventScroll:true});input.setSelectionRange(0,4);input.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));const e=new PointerEvent('contextmenu',{bubbles:true,cancelable:true,pointerType:'mouse',button:2});input.dispatchEvent(e);if(!e.defaultPrevented||document.getElementById('note-context-menu').hidden)throw new Error('Touch detection suppressed mouse context menu');if([...document.querySelectorAll('#note-context-menu button')].map(b=>b.textContent).join('|')!=='Cut|Copy|Paste|Dictionary|Always ignore spelling')throw new Error('Expected Cut, Copy, Paste, Dictionary and Always ignore in order');const native=new PointerEvent('contextmenu',{bubbles:true,cancelable:true,pointerType:'mouse',button:2,shiftKey:true});input.dispatchEvent(native);if(native.defaultPrevented||!document.getElementById('note-context-menu').hidden)throw new Error('Shift right-click must keep the native menu');input.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}));input.focus({preventScroll:true});input.setSelectionRange(0,4);const legacy=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2});input.dispatchEvent(legacy);if(!legacy.defaultPrevented||document.getElementById('note-context-menu').hidden)throw new Error('Touch detection suppressed legacy mouse context menu');input.dispatchEvent(native);input.value='';input.blur();getSelection().removeAllRanges();`)
+			browser.script(`const input=document.getElementById('title');input.value='Acme Corporation';input.focus({preventScroll:true});input.setSelectionRange(0,4);input.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));const e=new PointerEvent('contextmenu',{bubbles:true,cancelable:true,pointerType:'mouse',button:2});input.dispatchEvent(e);if(!e.defaultPrevented||document.getElementById('note-context-menu').hidden)throw new Error('Touch detection suppressed mouse context menu');if([...document.querySelectorAll('#note-context-menu button:not([hidden])')].map(b=>b.textContent).join('|')!=='Cut|Copy|Paste|Dictionary|Always ignore spelling')throw new Error('Expected Cut, Copy, Paste, Dictionary and Always ignore in order');const native=new PointerEvent('contextmenu',{bubbles:true,cancelable:true,pointerType:'mouse',button:2,shiftKey:true});input.dispatchEvent(native);if(native.defaultPrevented||!document.getElementById('note-context-menu').hidden)throw new Error('Shift right-click must keep the native menu');input.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse'}));input.focus({preventScroll:true});input.setSelectionRange(0,4);const legacy=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2});input.dispatchEvent(legacy);if(!legacy.defaultPrevented||document.getElementById('note-context-menu').hidden)throw new Error('Touch detection suppressed legacy mouse context menu');input.dispatchEvent(native);input.value='';input.blur();getSelection().removeAllRanges();`)
 			browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setTouchEmulationEnabled", "params": map[string]any{"enabled": false}})
 			point := browser.script(`const p=document.querySelector('.note-content p'); p.scrollIntoView({block:'center'}); const range=document.createRange(); range.setStart(p.firstChild,2); range.setEnd(p.firstChild,5); const rect=range.getBoundingClientRect(); return [Math.round((rect.left+rect.right)/2),Math.round((rect.top+rect.bottom)/2)];`).([]any)
 			browser.call("POST", "/actions", map[string]any{"actions": []any{map[string]any{"type": "pointer", "id": "dictionary-right-click", "parameters": map[string]string{"pointerType": "mouse"}, "actions": []any{map[string]any{"type": "pointerMove", "duration": 0, "x": point[0], "y": point[1]}, map[string]any{"type": "pointerDown", "button": 2}, map[string]any{"type": "pointerUp", "button": 2}}}}})
@@ -129,10 +133,10 @@ func TestDictionaryBrowser(t *testing.T) {
 			browser.script(`window.dictNoteID=Number(document.querySelector('.note-card').id.slice(5));openNoteEditor(dictNoteID,false);`)
 			browser.wait(`Boolean(richEdit)`)
 
-			rightClickNative(fmt.Sprintf("#edit-title-%d", int(browser.script(`return dictNoteID;`).(float64))))
+			rightClickEditor(fmt.Sprintf("#edit-title-%d", int(browser.script(`return dictNoteID;`).(float64))), true)
 			browser.script(`applyEditorMode(true);`)
-			rightClickNative(fmt.Sprintf("#edit-content-%d", int(browser.script(`return dictNoteID;`).(float64))))
-			browser.script(`applyEditorMode(false);getSelection().removeAllRanges();`)
+			rightClickEditor(fmt.Sprintf("#edit-content-%d", int(browser.script(`return dictNoteID;`).(float64))), false)
+			browser.script(`document.getElementById("note-context-menu").hidden = true; applyEditorMode(false);getSelection().removeAllRanges();`)
 			browser.script(`const input=document.getElementById('edit-title-'+dictNoteID);input.focus({preventScroll:true});input.setSelectionRange(0,10);input.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:20,clientY:100}));`)
 			click("#note-context-dictionary")
 			browser.wait(`document.getElementById('dictionary-dialog').open && document.getElementById('dictionary-word').value==='dictionary' && document.querySelectorAll('#dictionary-result li').length>0`)
@@ -143,7 +147,7 @@ func TestDictionaryBrowser(t *testing.T) {
 			// dispatched event with a preselected word.
 			editorPoint := browser.script(`richEdit.editor.chain().focus().setTextSelection({from:1,to:12}).run();const p=richEdit.editor.view.dom.querySelector('p');p.scrollIntoView({block:'center'});const node=document.createTreeWalker(p,NodeFilter.SHOW_TEXT).nextNode();const range=document.createRange();range.setStart(node,2);range.setEnd(node,5);const r=range.getBoundingClientRect();window.selectionMenuPoint=[Math.round((r.left+r.right)/2),Math.round((r.top+r.bottom)/2)];window.nativeContext=null;document.addEventListener('contextmenu',event=>{window.nativeContext={trusted:event.isTrusted,prevented:event.defaultPrevented};},{once:true});return selectionMenuPoint;`).([]any)
 			browser.call("POST", "/actions", map[string]any{"actions": []any{map[string]any{"type": "pointer", "id": "editor-right-click", "parameters": map[string]string{"pointerType": "mouse"}, "actions": []any{map[string]any{"type": "pointerMove", "duration": 0, "x": editorPoint[0], "y": editorPoint[1]}, map[string]any{"type": "pointerDown", "button": 2}, map[string]any{"type": "pointerUp", "button": 2}}}}})
-			browser.wait(`window.nativeContext?.trusted && !nativeContext.prevented && document.getElementById('note-context-menu').hidden`)
+			browser.wait(`window.nativeContext?.trusted && nativeContext.prevented && !document.getElementById('note-context-menu').hidden`)
 			browser.script(`if(document.activeElement!==richEdit.editor.view.dom||getSelection().toString()!=='Serendipity'||richEdit.editor.state.selection.from!==1||richEdit.editor.state.selection.to!==12)throw new Error('Right-click hid or collapsed rich selection');richEdit.editor.view.dom.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:window.selectionMenuPoint[0],clientY:window.selectionMenuPoint[1]}));document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));if(!document.getElementById('note-context-menu').contains(document.activeElement))throw new Error('Arrow key did not enter text menu');document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));if(!document.getElementById('note-context-menu').hidden||editingNoteId!==dictNoteID||getSelection().toString()!=='Serendipity')throw new Error('Escape lost selection or closed editor');richEdit.editor.view.dom.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:window.selectionMenuPoint[0],clientY:window.selectionMenuPoint[1]}));`)
 			click("#note-context-dictionary")
 			browser.wait(`document.getElementById('dictionary-dialog').open && document.getElementById('dictionary-word').value==='serendipity'`)
@@ -225,7 +229,7 @@ func TestDictionaryBrowser(t *testing.T) {
 			// Cut removes only the saved editable selection after a successful copy.
 			browser.script(`window.dictNoteID=Number(document.querySelector('.note-card').id.slice(5));openNoteEditor(dictNoteID,false);`)
 			browser.wait(`Boolean(richEdit)`)
-			browser.script(`window.cutOriginal=richEdit.editor.getJSON();richEdit.editor.chain().focus().setTextSelection({from:1,to:12}).run();richEdit.editor.view.dom.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}));if(document.getElementById('note-context-cut').disabled||document.querySelectorAll('#note-context-menu .text-action-icon').length!==5)throw new Error('Cut or context icons missing');`)
+			browser.script(`window.cutOriginal=richEdit.editor.getJSON();richEdit.editor.chain().focus().setTextSelection({from:1,to:12}).run();richEdit.editor.view.dom.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2}));if(document.getElementById('note-context-cut').disabled||document.querySelectorAll('#note-context-menu .text-action-icon').length!==6)throw new Error('Cut or context icons missing');`)
 			click("#note-context-cut")
 			browser.wait(`richEdit.editor.getText().startsWith(' makes') && editingNoteId===dictNoteID`)
 			browser.script(`navigator.clipboard.readText().then(text=>window.cutCopied=text==='Serendipity');richEdit.editor.commands.undo();`)
