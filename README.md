@@ -99,6 +99,7 @@ The rarely used **Delete all notes** action is under **Account → Manage notes*
 - **Templates** in the new-note composer inserts editable meeting notes, a reading log, or a project checklist at the end of the draft.
 - Click **MD** in the top row of the note editor to switch between rich text and Markdown source. gnotes keeps a note in source mode when rich text would change its formatting.
 - Use the **Link to a note** button or right-click the note body and choose **Link to a note**. The picker works in rich text, Markdown source, and Vim. Shift + right-click opens the browser’s native menu.
+- Follow a note link in **Preview** to read it in the same modal. Use **Back** to return to the previous preview. Click outside the modal to save the original edit and close it.
 - Left-click and drag the area above the note title to move the editor. Drag its lower-right corner to resize it. With the resize handle focused, use the arrow keys to resize and Home to reset the size. Double-clicking the resize handle also resets the size. The browser remembers the size and position for your account.
 - Open **Contents** on an expanded note in Full or Compact view, then choose a Markdown heading to jump to that section.
 - Choose **Related notes…** from a note’s menu to find active notes in your account with shared tags or words. Select a suggestion to open the note.

@@ -2824,6 +2824,23 @@
       body .note-card.is-editing .note-editor.is-preview .edit-content,
       body .note-card.is-editing .note-editor.is-preview .rich-editor-container,
       .note-editor.is-preview .rich-format-toggle { display: none; }
+      .linked-preview-header:not([hidden]) { display: flex; flex: 0 0 auto; align-items: start; gap: 12px; }
+      .linked-preview-header h2 { flex: 1; min-width: 0; margin: 4px 0 8px; overflow-wrap: anywhere; }
+      .linked-preview-header button {
+        min-height: 36px;
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      .linked-preview-header button:hover { background: var(--accent-soft); }
+      .note-card.is-linked-preview .note-top-row .date-row { visibility: hidden; }
+      .note-card.is-linked-preview .note-editor-header-controls button:not(.editor-expand-toggle),
+      .note-card.is-linked-preview .note-editor > .edit-title,
+      .note-card.is-linked-preview .editor-footer { display: none; }
       .edit-preview-toggle[aria-pressed="true"] { background: #e1ebe5; color: #167344; }
 
       .note-content, .note-content pre, .tiptap, .tiptap pre, .edit-content {
@@ -10122,6 +10139,12 @@
         preview.hidden = !enabled;
         if (!enabled) {
           preview.previewRequest = null;
+          preview.linkRequest = null;
+          if (preview.linkHistory?.length) {
+            preview.dataset.markdownTags = preview.linkHistory[0].tags;
+            preview.linkHistory = [];
+            setLinkedPreviewTitle(id, "");
+          }
           if (!richEdit && !vimEdit) resizeTextareaToContent(document.getElementById(`edit-content-${id}`));
         }
         button.setAttribute("aria-pressed", String(enabled));
@@ -10156,16 +10179,75 @@
           if (!response.ok) throw new Error("Could not load preview. Return to editing and try again.");
           const result = await response.json();
           if (currentUser !== owner || editingNoteId !== id || preview.previewRequest !== request || !preview.isConnected) return;
-          preview.innerHTML = applyObsidianFlavor(result.html_content);
-          preview.querySelectorAll('a[href]').forEach(link => {
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-          });
-          preview.querySelectorAll('input').forEach(input => { input.disabled = true; });
+          renderEditorPreview(preview, result.html_content);
         } catch (error) {
           if (currentUser === owner && editingNoteId === id && preview.previewRequest === request && preview.isConnected)
             preview.textContent = error.message || "Could not load preview. Return to editing and try again.";
         }
+      }
+
+      function renderEditorPreview(preview, html) {
+        preview.innerHTML = applyObsidianFlavor(html);
+        preview.querySelectorAll("a[href]").forEach(link => {
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+        });
+        preview.querySelectorAll("input").forEach(input => { input.disabled = true; });
+      }
+
+      function setLinkedPreviewTitle(id, title) {
+        const card = document.getElementById(`note-${id}`);
+        const header = card.querySelector(".linked-preview-header");
+        const heading = header.querySelector("h2");
+        heading.textContent = title;
+        header.hidden = !title;
+        card.classList.toggle("is-linked-preview", Boolean(title));
+        document.getElementById(`edit-preview-${id}`).setAttribute("aria-label", title || "Note preview");
+        return heading;
+      }
+
+      async function followPreviewNote(targetID, link) {
+        const id = editingNoteId;
+        const preview = document.getElementById(`edit-preview-${id}`);
+        if (!preview?.contains(link) || preview.hidden) return;
+        const owner = currentUser;
+        const request = preview.linkRequest = {};
+        const current = () => currentUser === owner && editingNoteId === id &&
+          preview.isConnected && !preview.hidden && preview.linkRequest === request;
+        try {
+          const response = await apiFetch(`/api/notes/get?id=${targetID}`);
+          if (!response.ok) throw new Error(response.status === 404 ? "This note is archived or no longer available." : "Could not open the linked note.");
+          const note = await response.json();
+          if (!current()) return;
+          if (note.privacy_locked) throw new Error("Unlock the linked note to preview it.");
+          const history = preview.linkHistory ??= [];
+          history.push({
+            title: history.length ? preview.getAttribute("aria-label") : "",
+            tags: preview.dataset.markdownTags,
+            children: [...preview.childNodes],
+            scrollTop: preview.scrollTop,
+            scrollLeft: preview.scrollLeft,
+            link,
+          });
+          preview.dataset.markdownTags = (note.tags || []).join(" ");
+          renderEditorPreview(preview, note.html_content);
+          preview.scrollTo(0, 0);
+          setLinkedPreviewTitle(id, getDisplayTitle(note)).focus({ preventScroll: true });
+        } catch (error) {
+          if (current()) showNoteActionToast(error.message || "Could not open the linked note.");
+        }
+      }
+
+      function goBackInNotePreview(id) {
+        const preview = document.getElementById(`edit-preview-${id}`);
+        const previous = preview?.linkHistory?.pop();
+        if (!previous) return;
+        preview.linkRequest = null;
+        preview.dataset.markdownTags = previous.tags;
+        preview.replaceChildren(...previous.children);
+        setLinkedPreviewTitle(id, previous.title);
+        preview.scrollTo(previous.scrollLeft, previous.scrollTop);
+        previous.link.focus({ preventScroll: true });
       }
 
       function closeFocusedNote() {
@@ -10218,6 +10300,11 @@
       function noteEditorHTML(id) {
         return `
           <div class="note-editor" id="note-editor-${id}" hidden>
+            <div class="linked-preview-header" hidden>
+              <button type="button" onclick="goBackInNotePreview(${id})">Back</button>
+              <h2 tabindex="-1"></h2>
+              <button type="button" onclick="updateNote(${id})">Close</button>
+            </div>
             <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
@@ -11022,9 +11109,12 @@
         const noteLink = target.closest(".note-content a[href]");
         const linkedID = noteLink?.getAttribute("href")?.match(/^\/\?note=([1-9][0-9]*)$/);
         if (linkedID && !event.shiftKey) {
+          const insidePreview = Boolean(noteLink.closest(".note-editor-preview"));
+          if (insidePreview && (event.ctrlKey || event.metaKey || event.altKey)) return;
           event.preventDefault();
           event.stopPropagation();
-          openTodoNote(Number(linkedID[1]));
+          if (insidePreview) followPreviewNote(Number(linkedID[1]), noteLink);
+          else openTodoNote(Number(linkedID[1]));
           return;
         }
         const card = target.closest(".note-card");
