@@ -45,6 +45,7 @@ func TestTransferRoundTripAndAccountIsolation(t *testing.T) {
 	if _, err := db.DB.Exec("INSERT INTO notes (user_id, title, content, created_at) VALUES (?, 'Private', 'not yours', ?)", other, when); err != nil {
 		t.Fatal(err)
 	}
+	mustRecoveryExec(t, "UPDATE notes SET revisit_date = '2028-02-29' WHERE user_id = ? AND title = 'Active'", source)
 
 	export := httptest.NewRecorder()
 	exportNotesHandler(export, transferRequest("GET", "/api/notes/export?format=gnotes", nil, source))
@@ -85,6 +86,10 @@ func TestTransferRoundTripAndAccountIsolation(t *testing.T) {
 	}
 	if count != 3 || archived != 1 || deleted != 1 || pinned != 1 {
 		t.Fatalf("restored states = %d %d %d %d", count, archived, deleted, pinned)
+	}
+	var revisitDate string
+	if err := db.DB.QueryRow("SELECT revisit_date FROM notes WHERE user_id = ? AND title = 'Active'", destination).Scan(&revisitDate); err != nil || revisitDate != "2028-02-29" {
+		t.Fatalf("restored revisit date = %q: %v", revisitDate, err)
 	}
 	copyResponse := importFile("copy", export.Body.Bytes())
 	if copyResponse.Code != 200 || !strings.Contains(copyResponse.Body.String(), `"imported":3`) {

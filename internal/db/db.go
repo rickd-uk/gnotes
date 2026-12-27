@@ -224,6 +224,7 @@ func initSchema(filepath string) {
 
 	ensureColumn("deleted_at", "DATETIME")
 	ensureColumn("archived_at", "DATETIME")
+	ensureColumn("revisit_date", "TEXT NOT NULL DEFAULT ''")
 	ensureColumn("pinned", "INTEGER NOT NULL DEFAULT 0")
 	ensureColumn("locked", "INTEGER NOT NULL DEFAULT 0")
 	ensureColumn("privacy_locked", "INTEGER NOT NULL DEFAULT 0")
@@ -276,6 +277,9 @@ func initSchema(filepath string) {
     WHERE favorited = 1 AND deleted_at IS NULL;
   CREATE INDEX IF NOT EXISTS idx_notes_user_trash_page
     ON notes (user_id, deleted_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_notes_user_revisit
+    ON notes (user_id, revisit_date, id)
+    WHERE revisit_date <> '' AND deleted_at IS NULL AND archived_at IS NULL AND privacy_locked = 0;
   CREATE INDEX IF NOT EXISTS idx_notes_user_active_absolute_page
     ON notes (user_id, deleted_at, pinned DESC, unixepoch(created_at) DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_notes_user_archived_page

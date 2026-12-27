@@ -96,6 +96,11 @@ The rarely used **Delete all notes** action is under **Account → Manage notes*
 - Live title/content search with note and occurrence counts, highlighting, date ranges, scope, and case controls
 - Calendar jumps and monthly/weekly archive overviews for large collections
 - Server-backed per-user draft autosave and refresh recovery
+- **Templates** in the new-note composer inserts editable meeting notes, a reading log, or a project checklist at the end of the draft.
+- Left-click and drag the area above the note title to move the editor. Drag its lower-right corner to resize it. With the resize handle focused, use the arrow keys to resize and Home to reset the size. Double-clicking the resize handle also resets the size. The browser remembers the size and position for your account.
+- Open **Contents** on an expanded note in Full or Compact view, then choose a Markdown heading to jump to that section.
+- Choose **Related notes…** from a note’s menu to find active notes in your account with shared tags or words. Select a suggestion to open the note.
+- Choose **Reminder…** from an active note’s menu to set a revisit date. **Reminders** shows due and upcoming notes using your selected note time zone. Open a reminder to edit its date, snooze it until tomorrow once it’s due, or clear it.
 - Optional Brevo password recovery: verify an email from your profile, then use **Forgot password?** to receive an expiring reset link. A reset signs out existing sessions
 - Responsive layouts, three note-density modes, and per-user interface-state restoration. A small chevron beside each note timestamp rolls up that note's body without hiding its title or actions; its state is remembered per account in this browser
 - Compact Density, Fold/Open, and Tools On/Off controls sit above the notes on the right. **Controls → Display → Time zone** defaults to the browser's zone; choose a specific zone such as Japan (Asia/Tokyo) when the browser reports the wrong one. This choice is remembered per account in the current browser and applies to note times, date groups, date search, and archive date actions

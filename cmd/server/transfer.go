@@ -36,6 +36,7 @@ type transferNote struct {
 	CreatedAt       time.Time   `json:"created_at"`
 	DeletedAt       *time.Time  `json:"deleted_at,omitempty"`
 	ArchivedAt      *time.Time  `json:"archived_at,omitempty"`
+	RevisitDate     string      `json:"revisit_date,omitempty"`
 	Favorited       bool        `json:"favorited"`
 	Pinned          bool        `json:"pinned"`
 	BackgroundColor string      `json:"background_color"`
@@ -227,7 +228,7 @@ func loadTransferNotes(userID int, ids []int) ([]transferNote, error) {
 }
 
 func loadTransferNotesFiltered(userID int, ids []int, readableOnly bool) ([]transferNote, error) {
-	query := "SELECT id, title, content, created_at, deleted_at, archived_at, pinned, background_color, tags, favorited, locked, privacy_locked FROM notes WHERE user_id = ?"
+	query := "SELECT id, title, content, created_at, deleted_at, archived_at, pinned, background_color, tags, favorited, locked, privacy_locked, revisit_date FROM notes WHERE user_id = ?"
 	args := []any{userID}
 	if readableOnly {
 		query += " AND deleted_at IS NULL"
@@ -249,7 +250,7 @@ func loadTransferNotesFiltered(userID int, ids []int, readableOnly bool) ([]tran
 	for rows.Next() {
 		var note transferNote
 		var deleted, archived sql.NullTime
-		if err := rows.Scan(&note.SourceID, &note.Title, &note.Content, &note.CreatedAt, &deleted, &archived, &note.Pinned, &note.BackgroundColor, &note.Tags, &note.Favorited, &note.Locked, &note.PrivacyLocked); err != nil {
+		if err := rows.Scan(&note.SourceID, &note.Title, &note.Content, &note.CreatedAt, &deleted, &archived, &note.Pinned, &note.BackgroundColor, &note.Tags, &note.Favorited, &note.Locked, &note.PrivacyLocked, &note.RevisitDate); err != nil {
 			return nil, err
 		}
 		if deleted.Valid {
@@ -380,9 +381,9 @@ func importNotesHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		_, err = tx.Exec(`INSERT INTO notes (user_id, title, content, rendered_content, created_at, deleted_at, archived_at, pinned, background_color, tags, favorited, locked)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, userIDFromRequest(r), note.Title, note.Content, mdToHTML(note.Content), note.CreatedAt,
-			note.DeletedAt, note.ArchivedAt, note.Pinned, note.BackgroundColor, tags, note.Favorited, note.Locked)
+		_, err = tx.Exec(`INSERT INTO notes (user_id, title, content, rendered_content, created_at, deleted_at, archived_at, pinned, background_color, tags, favorited, locked, revisit_date)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, userIDFromRequest(r), note.Title, note.Content, mdToHTML(note.Content), note.CreatedAt,
+			note.DeletedAt, note.ArchivedAt, note.Pinned, note.BackgroundColor, tags, note.Favorited, note.Locked, note.RevisitDate)
 		if err != nil {
 			http.Error(w, "Import failed", 500)
 			return
@@ -433,6 +434,9 @@ func validateTransferNote(note transferNote) error {
 	}
 	if note.DeletedAt != nil && note.ArchivedAt != nil {
 		return errors.New("note cannot be archived and recycled")
+	}
+	if !validRevisitDate(note.RevisitDate) {
+		return errors.New("invalid revisit_date")
 	}
 	return nil
 }

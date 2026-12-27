@@ -2081,6 +2081,8 @@
       .note-roll-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       .note-card.is-rolled-up .note-roll-toggle svg { transform: rotate(-90deg); }
       .note-card.is-rolled-up .note-view .note-content { display: none; }
+      .note-card.is-rolled-up .note-contents,
+      #notes-list.density-titles .note-contents { display: none; }
       .note-card.is-editing .note-roll-toggle,
       #notes-list.density-titles .note-roll-toggle { display: none; }
 
@@ -2376,6 +2378,8 @@
       }
 
       .note-action-dialog button:hover { background: var(--accent-hover); }
+      .note-templates-list { display: grid; gap: 8px; margin-bottom: 16px; }
+      .note-action-dialog .note-templates-list button { width: 100%; text-align: left; }
       .note-action-dialog.note-history-dialog { width: min(760px, calc(100% - 24px)); background: var(--paper); }
       .note-history-toolbar, .note-history-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
       .note-history-toolbar label:not([hidden]) { display: grid; flex: 1 1 14rem; gap: 4px; min-width: 0; }
@@ -2431,7 +2435,14 @@
         .markdown-style-workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "recipes" "preview" "source"; }
         .markdown-style-sample { max-height: 33dvh; }
       }
-      .todos-launch { display: flex; justify-content: flex-end; padding-bottom: 8px; }
+      .todos-launch { display: flex; justify-content: flex-end; gap: 16px; padding-bottom: 8px; }
+      .reminders-dialog #reminders-list h3 { margin: 16px 0 4px; font-size: .95rem; }
+      .reminder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+      .reminders-dialog .reminder-row button { margin: 0; padding: 4px 0; background: transparent; color: var(--accent); text-align: left; overflow-wrap: anywhere; }
+      .reminders-dialog .reminder-row button:hover { text-decoration: underline; }
+      .reminder-row .reminder-note { flex: 1 1 100%; }
+      .reminders-dialog input { display: block; min-height: 42px; margin: 4px 0 12px; font: inherit; }
+      .reminders-dialog [hidden] { display: none; }
       .note-action-dialog.todos-dialog { width: min(680px, calc(100% - 24px)); max-height: min(82dvh, 780px); }
       .todos-header, .todo-date-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .todos-header h2 { margin: 0 auto 0 0; }
@@ -2510,7 +2521,10 @@
       .rich-link-dialog .link-dialog-error { margin: 0; color: var(--danger); font-size: 0.8rem; }
       #rich-link-note-picker-toggle, .rich-link-note-target { width: 100%; text-align: left; }
       #rich-link-note-results { display: grid; gap: 5px; max-height: 220px; overflow-y: auto; }
+      #note-backlinks-list { display: grid; gap: 5px; max-height: min(45dvh, 300px); overflow-y: auto; }
       #rich-link-note-results:empty, #note-backlinks-list:empty { display: none; }
+      #note-backlinks-list .rich-link-note-target { margin: 0; overflow-wrap: anywhere; }
+      .note-related-reasons { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
 
       .note-color-control { position: relative; }
 
@@ -2700,13 +2714,16 @@
       .note-edit-backdrop[hidden] { display: none; }
 
       .note-card.is-editing {
+        --editor-available-height: var(--edit-viewport-height, 100dvh);
+        --editor-half-height: calc(var(--editor-available-height) / 2);
+        --editor-half-width: calc(var(--edit-viewport-width, 100vw) / 2);
         position: fixed;
         z-index: 70;
-        top: calc(var(--edit-viewport-top, 0px) + var(--edit-viewport-height, 100dvh) / 2);
-        left: calc(var(--edit-viewport-left, 0px) + var(--edit-viewport-width, 100vw) / 2);
+        top: calc(var(--edit-viewport-top, 0px) + var(--editor-half-height));
+        left: calc(var(--edit-viewport-left, 0px) + var(--editor-half-width));
         display: flex;
         width: min(var(--note-editor-width, 1040px), calc(var(--edit-viewport-width, 100vw) - 32px));
-        height: auto;
+        height: var(--note-editor-height, auto);
         max-height: calc(var(--edit-viewport-height, 100dvh) - 32px);
         flex-direction: column;
         padding: 20px 24px 18px;
@@ -2716,9 +2733,33 @@
         background: var(--note-surface, #f8f6f0);
         box-shadow: 0 24px 65px rgba(36, 35, 31, 0.24);
         opacity: 1;
-        transform: translate(-50%, -50%);
+        transform: translate(
+          clamp(calc(0px - var(--editor-half-width)), calc(-50% + var(--note-editor-offset-x, 0px)), calc(var(--editor-half-width) - 100%)),
+          clamp(calc(0px - var(--editor-half-height)), calc(-50% + var(--note-editor-offset-y, 0px)), calc(var(--editor-half-height) - 100%))
+        );
         transition: none;
       }
+
+      .editor-resize-handle {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        width: 24px;
+        height: 24px;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: nwse-resize;
+        touch-action: none;
+      }
+
+      .editor-resize-handle:hover, .editor-resize-handle:focus-visible { color: var(--accent); background: var(--line); }
+      .editor-resize-handle .icon { width: 16px; height: 16px; }
+      .is-editor-expanded .editor-resize-handle { display: none; }
 
       #notes-list .note-card.is-editing.is-editor-expanded {
         top: calc(var(--edit-viewport-top, 0px) + var(--edit-viewport-height, 100dvh) / 2);
@@ -2727,13 +2768,17 @@
         max-height: none;
         border: 0;
         border-radius: 0;
+        transform: translate(-50%, -50%);
       }
 
-      .note-card.is-editing.is-editor-expanded .vim-editor .cm-scroller { max-height: none; }
+      .note-card.is-editing.is-editor-expanded .vim-editor .cm-scroller,
+      .custom-note-editor-height .note-card.is-editing .vim-editor .cm-scroller { min-height: 0; max-height: none; }
 
       .date-group.is-collapsed .note-card.is-editing { display: flex; }
 
       .note-card.is-editing .note-top-row { flex: 0 0 auto; }
+      .note-card.is-editing:not(.is-editor-expanded) .note-top-row { cursor: grab; }
+      .note-card.is-editing:not(.is-editor-expanded) .note-top-row:active { cursor: grabbing; }
       .note-card.is-editing .note-editor {
         display: flex;
         min-height: 0;
@@ -2796,16 +2841,14 @@
 
       @media (max-width: 560px) {
         .note-card.is-editing {
-          top: calc(var(--edit-viewport-top, 0px) + (var(--edit-viewport-height, 100dvh) - 80px - env(safe-area-inset-bottom)) / 2);
-          left: calc(var(--edit-viewport-left, 0px) + var(--edit-viewport-width, 100vw) / 2);
+          --editor-available-height: calc(var(--edit-viewport-height, 100dvh) - 80px - env(safe-area-inset-bottom));
           width: min(var(--note-editor-width, 1040px), var(--edit-viewport-width, 100vw));
-          height: auto;
-          max-height: calc(var(--edit-viewport-height, 100dvh) - 80px - env(safe-area-inset-bottom));
+          max-height: var(--editor-available-height);
           padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
           border: 0;
           border-radius: 0;
-          transform: translate(-50%, -50%);
         }
+        .note-card.is-editing:not(.is-editor-expanded) { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
       }
 
       .date {
@@ -2864,6 +2907,31 @@
       .note-content > :last-child {
         margin-bottom: 0;
       }
+
+      .note-contents {
+        max-width: 680px;
+        margin: 8px auto 0;
+        padding-inline: 10px;
+        color: var(--muted);
+        font-size: .85rem;
+        text-align: left;
+      }
+
+      .note-contents summary { width: fit-content; padding: 6px 0; cursor: pointer; }
+      .note-contents ol { max-height: 12rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
+      .note-contents li { padding-inline-start: calc(var(--heading-depth) * .85rem); }
+      .note-contents button {
+        min-height: 32px;
+        padding: 4px 8px;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        text-align: left;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      .note-contents button:hover { text-decoration: underline; }
 
       .note-content a {
         color: var(--accent);
@@ -3059,6 +3127,12 @@
         overflow: hidden;
         font-size: calc(0.88rem * var(--note-body-scale));
         mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+      }
+
+      #notes-list.density-compact .note-contents[open] + .note-content {
+        max-height: var(--note-max-height, 360px);
+        overflow: auto;
+        mask-image: none;
       }
 
       #notes-list.density-titles .date-section-heading {
@@ -4671,7 +4745,6 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        #notes-list .note-card.is-editing { transform: translate(-50%, -50%); }
         .view-menu {
           transition: none;
         }
@@ -5034,7 +5107,10 @@
         <button class="archive-remove-all" type="button" onclick="promptArchiveRemoval('all')">Move all to recycle bin</button>
       </div>
 
-      <div class="todos-launch"><button class="toolbar-button" id="todos-open" type="button" aria-haspopup="dialog">To-dos</button></div>
+      <div class="todos-launch">
+        <button class="toolbar-button" id="reminders-open" type="button" aria-haspopup="dialog">Reminders</button>
+        <button class="toolbar-button" id="todos-open" type="button" aria-haspopup="dialog">To-dos</button>
+      </div>
       <button class="new-note-collapse" id="new-note-collapse" type="button" aria-controls="note-form" aria-expanded="true" aria-label="Collapse new note box" title="Collapse new note box">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg><span>New note</span>
       </button>
@@ -5049,6 +5125,7 @@
 
         <div class="form-actions">
           <button class="toolbar-button" id="draft-new-checklist" type="button">New checklist</button>
+          <button class="toolbar-button" id="draft-templates" type="button" aria-haspopup="dialog">Templates</button>
           <span class="shortcut" id="draft-status" role="status" aria-live="polite">Drafts save automatically</span>
           <button class="rich-format-toggle" id="draft-rich-format-toggle" type="button" aria-controls="new-rich-editor-toolbar" aria-expanded="false" aria-label="Show formatting toolbar" title="Show formatting" hidden>Aa</button>
           <button class="note-save" id="note-save" type="submit" aria-label="Save note" title="Save note" hidden>✓</button>
@@ -5103,6 +5180,17 @@
       </section>
     </main>
 
+    <dialog class="note-action-dialog" id="note-templates-dialog" aria-labelledby="note-templates-title" aria-describedby="note-templates-description">
+      <h2 id="note-templates-title">Note templates</h2>
+      <p id="note-templates-description">Insert a starter at the end of your draft.</p>
+      <div class="note-templates-list">
+        <button type="button" data-template="meeting" autofocus>Meeting notes</button>
+        <button type="button" data-template="reading">Reading log</button>
+        <button type="button" data-template="project">Project checklist</button>
+      </div>
+      <form method="dialog"><button type="submit">Cancel</button></form>
+    </dialog>
+
     <dialog class="note-action-dialog note-history-dialog" id="note-history-dialog" aria-labelledby="note-history-title">
       <h2 id="note-history-title">Note history</h2>
       <div class="note-history-toolbar">
@@ -5118,6 +5206,22 @@
         <button id="note-history-restore" type="button" hidden>Restore this version</button>
         <button id="note-history-close" type="button" autofocus>Close</button>
       </div>
+    </dialog>
+    <dialog class="note-action-dialog todos-dialog reminders-dialog" id="reminders-dialog" aria-labelledby="reminders-title">
+      <div class="todos-header">
+        <h2 id="reminders-title">Reminders</h2>
+        <button id="reminders-close" type="button" autofocus>Close</button>
+      </div>
+      <p id="reminders-status" role="status" hidden></p>
+      <div id="reminders-list"></div>
+      <form id="reminder-form" hidden>
+        <label>Revisit date <input type="date" id="reminder-date" min="0001-01-01" max="9999-12-31" required></label>
+        <div class="note-history-actions">
+          <button type="button" id="reminder-clear" hidden>Clear reminder</button>
+          <button type="button" id="reminder-snooze" hidden>Snooze until tomorrow</button>
+          <button type="submit">Save reminder</button>
+        </div>
+      </form>
     </dialog>
     <dialog class="note-action-dialog todos-dialog" id="todos-dialog" aria-labelledby="todos-title">
       <div class="todos-header">
@@ -5652,6 +5756,7 @@
     <script src="/markdown-styles.js"></script>
     <script src="/markdown-style-settings.js"></script>
     <script src="/todos.js"></script>
+    <script src="/note-reminders.js"></script>
     <script src="/rich-editor.js"></script>
     <script src="/features.js"></script>
     <script src="/backup-dashboard.js"></script>
@@ -5717,6 +5822,8 @@
       let noteAreaFullWidth = false;
       let noteEditorWidth = 1040;
       let noteEditorFullWidth = false;
+      let noteEditorHeight = null;
+      let noteEditorPosition = { x: 0, y: 0 };
       let showFavoritesInMain = false;
       let showNewNoteArea = true;
       let linkUnderlines = true;
@@ -5897,24 +6004,35 @@
         openTodoNote(Number(button.dataset.noteId));
       });
 
-      let noteBacklinksRevision = 0;
-      async function openNoteBacklinks(id) {
-        const revision = ++noteBacklinksRevision;
+      let noteReferenceRevision = 0;
+      async function openNoteReferences(id, related = false) {
+        const revision = ++noteReferenceRevision;
         const dialog = document.getElementById("note-backlinks-dialog");
         const list = document.getElementById("note-backlinks-list");
         const owner = currentUser;
+        const current = () => revision === noteReferenceRevision && owner === currentUser && dialog.open;
+        document.getElementById("note-backlinks-title").textContent = related ? "Related notes" : "Linked from";
         list.textContent = "Loading…";
         dialog.showModal();
         try {
-          const response = await apiFetch(`/api/notes/backlinks?id=${id}`);
-          if (revision !== noteBacklinksRevision || owner !== currentUser || !dialog.open) return;
+          const response = await apiFetch(`/api/notes/${related ? "related" : "backlinks"}?id=${id}`);
           if (!response.ok) throw new Error();
-          const notes = await response.json();
-          list.innerHTML = notes.length
-            ? notes.map(note => `<button class="link-dialog-cancel rich-link-note-target" type="button" data-note-id="${note.id}">${escapeHTML(note.title || "Untitled note")}</button>`).join("")
-            : '<p>No notes link here yet.</p>';
+          const result = await response.json();
+          if (!current()) return;
+          const notes = related ? result.filter(note => !hiddenNoteIds.has(note.id)) : result;
+          if (!notes.length) {
+            list.textContent = related ? "No related notes found." : "No notes link here yet.";
+            return;
+          }
+          list.innerHTML = notes.map(note => {
+            const reasons = [
+              ...(note.shared_tags || []).slice(0, 3).map(tag => `#${tag}`),
+              ...(note.shared_words || []).slice(0, 3),
+            ];
+            return `<button class="link-dialog-cancel rich-link-note-target" type="button" data-note-id="${note.id}">${escapeHTML(note.title || "Untitled note")}${reasons.length ? `<span class="note-related-reasons">${escapeHTML(reasons.join(" · "))}</span>` : ""}</button>`;
+          }).join("");
         } catch {
-          if (revision === noteBacklinksRevision && owner === currentUser && dialog.open) list.textContent = "Could not load linked notes.";
+          if (current()) list.textContent = related ? "Could not load related notes." : "Could not load linked notes.";
         }
       }
 
@@ -6407,6 +6525,8 @@
           noteAreaFullWidth,
           noteEditorWidth,
           noteEditorFullWidth,
+          noteEditorHeight,
+          noteEditorPosition,
           showFavoritesInMain,
           showNewNoteArea,
           linkUnderlines,
@@ -6821,6 +6941,21 @@
         syncNoteAreaWidthControl();
       }
 
+      function applyNoteEditorHeight(value) {
+        noteEditorHeight = Number.isFinite(value) && value >= 280 ? Math.min(16384, Math.round(value)) : null;
+        document.body.classList.toggle("custom-note-editor-height", noteEditorHeight !== null);
+        if (noteEditorHeight === null) document.body.style.removeProperty("--note-editor-height");
+        else document.body.style.setProperty("--note-editor-height", `${noteEditorHeight}px`);
+      }
+
+      function applyNoteEditorPosition(value) {
+        const x = Number.isFinite(value?.x) ? value.x : 0;
+        const y = Number.isFinite(value?.y) ? value.y : 0;
+        noteEditorPosition = { x, y };
+        document.body.style.setProperty("--note-editor-offset-x", `${x}px`);
+        document.body.style.setProperty("--note-editor-offset-y", `${y}px`);
+      }
+
       function syncNoteAreaWidthControl() {
         for (const [target, id, value, full, comfortable] of [
           ['reading', 'note-area-width', noteAreaWidth, noteAreaFullWidth, 880],
@@ -6918,6 +7053,8 @@
         applyMaxNoteHeight(state.maxNoteHeight);
         applyNoteAreaWidth(state.noteAreaWidth, state.noteAreaFullWidth);
         applyNoteEditorWidth(state.noteEditorWidth ?? state.noteAreaWidth, state.noteEditorFullWidth);
+        applyNoteEditorHeight(state.noteEditorHeight);
+        applyNoteEditorPosition(state.noteEditorPosition);
         applyFavoritesInMain(state.showFavoritesInMain === true);
         applyNewNoteArea(state.showNewNoteArea !== false);
         applyLinkStyle(state.linkUnderlines);
@@ -6950,6 +7087,9 @@
           showAuth("Your session ended. Please sign in again.");
         const path = new URL(url, location.origin).pathname;
         if (response.ok && method !== 'GET' && method !== 'HEAD' && (path.startsWith('/api/notes/') && path !== '/api/notes/preview' || path === '/api/draft/finalize')) window.GnotesOfflineSync?.schedule();
+        if (response.ok && owner === currentUser && method !== "GET" && (
+          /^\/api\/notes\/(?:archive|unarchive|delete|restore|import)(?:-|$)/.test(path) || path === "/api/privacy/notes"
+        )) reminders.refreshBadge();
         return response;
       }
 
@@ -7007,6 +7147,7 @@
 
       function showAuth(message = "") {
         todos.reset();
+        reminders.reset();
         GnotesMarkdownStyleSettings.reset();
         authRequestVersion++;
         window.GnotesMFA?.reset();
@@ -7046,6 +7187,7 @@
         actionToast.hidden = true;
         actionToast.replaceChildren();
         document.getElementById("note-action-dialog").close();
+        document.getElementById("note-templates-dialog").close();
         resetNoteHistory();
         document.getElementById("note-history-dialog").close();
         document.getElementById("archive-remove-dialog").close();
@@ -7158,6 +7300,7 @@
       async function enterApp(session, newAccount = false) {
         csrfToken = session.csrf_token;
         currentUser = session;
+        reminders.refreshBadge();
         window.GnotesOfflineSync?.schedule();
         GnotesFeatures.apply(session.features || {});
         loadCollapsedDateSections();
@@ -7816,7 +7959,9 @@
                 <span class="visually-hidden">Delete note</span>
               </button>
               <button class="note-history-action" type="button" onclick="openNoteHistory(${n.id})" aria-label="Note history">History…</button>
-              <button class="note-history-action" type="button" onclick="openNoteBacklinks(${n.id})" aria-label="Show notes linking here">Linked from…</button>
+              <button class="note-history-action" type="button" onclick="openNoteReferences(${n.id})" aria-label="Show notes linking here">Linked from…</button>
+              <button class="note-history-action" type="button" onclick="openNoteReferences(${n.id}, true)">Related notes…</button>
+              ${isArchived ? "" : `<button class="note-history-action" type="button" onclick="reminders.open(${n.id})">Reminder…</button>`}
               <button class="customize-note-buttons" type="button" onclick="customizeNoteButtons()">Customize buttons…</button>
               </div>
             </div>
@@ -7828,6 +7973,46 @@
               <div class="note-content markdown-body" data-markdown-tags="${escapeHTML((n.tags || []).join(' ')).replaceAll('"', '&quot;')}" id="note-content-${n.id}">${flavoredBody}</div>
             </div>
         </article>`;
+      }
+
+      function addNoteContents(card) {
+        const body = card.querySelector(".note-view > .note-content");
+        if (!body) return;
+        const headings = [...body.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+          .map(heading => ({ heading, label: heading.textContent.trim(), level: Number(heading.tagName[1]) }))
+          .filter(({ label }) => label);
+        if (!headings.length) return;
+        const details = document.createElement("details");
+        details.className = "note-contents";
+        const summary = document.createElement("summary");
+        summary.textContent = "Contents";
+        details.append(summary);
+        body.before(details);
+
+        details.addEventListener("toggle", () => {
+          if (!details.open && notesList.classList.contains("density-compact")) body.scrollTop = 0;
+        });
+        details.addEventListener("toggle", () => {
+          const list = document.createElement("ol");
+          const firstLevel = headings.reduce((minimum, { level }) => Math.min(minimum, level), 6);
+          for (const { heading, label, level } of headings) {
+            const item = document.createElement("li");
+            item.style.setProperty("--heading-depth", level - firstLevel);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.addEventListener("click", () => {
+              const offset = heading.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientTop;
+              body.scrollTop += offset;
+              heading.tabIndex = -1;
+              heading.focus({ preventScroll: true });
+              heading.scrollIntoView({ block: "nearest", inline: "nearest" });
+            });
+            item.append(button);
+            list.append(item);
+          }
+          details.append(list);
+        }, { once: true });
       }
 
       async function renderLoadedNotes(matchCount = 0) {
@@ -7921,6 +8106,7 @@
         enableNoteTaskCheckboxes(added);
         added.forEach(card => {
           decorateNoteCodeBlocks(card);
+          addNoteContents(card);
           card.querySelectorAll('.note-content a[href]').forEach(link => {
             link.title = `${link.getAttribute('href')} — Shift-click to edit note`;
           });
@@ -9780,6 +9966,67 @@
         hideRichContext();
       }
 
+      function enableNoteEditorResize(card, handle) {
+        let drag;
+        function resize(width, height) {
+          if (width !== undefined) {
+            const viewportWidth = window.visualViewport?.width || innerWidth;
+            const gutter = innerWidth <= 560 ? 0 : 32;
+            const maxWidth = Math.floor(viewportWidth - gutter);
+            if (maxWidth >= 480) applyNoteEditorWidth(Math.max(480, Math.min(maxWidth, width)));
+          }
+          if (height !== undefined) {
+            const maxHeight = Math.floor(parseFloat(getComputedStyle(card).maxHeight));
+            if (maxHeight >= 280 && (height >= 280 || card.getBoundingClientRect().height >= 280)) {
+              applyNoteEditorHeight(Math.max(280, Math.min(maxHeight, height)));
+            }
+          }
+        }
+
+        function reset() {
+          applyNoteEditorWidth(1040);
+          applyNoteEditorHeight(null);
+          saveUIState();
+        }
+
+        handle.addEventListener("pointerdown", event => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          event.preventDefault();
+          const { width, height } = card.getBoundingClientRect();
+          drag = { id: event.pointerId, x: event.clientX, y: event.clientY, width, height };
+          handle.setPointerCapture(event.pointerId);
+          hideRichContext();
+        });
+        handle.addEventListener("pointermove", event => {
+          if (event.pointerId !== drag?.id) return;
+          const dx = event.clientX - drag.x;
+          const dy = event.clientY - drag.y;
+          // Each edge moves half the size change around the modal's center.
+          drag.horizontal ||= Math.abs(dx) >= 3;
+          drag.vertical ||= Math.abs(dy) >= 3;
+          resize(drag.horizontal ? drag.width + dx * 2 : undefined, drag.vertical ? drag.height + dy * 2 : undefined);
+        });
+        handle.addEventListener("lostpointercapture", event => {
+          if (event.pointerId !== drag?.id) return;
+          if (drag.horizontal || drag.vertical) saveUIState();
+          drag = null;
+        });
+        handle.addEventListener("dblclick", reset);
+        handle.addEventListener("keydown", event => {
+          const { width, height } = card.getBoundingClientRect();
+          switch (event.key) {
+            case "ArrowLeft": resize(width - 24); break;
+            case "ArrowRight": resize(width + 24); break;
+            case "ArrowUp": resize(undefined, height - 24); break;
+            case "ArrowDown": resize(undefined, height + 24); break;
+            case "Home": event.preventDefault(); reset(); return;
+            default: return;
+          }
+          event.preventDefault();
+          saveUIState();
+        });
+      }
+
       function setNotePreview(id, enabled) {
         const editor = document.getElementById(`note-editor-${id}`);
         const preview = document.getElementById(`edit-preview-${id}`);
@@ -9844,6 +10091,7 @@
         setNotePreview(editingNoteId, false);
         const card = document.getElementById(`note-${editingNoteId}`);
         if (!card) return;
+        if (noteEditorDrag?.card === card) noteEditorDrag = null;
         card.classList.remove("is-editing", "is-editor-expanded");
         card.removeAttribute("role");
         card.removeAttribute("aria-modal");
@@ -9894,6 +10142,9 @@
               <button class="edit-done" type="button" onclick="updateNote(${id})" aria-label="Save and close note editor" title="Save and close note editor">✓</button>
             </div>
             </div>
+            <button class="editor-resize-handle" type="button" aria-label="Resize note editor with arrow keys. Press Home to reset." title="Drag to resize. Double-click to reset.">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5m-8 14 8-8m-2 8 2-2"/></svg>
+            </button>
           </div>`;
       }
 
@@ -9911,6 +10162,7 @@
         if (!editor) {
           card.insertAdjacentHTML("beforeend", noteEditorHTML(id));
           editor = document.getElementById(`note-editor-${id}`);
+          enableNoteEditorResize(card, editor.querySelector(".editor-resize-handle"));
         }
         const titleInput = document.getElementById(`edit-title-${id}`);
         const contentInput = document.getElementById(`edit-content-${id}`);
@@ -10281,6 +10533,49 @@
       const notesList = document.getElementById("notes-list");
       const noteListRenderer = GnotesNoteList.create(notesList);
       let tagsNoteID = null;
+      let noteEditorDrag;
+
+      notesList.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse" || event.button !== 0 || !event.isPrimary) return;
+        const header = event.target.closest(".note-top-row");
+        const card = header?.closest(".note-card.is-editing:not(.is-editor-expanded)");
+        if (!card || event.target.closest("button, a, input, select, textarea")) return;
+        event.preventDefault();
+        const rect = card.getBoundingClientRect();
+        const style = getComputedStyle(card);
+        const centerX = parseFloat(style.left);
+        const centerY = parseFloat(style.top);
+        const viewport = window.visualViewport;
+        noteEditorDrag = {
+          card, id: event.pointerId, x: event.clientX, y: event.clientY,
+          offsetX: Math.round(rect.left + rect.width / 2 - centerX),
+          offsetY: Math.round(rect.top + rect.height / 2 - centerY),
+          limitX: Math.max(0, centerX - (viewport?.offsetLeft || 0) - rect.width / 2),
+          limitY: Math.max(0, centerY - (viewport?.offsetTop || 0) - rect.height / 2),
+          moved: false,
+        };
+        header.setPointerCapture(event.pointerId);
+        hideRichContext();
+      });
+
+      notesList.addEventListener("pointermove", event => {
+        const drag = noteEditorDrag;
+        if (event.pointerId !== drag?.id || !drag.card.matches(".is-editing:not(.is-editor-expanded)")) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (dx === 0 && dy === 0 && !drag.moved) return;
+        drag.moved = true;
+        applyNoteEditorPosition({
+          x: Math.max(-drag.limitX, Math.min(drag.limitX, drag.offsetX + dx)),
+          y: Math.max(-drag.limitY, Math.min(drag.limitY, drag.offsetY + dy)),
+        });
+      });
+
+      notesList.addEventListener("lostpointercapture", event => {
+        if (event.pointerId !== noteEditorDrag?.id) return;
+        if (noteEditorDrag.moved) saveUIState();
+        noteEditorDrag = null;
+      });
 
       // Keep the active title/source field and rich-text selection intact until
       // the Copy click reads it, including when tapping the button on a phone.
@@ -10448,6 +10743,12 @@
       const todos = GnotesTodos.mount({
         request: apiFetch, owner: () => currentUser && csrfToken, openNote: openTodoNote, startChecklist,
         onSaved: refreshTodoCard, includeNote: note => !hiddenNoteIds.has(note.id),
+      });
+      const reminders = GnotesNoteReminders.mount({
+        request: apiFetch,
+        owner: () => currentUser,
+        today: () => formatLocalDateKey(new Date()),
+        openNote: openTodoNote,
       });
       document.getElementById("draft-new-checklist").addEventListener("click", startChecklist);
 
@@ -10638,7 +10939,7 @@
           return;
         }
         if (!card || card.classList.contains("is-editing") ||
-            target.closest("a, button, input, textarea, select, label, summary, [contenteditable], .note-actions")) return;
+            target.closest("a, button, input, textarea, select, label, summary, [contenteditable], .note-actions, .note-contents")) return;
         if (window.getSelection()?.toString().trim()) return;
         const body = target.closest(".note-content");
         const title = target.closest(".note-view > h2");
@@ -11067,6 +11368,42 @@
 
       const noteForm = document.getElementById("note-form");
       const newNoteContent = document.getElementById("content");
+      const noteTemplatesDialog = document.getElementById("note-templates-dialog");
+      const noteTemplates = {
+        meeting: ["## Attendees", "## Agenda", "## Discussion", "## Decisions", "## Action items\n\n- [ ] Task — owner and due date"],
+        reading: ["## Source\n\n- Author:\n- Link or reference:", "## Summary", "## Highlights", "## Questions"],
+        project: ["## Goal", "## Tasks\n\n- [ ] Define the scope\n- [ ] Complete the work\n- [ ] Review the result", "## Follow-up"],
+      };
+
+      document.getElementById("draft-templates").addEventListener("click", () => {
+        if (currentUser && !draftFinalizing) noteTemplatesDialog.showModal();
+      });
+
+      noteTemplatesDialog.querySelector(".note-templates-list").addEventListener("click", event => {
+        const choice = event.target.closest("button[data-template]");
+        if (!choice || !currentUser || draftFinalizing) return;
+        const markdown = noteTemplates[choice.dataset.template].join("\n\n");
+        noteTemplatesDialog.close();
+        if (richDraft) {
+          const editor = richDraft.editor;
+          const position = editor.isEmpty ? 1 : editor.state.doc.content.size;
+          editor.chain().insertContentAt(position, markdown, { contentType: "markdown" }).focus("end").run();
+        } else {
+          const original = currentDraft().content;
+          const separator = original ? (original.endsWith("\n\n") ? "" : original.endsWith("\n") ? "\n" : "\n\n") : "";
+          const updated = original + separator + markdown;
+          newNoteContent.value = updated;
+          if (vimDraft) {
+            vimDraft.setMarkdown(updated);
+            vimDraft.focusAtTextOffset(updated.length);
+          } else {
+            resizeNewNoteEditor();
+            newNoteContent.focus();
+            newNoteContent.setSelectionRange(updated.length, updated.length);
+          }
+          scheduleDraftSave();
+        }
+      });
 
       function resizeTextareaToContent(textarea) {
         if (textarea.closest(".note-card.is-editing")) {
@@ -11259,6 +11596,7 @@
         }
         applyTimeZoneChoice(choice);
         saveTimeZoneChoice();
+        reminders.refreshBadge();
         await refreshTimeZoneView();
       });
 
