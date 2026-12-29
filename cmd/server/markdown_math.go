@@ -26,6 +26,36 @@ func (n *displayMath) Dump(source []byte, level int) {
 	ast.DumpHelper(n, source, level, map[string]string{"TeX": n.source}, nil)
 }
 
+type inlineDisplayMath struct {
+	ast.BaseInline
+	source string
+}
+
+var kindInlineDisplayMath = ast.NewNodeKind("InlineDisplayMath")
+
+func (*inlineDisplayMath) Kind() ast.NodeKind { return kindInlineDisplayMath }
+func (n *inlineDisplayMath) Dump(source []byte, level int) {
+	ast.DumpHelper(n, source, level, map[string]string{"TeX": n.source}, nil)
+}
+
+type inlineDisplayMathParser struct{}
+
+func (inlineDisplayMathParser) Trigger() []byte { return []byte{'\\'} }
+
+func (inlineDisplayMathParser) Parse(_ ast.Node, reader text.Reader, _ parser.Context) ast.Node {
+	line, _ := reader.PeekLine()
+	formula, opened := bytes.CutPrefix(line, []byte(`\[`))
+	if !opened {
+		return nil
+	}
+	source, _, closed := bytes.Cut(formula, []byte(`\]`))
+	if !closed || len(bytes.TrimSpace(source)) == 0 || bytes.Contains(source, []byte(`\[`)) {
+		return nil
+	}
+	reader.Advance(len(source) + 4)
+	return &inlineDisplayMath{source: strings.TrimSpace(string(source))}
+}
+
 type displayMathParser struct{}
 
 func (displayMathParser) Trigger() []byte                             { return []byte{'\\'} }
@@ -43,7 +73,7 @@ func (displayMathParser) Open(parent ast.Node, reader text.Reader, _ parser.Cont
 		return nil, parser.NoChildren
 	}
 	if formula != "" {
-		if source, closed := strings.CutSuffix(formula, `\]`); closed && strings.TrimSpace(source) != "" {
+		if source, rest, closed := strings.Cut(formula, `\]`); closed && rest == "" && strings.TrimSpace(source) != "" {
 			return &displayMath{source: strings.TrimSpace(source), endLine: segment.Start}, parser.NoChildren
 		}
 		return nil, parser.NoChildren
@@ -83,6 +113,14 @@ func (displayMathParser) Continue(node ast.Node, reader text.Reader, _ parser.Co
 type displayMathRenderer struct{}
 
 func (displayMathRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(kindInlineDisplayMath, func(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		source := html.EscapeString(node.(*inlineDisplayMath).source)
+		_, err := w.WriteString(`<span class="display-math">` + strings.ReplaceAll(source, "[", "&#91;") + "</span>")
+		return ast.WalkContinue, err
+	})
 	reg.Register(kindDisplayMath, func(w util.BufWriter, _ []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil

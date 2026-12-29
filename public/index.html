@@ -1786,6 +1786,7 @@
       }
 
       .markdown-body .display-math {
+        display: block;
         margin: 1em 0;
         overflow-x: auto;
         text-align: center;
@@ -2782,8 +2783,15 @@
 
       .date-group.is-collapsed .note-card.is-editing { display: flex; }
 
-      .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: nowrap; }
-      .note-editor-header-controls { display: flex; flex: 0 0 auto; gap: 8px; margin-inline-start: auto; }
+      .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: wrap; }
+      .note-editor-header-controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 100%;
+        gap: 8px;
+        margin-inline-start: auto;
+      }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row { cursor: grab; }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row:active { cursor: grabbing; }
       .note-card.is-editing .note-editor {

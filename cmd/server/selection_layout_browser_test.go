@@ -64,4 +64,28 @@ func TestSelectionOrientationBrowser(t *testing.T) {
 		browser.wait(fmt.Sprintf(`innerWidth===%d && innerHeight===%d && !document.getElementById('note-selection-actions').hidden && document.getElementById('note-selection-actions').getBoundingClientRect().bottom <= document.querySelector('.note-card.is-editing .editor-footer').getBoundingClientRect().top`, size[0], size[1]))
 		browser.script(`if(getSelection().toString()!=='Serendipity')throw new Error('Rotating cleared native selection');`)
 	}
+	browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride", "params": map[string]any{"width": 320, "height": 680, "deviceScaleFactor": 1, "mobile": false}})
+	browser.wait(`innerWidth===320`)
+	browser.script(`
+		const card = document.querySelector('.note-card.is-editing');
+		card.querySelector('.date').textContent = 'Wednesday, December 30 · 11:59 PM';
+		const button = card.querySelector('.editor-expand-toggle');
+		function checkControls() {
+			const header = card.querySelector('.note-top-row').getBoundingClientRect();
+			for (const control of card.querySelectorAll('.note-editor-header-controls button')) {
+				const rect = control.getBoundingClientRect();
+				if (rect.left < header.left - 1 || rect.right > header.right + 1 ||
+					rect.top < header.top - 1 || rect.bottom > header.bottom + 1) {
+					throw new Error('Editor header clipped ' + control.getAttribute('aria-label'));
+				}
+			}
+		}
+		checkControls();
+		button.click();
+		if (!card.classList.contains('is-editor-expanded')) throw new Error('Full screen did not open');
+		checkControls();
+		button.click();
+		if (card.classList.contains('is-editor-expanded')) throw new Error('Regular size was not restored');
+		checkControls();
+	`)
 }

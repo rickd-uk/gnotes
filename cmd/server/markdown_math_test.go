@@ -42,3 +42,15 @@ func TestDisplayMathMarkdown(t *testing.T) {
 		}
 	}
 }
+
+const pastedDisplayMath = `This is known as Landauer's principle:\[E_{\min}=k_BT\ln 2\]At room temperature (300 K), the theoretical minimum energy dissipated when erasing one bit is approximately:\[2.87\times10^{-21}\text{ J}\]Mathematically:\[ (A,B,C)\rightarrow(A,B,C\oplus(A\land B)) \]The remarkable thing is that you can build a general-purpose computer entirely out of Toffoli gates.`
+
+func TestPastedDisplayMathMarkdown(t *testing.T) {
+	got := mdToHTML(pastedDisplayMath + "\n\n" + "`\\[x\\]`")
+	if strings.Count(got, `<span class="display-math">`) != 3 ||
+		!strings.Contains(got, `</span>At room temperature`) ||
+		!strings.Contains(got, `</span>The remarkable thing`) ||
+		!strings.Contains(got, `<code>\[x\]</code>`) {
+		t.Fatalf("pasted equations or surrounding text changed: %s", got)
+	}
+}

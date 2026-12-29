@@ -25,10 +25,20 @@ const displayMathTokenizer = {
   level: 'block',
   start: source => source.search(/^ {0,3}\\\[/m),
   tokenize(source) {
-    const match = /^ {0,3}\\\[(?:[^\n]*?\\\]|[ \t]*\n(?:(?![ \t]*\\\[)[^\n]*\n)*?[ \t]*\\\])[ \t]*(?=\n|$)/.exec(source);
+    const match = /^ {0,3}\\\[(?:(?:(?!\\[\[\]])[^\n])*\\\]|[ \t]*\n(?:(?![ \t]*\\\[)[^\n]*\n)*?[ \t]*\\\])[ \t]*(?=\n|$)/.exec(source);
     if (match && match[0].trim().slice(2, -2).trim()) {
       return { type: 'displayMath', raw: match[0] };
     }
+  },
+};
+
+const inlineDisplayMathTokenizer = {
+  name: 'inlineDisplayMath',
+  level: 'inline',
+  start: source => source.indexOf('\\['),
+  tokenize(source) {
+    const match = /^\\\[((?:(?!\\[\[\]])[^\r\n])+?)\\\]/.exec(source);
+    if (match && match[1].trim()) return { type: 'inlineDisplayMath', raw: match[0] };
   },
 };
 
@@ -36,6 +46,10 @@ comparisonMarkdown.use({ extensions: [{
   ...displayMathTokenizer,
   tokenizer: displayMathTokenizer.tokenize,
   renderer: token => `<pre>${escapeMathSource(token.raw)}</pre>\n`,
+}, {
+  ...inlineDisplayMathTokenizer,
+  tokenizer: inlineDisplayMathTokenizer.tokenize,
+  renderer: token => `<span data-inline-display-math>${escapeMathSource(token.raw)}</span>`,
 }] });
 
 function escapeMathSource(source) {
@@ -54,6 +68,19 @@ const DisplayMath = TiptapNode.create({
   markdownTokenizer: displayMathTokenizer,
   parseMarkdown: (token, helpers) => helpers.createNode('displayMath', {}, [helpers.createTextNode(token.raw)]),
   renderMarkdown: node => (node.content || []).map(child => child.text).join(''),
+});
+
+const InlineDisplayMath = TiptapNode.create({
+  name: 'inlineDisplayMath',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  addAttributes: () => ({ raw: { default: '', rendered: false } }),
+  parseHTML: () => [{ tag: 'span[data-inline-display-math]', getAttrs: element => ({ raw: element.textContent }) }],
+  renderHTML: ({ node }) => ['span', { 'data-inline-display-math': '' }, node.attrs.raw],
+  markdownTokenizer: inlineDisplayMathTokenizer,
+  parseMarkdown: (token, helpers) => helpers.createNode('inlineDisplayMath', { raw: token.raw }),
+  renderMarkdown: node => node.attrs.raw,
 });
 
 const markdownLinkPattern = /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/\?note=[1-9][0-9]*)\)/g;
@@ -204,6 +231,7 @@ const extensions = [
   TaskList,
   TaskItem.configure({ nested: true }),
   DisplayMath,
+  InlineDisplayMath,
   Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
   MarkdownLinkShortcut,
   SpellingPreferences,
@@ -270,7 +298,12 @@ function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}
       handlePaste(view, event) {
         if (view.state.selection.$from.parent.type.spec.code) return false;
         const source = event.clipboardData?.getData('text/plain');
-        if (!source?.includes('\\[') || !comparisonMarkdown.lexer(source).some(token => token.type === 'displayMath')) return false;
+        if (!source?.includes('\\[')) return false;
+        let containsMath = false;
+        comparisonMarkdown.walkTokens(comparisonMarkdown.lexer(source), token => {
+          if (token.type === 'displayMath' || token.type === 'inlineDisplayMath') containsMath = true;
+        });
+        if (!containsMath) return false;
         return editor.commands.insertContent(source, { contentType: 'markdown' });
       },
       handleDOMEvents: {

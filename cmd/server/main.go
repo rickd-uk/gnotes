@@ -46,7 +46,7 @@ const (
 )
 
 var markdownRenderer = goldmark.New(
-	goldmark.WithParserOptions(parser.WithBlockParsers(util.Prioritized(displayMathParser{}, 850))),
+	goldmark.WithParserOptions(parser.WithBlockParsers(util.Prioritized(displayMathParser{}, 850)), parser.WithInlineParsers(util.Prioritized(inlineDisplayMathParser{}, 150))),
 	goldmark.WithRendererOptions(markdownhtml.WithHardWraps(), renderer.WithNodeRenderers(util.Prioritized(displayMathRenderer{}, 500))),
 	goldmark.WithExtensions(
 		extension.GFM,
