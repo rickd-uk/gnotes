@@ -54,3 +54,26 @@ func TestPastedDisplayMathMarkdown(t *testing.T) {
 		t.Fatalf("pasted equations or surrounding text changed: %s", got)
 	}
 }
+
+func TestRichTextDisplayMath(t *testing.T) {
+	// Tiptap escapes each Markdown metacharacter in ordinary paragraph text.
+	const saved = `\\\[
+
+E\_{\\min}=k\_BT\\ln 2
+
+\\\]
+
+Mathematically: \\\[ A\\rightarrow B \\\]`
+	got := mdToHTML(saved)
+	for _, want := range []string{
+		`<div class="display-math">E_{\min}=k_BT\ln 2</div>`,
+		`Mathematically: <span class="display-math">A\rightarrow B</span>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %s", want, got)
+		}
+	}
+	if strings.Contains(mdToHTML("```text\n"+saved+"\n```"), `class="display-math"`) {
+		t.Fatal("fenced code example was rendered as math")
+	}
+}
