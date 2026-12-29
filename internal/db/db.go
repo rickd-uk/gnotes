@@ -12,7 +12,7 @@ import (
 
 var DB *sql.DB
 
-const renderedContentCacheVersion = "3"
+const renderedContentCacheVersion = "4"
 
 func InitDB(filepath string) {
 	if err := InitDBWithKey(filepath, nil); err != nil {

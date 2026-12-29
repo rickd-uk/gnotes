@@ -28,8 +28,11 @@ import (
 	"github.com/yuin/goldmark-highlighting/v2"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
 	markdownhtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 	"gnotes/internal/db"
 	"gnotes/internal/dictionary"
 	"gnotes/internal/models"
@@ -43,7 +46,8 @@ const (
 )
 
 var markdownRenderer = goldmark.New(
-	goldmark.WithRendererOptions(markdownhtml.WithHardWraps()),
+	goldmark.WithParserOptions(parser.WithBlockParsers(util.Prioritized(displayMathParser{}, 850))),
+	goldmark.WithRendererOptions(markdownhtml.WithHardWraps(), renderer.WithNodeRenderers(util.Prioritized(displayMathRenderer{}, 500))),
 	goldmark.WithExtensions(
 		extension.GFM,
 		highlighting.NewHighlighting(

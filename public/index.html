@@ -1785,6 +1785,13 @@
         box-shadow: 0 0 0 1px rgba(152, 113, 21, 0.1);
       }
 
+      .markdown-body .display-math {
+        margin: 1em 0;
+        overflow-x: auto;
+        text-align: center;
+        white-space: pre-wrap;
+      }
+
       .trash-toggle {
         position: relative;
         display: grid;
@@ -5775,6 +5782,7 @@
 
     <script src="/note-list.js"></script>
     <script src="/markdown-styles.js"></script>
+    <script src="/markdown-math.js"></script>
     <script src="/markdown-style-settings.js"></script>
     <script src="/todos.js"></script>
     <script src="/note-reminders.js"></script>
@@ -8208,6 +8216,7 @@
         removed.forEach(card => noteObserver?.unobserve(card));
         enableNoteTaskCheckboxes(added);
         added.forEach(card => {
+          GnotesMath.renderDisplayMath(card);
           decorateNoteCodeBlocks(card);
           addNoteContents(card);
           card.querySelectorAll('.note-content a[href]').forEach(link => {
@@ -8275,7 +8284,9 @@
         if (highlightScope === "all" || highlightScope === "title") selectors.push(".note-view > h2");
         if (highlightScope === "all" || highlightScope === "content") selectors.push(".note-content");
         cards.flatMap(card => [...card.querySelectorAll(selectors.join(","))]).forEach((root) => {
-          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: node => node.parentElement.closest('math') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+          });
           const nodes = [];
           while (walker.nextNode()) nodes.push(walker.currentNode);
           nodes.forEach((node) => {
@@ -10188,6 +10199,7 @@
 
       function renderEditorPreview(preview, html) {
         preview.innerHTML = applyObsidianFlavor(html);
+        GnotesMath.renderDisplayMath(preview);
         preview.querySelectorAll("a[href]").forEach(link => {
           link.target = "_blank";
           link.rel = "noopener noreferrer";

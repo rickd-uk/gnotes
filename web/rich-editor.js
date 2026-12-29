@@ -1,4 +1,4 @@
-import { Editor, Extension, InputRule, PasteRule } from '@tiptap/core';
+import { Editor, Extension, InputRule, Node as TiptapNode, PasteRule } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Markdown } from '@tiptap/markdown';
@@ -19,6 +19,42 @@ const comparisonMarkdown = new Marked({ gfm: true, breaks: true, renderer: {
     return `<p>${indentedTextLines(token.text).map(escape).join('<br>\n')}</p>\n`;
   },
 } });
+
+const displayMathTokenizer = {
+  name: 'displayMath',
+  level: 'block',
+  start: source => source.search(/^ {0,3}\\\[/m),
+  tokenize(source) {
+    const match = /^ {0,3}\\\[(?:[^\n]*?\\\]|[ \t]*\n(?:(?![ \t]*\\\[)[^\n]*\n)*?[ \t]*\\\])[ \t]*(?=\n|$)/.exec(source);
+    if (match && match[0].trim().slice(2, -2).trim()) {
+      return { type: 'displayMath', raw: match[0] };
+    }
+  },
+};
+
+comparisonMarkdown.use({ extensions: [{
+  ...displayMathTokenizer,
+  tokenizer: displayMathTokenizer.tokenize,
+  renderer: token => `<pre>${escapeMathSource(token.raw)}</pre>\n`,
+}] });
+
+function escapeMathSource(source) {
+  return source.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+const DisplayMath = TiptapNode.create({
+  name: 'displayMath',
+  group: 'block',
+  content: 'text*',
+  marks: '',
+  code: true,
+  whitespace: 'pre',
+  parseHTML: () => [{ tag: 'pre[data-display-math]', preserveWhitespace: 'full' }],
+  renderHTML: () => ['pre', { 'data-display-math': '' }, 0],
+  markdownTokenizer: displayMathTokenizer,
+  parseMarkdown: (token, helpers) => helpers.createNode('displayMath', {}, [helpers.createTextNode(token.raw)]),
+  renderMarkdown: node => (node.content || []).map(child => child.text).join(''),
+});
 
 const markdownLinkPattern = /(?<!\\)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/\?note=[1-9][0-9]*)\)/g;
 
@@ -167,6 +203,7 @@ const extensions = [
   WritingStarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }),
   TaskList,
   TaskItem.configure({ nested: true }),
+  DisplayMath,
   Markdown.configure({ markedOptions: { gfm: true, breaks: true } }),
   MarkdownLinkShortcut,
   SpellingPreferences,
@@ -230,6 +267,12 @@ function mount(host, markdown, onChange, onContext = () => {}, onLink = () => {}
     contentType: 'markdown',
     editorProps: {
       attributes: { 'aria-label': 'Note content', spellcheck: 'true' },
+      handlePaste(view, event) {
+        if (view.state.selection.$from.parent.type.spec.code) return false;
+        const source = event.clipboardData?.getData('text/plain');
+        if (!source?.includes('\\[') || !comparisonMarkdown.lexer(source).some(token => token.type === 'displayMath')) return false;
+        return editor.commands.insertContent(source, { contentType: 'markdown' });
+      },
       handleDOMEvents: {
         click(view, event) {
           const link = event.target.closest?.('a[href]');

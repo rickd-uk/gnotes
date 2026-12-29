@@ -2,11 +2,12 @@
   "name": "gnotes-editor",
   "private": true,
   "scripts": {
-    "build:editor": "npm run build:rich && npm run build:vim",
+    "build:editor": "npm run build:rich && npm run build:vim && npm run build:math",
     "test:editor": "node web/spelling.test.mjs",
     "bench:editor": "node tools/benchmark-editor.mjs",
     "build:rich": "esbuild web/rich-editor.js --bundle --minify --format=iife --outfile=public/rich-editor.js",
-    "build:vim": "node tools/build-vim-editor.mjs"
+    "build:vim": "node tools/build-vim-editor.mjs",
+    "build:math": "esbuild web/markdown-math.js --bundle --minify --format=iife --outfile=public/markdown-math.js"
   },
   "dependencies": {
     "@codemirror/lang-markdown": "6.5.2",
@@ -18,6 +19,7 @@
     "@tiptap/markdown": "3.31.3",
     "@tiptap/starter-kit": "3.31.3",
     "codemirror": "6.0.2",
+    "katex": "0.19.4",
     "marked": "17.0.6"
   },
   "devDependencies": {
