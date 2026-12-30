@@ -409,6 +409,9 @@
     if (!currentUser || !root || event.target.closest('button') || (!textInput && event.target.closest('input'))) return;
     const body = root.matches('#content, .edit-content') && !root.readOnly && !root.disabled ||
       root.matches('.tiptap, .cm-content') && root.isContentEditable;
+    // Firefox prompts again when a page menu reads the clipboard. Let its
+    // native editor menu handle Paste on an actual right-click.
+    if (body && event.isTrusted && /Firefox\//i.test(navigator.userAgent)) return;
     const writingTools = GnotesFeatures.enabled('writing_tools');
     if (!body && (!writingTools || event.target.closest('a, pre, code') || (event.isTrusted && textInput))) return;
     const isDraft = Boolean(body && root.closest('#note-form'));
