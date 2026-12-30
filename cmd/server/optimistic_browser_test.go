@@ -55,7 +55,7 @@ func TestOptimisticNoteBrowser(t *testing.T) {
 	browser.wait(`heldRequests.length===1`)
 	browser.script(`heldRequests[0].fail();`)
 	browser.wait(`!document.getElementById('pending-save-notice').hidden`)
-	browser.script(`if(editingNoteId!==null||document.getElementById('note-action-dialog').open)throw new Error('Failed close interrupted the user');if(!loadedNotes.get(testNoteID).content.includes('Keep failed edit'))throw new Error('Failed save lost edits');heldRequests=[];archiveAllActiveNotes();`)
+	browser.script(`if(editingNoteId!==null||document.getElementById('note-action-dialog').open)throw new Error('Failed close interrupted the user');if(!loadedNotes.get(testNoteID).content.includes('Keep failed edit'))throw new Error('Failed save lost edits');heldRequests=[];archiveSelectedNotes([testNoteID]);`)
 	browser.wait(`document.getElementById('note-action-dialog').open && !activeRemovalBusy`)
 	browser.script(`if(!loadedNotes.has(testNoteID))throw new Error('Bulk archive moved a note with unsaved edits');document.getElementById('note-action-dialog').close();window.dispatchEvent(new Event('online'));`)
 	browser.wait(`heldRequests.length===1`)

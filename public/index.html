@@ -300,7 +300,6 @@
       .width-presets .icon { width: 22px; height: 22px; }
       .width-presets button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--paper)); border-color: var(--accent); color: var(--accent); }
       .width-reset { margin-top: 8px; }
-      .quick-actions-help { margin: 6px 10px; color: var(--muted); font-size: .72rem; line-height: 1.45; }
       .customize-note-buttons, .note-history-action { flex: 0 0 100%; padding: 7px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--accent); text-align: left; font: inherit; font-size: .74rem; cursor: pointer; }
 
       .note-text-preview {
@@ -1192,8 +1191,8 @@
       .active-notes-bulk-actions[hidden], .active-notes-bulk-actions button[hidden] { display: none; }
       .active-notes-bulk-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 8px; }
       .active-notes-bulk-actions .icon { width: 22px; height: 22px; }
-      #active-notes-archive-all { color: var(--accent); border-color: var(--line); }
-      #active-notes-archive-all:hover { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
+      #active-notes-archive-selected { color: var(--accent); border-color: var(--line); }
+      #active-notes-archive-selected:hover { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
       #app-shell.archive-mode #note-form { display: none; }
       #app-shell.archive-mode #hidden-notes-control,
       #app-shell.archive-mode #active-notes-bulk-actions,
@@ -1227,15 +1226,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 2px;
         padding: 2px 5px 8px;
-      }
-
-      .tool-visibility > span {
-        display: block;
-        grid-column: 1 / -1;
-        padding: 5px 8px;
-        color: var(--muted);
-        font-size: 0.72rem;
-        white-space: nowrap;
       }
 
       .tool-visibility .tool-choice {
@@ -1953,7 +1943,7 @@
         position: relative;
         background: var(--note-surface, transparent);
         color: var(--note-surface-ink, var(--ink));
-        padding: 16px 0 18px;
+        padding: 16px 8px 18px;
         border-bottom: 1px solid var(--line);
         opacity: 0.58;
         transform: translateY(8px);
@@ -2113,6 +2103,11 @@
       }
 
       .note-quick-actions { display: flex; align-items: center; gap: 4px; }
+      #notes-list.quick-many .note-actions, .editor-note-actions { max-width: 100%; min-width: 0; }
+      #notes-list.quick-many .note-quick-actions { min-width: 0; flex-wrap: wrap; }
+      #notes-list.quick-many .note-quick-actions > button, .note-actions-toggle { flex-shrink: 0; }
+      #notes-list.quick-many .note-top-row { flex-wrap: wrap; }
+
 
       .note-lock-indicator { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 6px; padding: 4px 6px; background: #e9e1d2; color: #79643f; font: inherit; cursor: pointer; }
       .note-lock-indicator .icon { width: 14px; height: 14px; }
@@ -2500,6 +2495,9 @@
       #todo-detail-form { display: grid; gap: 10px; }
       #todo-detail-form label { display: grid; gap: 4px; }
 
+      #archive-picker label { display: flex; align-items: center; gap: 8px; padding: 6px; overflow-wrap: anywhere; cursor: pointer; }
+      #archive-choices { max-height: 45dvh; overflow-y: auto; margin: 6px 0 14px; border-block: 1px solid var(--line); }
+      .archive-remove-dialog button:disabled { opacity: .5; cursor: default; }
       .archive-remove-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
       .archive-remove-dialog .dialog-actions button { margin: 0; }
       .archive-remove-dialog .archive-remove-cancel { border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
@@ -3028,6 +3026,13 @@
       .display-options .link-style-toggle > span:first-child { min-width: 0; }
       .display-options .tool-state { flex: 0 0 auto; }
       .display-options button[aria-pressed="true"] { background: #e6eee9; }
+      #preferences-dialog { box-sizing: border-box; width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
+      #preferences-dialog::backdrop { background: rgba(36, 35, 31, 0.42); }
+      #preferences-dialog header { display: flex; align-items: center; justify-content: space-between; }
+      #preferences-dialog h2 { margin: 0; }
+      #preferences-dialog h3 { margin: 16px 0 4px; font-size: 1rem; }
+      body[data-feature-appearance="off"] #preferences-dialog .preferences-region { display: none; }
+
       .font-settings { margin: 0 10px 8px; border: 1px solid var(--line); border-radius: 6px; }
       .font-settings > summary {
         min-height: 44px;
@@ -3187,7 +3192,7 @@
 
       #notes-list.density-titles .note-card {
         min-height: 48px;
-        padding: 13px calc(50px + 40px * var(--quick-action-count)) 13px 12px;
+        padding: 13px calc(58px + 40px * var(--quick-action-count)) 13px 12px;
       }
 
       #notes-list.density-titles .note-card.is-editing { padding-right: 12px; }
@@ -3195,7 +3200,7 @@
       #notes-list.density-titles .note-top-row {
         position: absolute;
         top: 50%;
-        right: 0;
+        right: 8px;
         transform: translateY(-50%);
       }
 
@@ -3212,7 +3217,7 @@
 
       #notes-list.density-titles .note-card .note-view > h2 {
         left: 12px;
-        right: calc(50px + 40px * var(--quick-action-count));
+        right: calc(58px + 40px * var(--quick-action-count));
         max-width: none;
         margin: 0;
         overflow: hidden;
@@ -4374,20 +4379,20 @@
           padding-left: 12px;
         }
 
-        #notes-list:is(.quick-three,.quick-four) .newest-note .date-row {
+        #notes-list:is(.quick-three,.quick-many) .newest-note .date-row {
           flex-direction: column;
           align-items: flex-start;
           gap: 2px;
         }
 
-        #notes-list:is(.quick-three,.quick-four) .newest-note .date { white-space: nowrap; }
-        #notes-list.quick-four.density-titles .note-card:not(.is-editing) {
+        #notes-list:is(.quick-three,.quick-many) .newest-note .date { white-space: nowrap; }
+        #notes-list.quick-many.density-titles .note-card:not(.is-editing) {
           display: flex;
           flex-direction: column;
           gap: 8px;
           padding: 12px;
         }
-        #notes-list.quick-four.density-titles .note-card:not(.is-editing) .note-top-row {
+        #notes-list.quick-many.density-titles .note-card:not(.is-editing) .note-top-row {
           position: static;
           transform: none;
           order: 1;
@@ -4886,7 +4891,6 @@
           <section class="controls-group" aria-label="Note actions">
             <h2 class="controls-group-title">Note actions</h2>
             <div class="tool-visibility" id="tool-visibility" role="group" aria-label="Quick note actions">
-              <span title="Choosing a fifth quick action replaces the first">Quick actions · up to 4</span>
               <button class="tool-choice" type="button" data-tool="archive"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Zm1-3h14l1 3H4l1-3ZM9 11h6"/></svg><span>Archive</span><span class="tool-state" aria-hidden="true"></span></button>
               <button class="tool-choice" type="button" data-tool="favorite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 6 7-6 7-6-7ZM12 1v2M12 21v2M1 12h2M21 12h2"/></svg><span>Favorites</span><span class="tool-state" aria-hidden="true"></span></button>
               <button class="tool-choice" type="button" data-tool="lock"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5M4 20l4-1 12-12a2.1 2.1 0 0 0-3-3L5 16l-1 4ZM3 3l18 18"/></svg><span>Read only</span><span class="tool-state" aria-hidden="true"></span></button>
@@ -4896,13 +4900,7 @@
               <button class="tool-choice" type="button" data-tool="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="13" height="15" rx="2"/><path d="M16 6V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h1"/></svg><span>Copy</span><span class="tool-state" aria-hidden="true"></span></button>
               <button class="tool-choice" type="button" data-tool="delete"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg><span>Delete</span><span class="tool-state" aria-hidden="true"></span></button>
             </div>
-            <p class="quick-actions-help" id="quick-actions-help">Pick up to 4. More in ⋯.</p>
           </section>
-          <label class="feature-theme-control">Appearance<select id="feature-theme"><option value="light">Light</option><option value="dark">Dark Slate</option><option value="forest">Dark Forest</option></select></label>
-          <label class="feature-theme-control feature-brightness-control" hidden>
-            <span>Dark theme brightness <output id="feature-brightness-value" for="feature-brightness">50%</output></span>
-            <input id="feature-brightness" type="range" min="0" max="100" step="1" value="50" aria-label="Dark theme brightness">
-          </label>
           <section class="controls-group" aria-label="Appearance">
             <h2 class="controls-group-title">Display</h2>
             <div class="display-options" role="group" aria-label="Display options">
@@ -4917,10 +4915,6 @@
             </button>
             <button class="link-style-toggle dictionary-ui" id="spelling-open" type="button" title="Open spellcheck settings, names and ignored words" aria-haspopup="dialog"><span>Spellcheck ›</span><span class="tool-state" id="spelling-state">On</span></button>
             <button class="link-style-toggle" id="markdown-style-open" type="button" aria-haspopup="dialog">Markdown styles ›</button>
-            </div>
-            <div class="time-zone-control">
-              <label for="note-time-zone">Time zone</label>
-              <select id="note-time-zone" aria-label="Time zone for notes and dates"></select>
             </div>
             <div class="note-size-controls note-width-controls">
               <div class="note-size-control">
@@ -4942,42 +4936,6 @@
                 </div>
               </div>
               <button class="width-reset" type="button" id="reset-note-widths">Reset widths</button>
-            </div>
-            <details class="font-settings" id="font-settings">
-            <summary>Fonts &amp; text</summary>
-            <div class="font-control" role="group" aria-label="Note appearance">
-            <span class="font-control-label">Note font</span>
-            <div class="font-choices" id="font-choices">
-              <button type="button" data-font="writer" aria-pressed="false" title="Serif titles and text">Writer</button>
-              <button type="button" data-font="balanced" aria-pressed="true" title="Serif titles and clean text">Balanced</button>
-              <button type="button" data-font="clean" aria-pressed="false" title="Clean titles and text">Clean</button>
-              <button type="button" data-font="cursive" aria-pressed="false" title="Cursive titles with readable text">Cursive</button>
-              <button type="button" data-font="technical" aria-pressed="false" title="Technical monospace titles and text">Technical</button>
-              <button type="button" data-font="playful" aria-pressed="false" title="Playful titles with readable text">Playful</button>
-            </div>
-            <div class="note-size-controls">
-              <div class="note-size-control">
-                <label for="note-title-size">Title size <output id="note-title-size-value" for="note-title-size">100%</output></label>
-                <input type="range" id="note-title-size" min="65" max="175" step="5" value="100" />
-              </div>
-              <div class="note-size-control">
-                <label for="note-max-height">Height limit <output id="note-max-height-value" for="note-max-height">360 px</output></label>
-                <input type="range" id="note-max-height" min="160" max="800" step="40" value="360" />
-              </div>
-              <div class="note-size-control">
-                <label for="note-body-size">Text size <output id="note-body-size-value" for="note-body-size">100%</output></label>
-                <input type="range" id="note-body-size" min="65" max="175" step="5" value="100" />
-              </div>
-            </div>
-            <div class="note-text-preview" aria-label="Note text preview">
-              <strong>A note title</strong>
-              <span>A quiet place to write.</span>
-            </div>
-            </div>
-            </details>
-            <div class="menu-opacity-control">
-              <label for="menu-opacity">Menu opacity <span id="menu-opacity-value">88%</span></label>
-              <input type="range" id="menu-opacity" min="0" max="100" value="88" aria-label="Menu opacity" />
             </div>
           </section>
             </div>
@@ -5020,11 +4978,11 @@
           </div>
 
           <details class="account-control" id="account-control">
-            <summary aria-label="Account menu" title="Account menu">
+            <summary aria-label="Main menu" title="Main menu">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle class="profile-head" cx="12" cy="8" r="3.5" /><path class="profile-shoulders" d="M5 20a7 7 0 0 1 14 0" />
               </svg>
-              <span class="account-name-text" id="account-name">Account</span>
+              <span class="account-name-text" id="account-name">Menu</span>
             </summary>
             <div class="account-menu">
               <button class="menu-entry account-menu-username" id="account-menu-username" type="button" title="Your profile"><svg class="menu-item-icon" style="color: #426a83" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>Account</span></button>
@@ -5064,7 +5022,9 @@
                 <button class="menu-entry" id="backup-open" type="button" onclick="openProfilePanel({backups:true})"><svg class="menu-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7v6c0 5 9 8 9 8s9-3 9-8V7l-9-4Z"/><path d="m8 12 3 3 5-6"/></svg><span>Backup &amp; recovery</span></button>
                 <a href="/offline.html" class="offline-reading-link menu-entry"><svg class="menu-item-icon" style="color: #617f64" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5V3ZM14 3v5h5M8 12h8M8 16h6"/></svg><span>Offline reading<small id="offline-sync-status" aria-live="polite"></small></span></a>
               </div>
-              <div class="account-menu-section"><button class="menu-entry" id="features-open" type="button" onclick="GnotesFeatures.open()"><svg class="menu-item-icon" style="color: #7b6b91" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>More features</span></button></div>
+              <div class="account-menu-section">
+                <button class="menu-entry" id="preferences-open" type="button" aria-haspopup="dialog" aria-controls="preferences-dialog"><svg class="menu-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h8m4 0h6M3 17h3m4 0h11"/><circle cx="13" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Preferences</button>
+                <button class="menu-entry" id="features-open" type="button" onclick="GnotesFeatures.open()"><svg class="menu-item-icon" style="color: #7b6b91" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>More features</span></button></div>
               <div class="account-menu-section">
                 <details class="account-advanced" id="account-advanced">
                   <summary class="menu-entry"><svg class="menu-item-icon" style="color: #7b6b91" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>Advanced</span></summary>
@@ -5217,11 +5177,64 @@
         <div id="notes-list"></div>
         <button class="load-more" id="load-more-notes" type="button" hidden>Load older</button>
         <div class="active-notes-bulk-actions" id="active-notes-bulk-actions" role="group" aria-label="All active notes" hidden>
-          <button class="archive-remove-all" id="active-notes-archive-all" type="button" onclick="promptActiveRemoval('all', '', currentUser, 'archive')" aria-label="Archive all active notes" title="Archive all active notes" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Zm1-3h14l1 3H4l1-3Z" /><path d="M9 11h6" /></svg></button>
+          <button class="archive-remove-all" id="active-notes-archive-selected" type="button" onclick="promptActiveRemoval('all', '', currentUser, 'archive')" aria-label="Archive selected notes" title="Archive selected notes" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Zm1-3h14l1 3H4l1-3Z" /><path d="M9 11h6" /></svg></button>
           <button class="archive-remove-all" id="active-notes-remove-all" type="button" onclick="promptActiveRemoval('all')" aria-label="Recycle all active notes" title="Recycle all active notes" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5" /></svg></button>
         </div>
       </section>
     </main>
+
+    <dialog id="preferences-dialog" aria-labelledby="preferences-title">
+      <header><h2 id="preferences-title">Preferences</h2><form method="dialog"><button class="toolbar-button" aria-label="Close preferences" autofocus>×</button></form></header>
+      <section aria-label="Appearance"><h3>Appearance</h3>
+          <label class="feature-theme-control">Theme<select id="feature-theme"><option value="light">Light</option><option value="dark">Dark Slate</option><option value="forest">Dark Forest</option></select></label>
+          <label class="feature-theme-control feature-brightness-control" hidden>
+            <span>Dark theme brightness <output id="feature-brightness-value" for="feature-brightness">50%</output></span>
+            <input id="feature-brightness" type="range" min="0" max="100" step="1" value="50" aria-label="Dark theme brightness">
+          </label>
+            <div class="menu-opacity-control">
+              <label for="menu-opacity">Menu opacity <span id="menu-opacity-value">88%</span></label>
+              <input type="range" id="menu-opacity" min="0" max="100" value="88" aria-label="Menu opacity" />
+            </div>
+            <details class="font-settings" id="font-settings">
+            <summary>Fonts &amp; text</summary>
+            <div class="font-control" role="group" aria-label="Note appearance">
+            <span class="font-control-label">Note font</span>
+            <div class="font-choices" id="font-choices">
+              <button type="button" data-font="writer" aria-pressed="false" title="Serif titles and text">Writer</button>
+              <button type="button" data-font="balanced" aria-pressed="true" title="Serif titles and clean text">Balanced</button>
+              <button type="button" data-font="clean" aria-pressed="false" title="Clean titles and text">Clean</button>
+              <button type="button" data-font="cursive" aria-pressed="false" title="Cursive titles with readable text">Cursive</button>
+              <button type="button" data-font="technical" aria-pressed="false" title="Technical monospace titles and text">Technical</button>
+              <button type="button" data-font="playful" aria-pressed="false" title="Playful titles with readable text">Playful</button>
+            </div>
+            <div class="note-size-controls">
+              <div class="note-size-control">
+                <label for="note-title-size">Title size <output id="note-title-size-value" for="note-title-size">100%</output></label>
+                <input type="range" id="note-title-size" min="65" max="175" step="5" value="100" />
+              </div>
+              <div class="note-size-control">
+                <label for="note-max-height">Height limit <output id="note-max-height-value" for="note-max-height">360 px</output></label>
+                <input type="range" id="note-max-height" min="160" max="800" step="40" value="360" />
+              </div>
+              <div class="note-size-control">
+                <label for="note-body-size">Text size <output id="note-body-size-value" for="note-body-size">100%</output></label>
+                <input type="range" id="note-body-size" min="65" max="175" step="5" value="100" />
+              </div>
+            </div>
+            <div class="note-text-preview" aria-label="Note text preview">
+              <strong>A note title</strong>
+              <span>A quiet place to write.</span>
+            </div>
+            </div>
+            </details>
+      </section>
+      <section class="preferences-region"><h3>Region</h3>
+            <div class="time-zone-control">
+              <label for="note-time-zone">Time zone</label>
+              <select id="note-time-zone" aria-label="Time zone for notes and dates"></select>
+            </div>
+      </section>
+    </dialog>
 
     <dialog class="note-action-dialog" id="note-templates-dialog" aria-labelledby="note-templates-title" aria-describedby="note-templates-description">
       <h2 id="note-templates-title">Note templates</h2>
@@ -5427,6 +5440,10 @@
     <dialog class="note-action-dialog archive-remove-dialog" id="archive-remove-dialog" aria-labelledby="archive-remove-title" aria-describedby="archive-remove-message">
       <h2 id="archive-remove-title">Move archived notes?</h2>
       <p id="archive-remove-message"></p>
+      <div id="archive-picker" hidden>
+        <label><input id="archive-select-all" type="checkbox">Select all</label>
+        <div id="archive-choices" role="group" aria-label="Active notes"></div>
+      </div>
       <div class="dialog-actions">
         <button class="archive-remove-cancel" id="archive-remove-cancel" type="button">Cancel</button>
         <button class="archive-remove-confirm" id="archive-remove-confirm" type="button">Move to recycle bin</button>
@@ -5707,7 +5724,7 @@
         <div><h3>Find a note</h3><p>Use the search icon to search titles and content, or open Dates and options to jump to a day.</p></div>
         <div><h3>Edit a note</h3><p>Tap or click a note to open a larger editing view. Copy highlighted text at the bottom left, or copy the whole note, including its title, when nothing is selected. Use the eye icon to preview your current text and the pencil to return to editing. Notes open in edit mode. Choose the green check mark to save and return to your notes.</p></div>
         <div><h3>Note actions on a phone</h3><p>Use the quick actions beside a note or tap the three-dot button for the rest. Swipe left to open the menu and right to close it.</p></div>
-        <div><h3>Change the view</h3><p>Use the controls above your notes to change density and date sections. Unhide brings back hidden notes. Open Controls to choose quick actions, note font, and size.</p></div>
+        <div><h3>Change the view</h3><p>Use the controls above your notes to change density and date sections. Unhide brings back hidden notes. Choose quick actions in Controls. Choose note fonts and text sizes in Main menu → Preferences.</p></div>
       </div>
     </section>
 
@@ -6689,12 +6706,12 @@
 
       function applyQuickActions(actions) {
         quickActions = Array.isArray(actions)
-          ? [...new Set(actions.filter((tool) => noteTools.includes(tool)))].slice(0, 4)
+          ? [...new Set(actions.filter((tool) => noteTools.includes(tool)))]
           : ["archive", "delete"];
         const notesList = document.getElementById("notes-list");
         notesList.style.setProperty("--quick-action-count", String(quickActions.length));
         notesList.classList.toggle("quick-three", quickActions.length === 3);
-        notesList.classList.toggle("quick-four", quickActions.length === 4);
+        notesList.classList.toggle("quick-many", quickActions.length >= 4);
         document.querySelectorAll("#tool-visibility .tool-choice").forEach((button) => {
           const selected = quickActions.includes(button.dataset.tool);
           button.setAttribute("aria-pressed", String(selected));
@@ -7435,7 +7452,6 @@
         loadHiddenNoteIds();
         const restoredUI = loadUIState();
         document.getElementById("font-settings").open = !GnotesFeatures.enabled("appearance");
-        document.getElementById("account-name").textContent = session.username;
         document.getElementById("account-admin-section").hidden = session.role !== "admin";
         document.getElementById("auth-screen").hidden = true;
         document.getElementById("app-shell").hidden = true;
@@ -8604,7 +8620,7 @@
         document.getElementById("account-maintenance-section").hidden = activeNoteCount === 0;
         if (activeNoteCount === 0) document.getElementById("account-maintenance").open = false;
         document.getElementById("active-notes-remove-all").hidden = activeNoteCount === 0;
-        document.getElementById("active-notes-archive-all").hidden = activeNoteCount === 0;
+        document.getElementById("active-notes-archive-selected").hidden = activeNoteCount === 0;
         document.getElementById("active-notes-bulk-actions").hidden = activeNoteCount === 0;
       }
 
@@ -9162,8 +9178,8 @@
         const target = scope === 'all' ? 'every active note, including pinned notes' : scope === 'pinned' ? 'every pinned active note' : `every unpinned active note dated ${date}`;
         document.getElementById('archive-remove-message').textContent = `Move ${target} to the recycle bin, including hidden notes and notes outside the current page or filter? Archived notes stay in Archive.${scope === 'date' ? ' Pinned notes stay in Pinned.' : ''} You can recover removed notes from the recycle bin.`;
         if (action === 'archive') {
-          document.getElementById('archive-remove-title').textContent = 'Archive all active notes?';
-          document.getElementById('archive-remove-message').textContent = 'Archive every active note, including pinned and hidden notes and notes outside the current page or filter? You can return them to Recent from Archived notes.';
+          await openArchivePicker(dialog, owner);
+          return;
         }
         if (!dialog.open) dialog.showModal();
         document.getElementById('archive-remove-cancel').focus();
@@ -9184,22 +9200,82 @@
         return true;
       }
 
-      async function archiveAllActiveNotes() {
-        if (!currentUser || archiveMode || activeRemovalBusy) return;
+      const archiveChoices = document.getElementById('archive-choices');
+      const archiveSelectAll = document.getElementById('archive-select-all');
+      let archivePickerVersion = 0;
+
+      function updateArchiveSelection() {
+        const total = archiveChoices.childElementCount;
+        const count = archiveChoices.querySelectorAll('input:checked').length;
+        archiveSelectAll.disabled = !total;
+        archiveSelectAll.checked = total > 0 && count === total;
+        archiveSelectAll.indeterminate = count > 0 && count < total;
+        const confirm = document.getElementById('archive-remove-confirm');
+        confirm.disabled = !count;
+        confirm.textContent = count ? `Archive selected (${count})` : 'Archive selected';
+      }
+      archiveSelectAll.addEventListener('change', () => {
+        for (const box of archiveChoices.querySelectorAll('input')) box.checked = archiveSelectAll.checked;
+        updateArchiveSelection();
+      });
+      archiveChoices.addEventListener('change', updateArchiveSelection);
+      document.getElementById('archive-remove-dialog').addEventListener('close', () => {
+        archivePickerVersion++;
+        archiveChoices.replaceChildren();
+        document.getElementById('archive-picker').hidden = true;
+        document.getElementById('archive-remove-confirm').disabled = false;
+      });
+
+      async function openArchivePicker(dialog, owner) {
+        const version = ++archivePickerVersion;
+        const message = document.getElementById('archive-remove-message');
+        document.getElementById('archive-remove-title').textContent = 'Archive selected notes';
+        document.getElementById('archive-picker').hidden = false;
+        archiveChoices.replaceChildren();
+        updateArchiveSelection();
+        message.textContent = 'Loading active notes…';
+        if (!dialog.open) dialog.showModal();
+        document.getElementById('archive-remove-cancel').focus();
+        try {
+          const response = await apiFetch('/api/notes/transfer-list?state=active');
+          if (!response.ok) throw new Error();
+          const notes = await response.json();
+          if (!dialog.open || version !== archivePickerVersion || currentUser !== owner) return;
+          const rows = document.createDocumentFragment();
+          for (const note of notes) {
+            const label = document.createElement('label');
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.value = note.id;
+            label.append(box, note.title || `Untitled note #${note.id}`, ' · ' + formatDateSection(note.created_at));
+            rows.append(label);
+          }
+          archiveChoices.replaceChildren(rows);
+          message.textContent = notes.length ? 'Choose the active notes to move to Archive.' : 'No active notes.';
+          updateArchiveSelection();
+        } catch {
+          if (dialog.open && version === archivePickerVersion && currentUser === owner) message.textContent = 'Could not load active notes. Close and reopen to try again.';
+        }
+      }
+
+      async function archiveSelectedNotes(ids) {
+        if (!ids.length || !currentUser || archiveMode || activeRemovalBusy) return;
         const owner = currentUser;
         activeRemovalBusy = true;
         try {
           if (!await ensureNoteEditsSaved()) return;
-          const response = await apiFetch('/api/notes/archive?id=all', { method: 'POST' });
+          const response = await apiFetch('/api/notes/archive?id=selected', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids}) });
           if (currentUser !== owner) return;
           if (!response.ok) {
             if (response.status !== 401) showNoteActionDialog('Could not archive notes', 'Your notes could not be archived. Please try again.');
             return;
           }
-          hiddenNoteIds.clear(); hiddenNotes.clear(); saveHiddenNoteIds(); updateHiddenNotesControl();
-          setActiveNoteCount(0); setPinnedNoteCount(0);
+          const result = await response.json();
+          if (currentUser !== owner) return;
+          for (const id of ids) { hiddenNoteIds.delete(id); hiddenNotes.delete(id); }
+          saveHiddenNoteIds(); updateHiddenNotesControl();
           await showRecentNotes();
-          if (currentUser === owner) showNoteActionToast('Active notes moved to Archive');
+          if (currentUser === owner) showNoteActionToast(`${result.archived} ${result.archived === 1 ? 'note' : 'notes'} moved to Archive`);
         } catch {
           if (currentUser === owner) showNoteActionDialog('Could not archive notes', 'Could not reach the server. Refresh to check your notes before retrying.');
         } finally { activeRemovalBusy = false; }
@@ -9260,7 +9336,9 @@
       document.getElementById("archive-remove-confirm").addEventListener("click", () => {
         const dialog = document.getElementById("archive-remove-dialog");
         if (dialog.dataset.mode === 'archive-active') {
-          dialog.close(); archiveAllActiveNotes(); return;
+          const ids = Array.from(archiveChoices.querySelectorAll('input:checked'), box => Number(box.value));
+          if (!ids.length) return;
+          dialog.close(); archiveSelectedNotes(ids); return;
         }
         if (dialog.dataset.mode === 'active') {
           const params = new URLSearchParams({ scope: dialog.dataset.scope });
@@ -10739,6 +10817,13 @@
         copyNoteText(id, button, selectedText || [title, richText ?? sourceText].filter(Boolean).join('\n\n'));
       }
 
+      const preferencesDialog = document.getElementById("preferences-dialog");
+      document.getElementById("preferences-open").addEventListener("click", () => {
+        document.getElementById("account-control").open = false;
+        preferencesDialog.showModal();
+      });
+      preferencesDialog.addEventListener("close", () => document.querySelector("#account-control > summary").focus());
+
       let noteSwipeStart = null;
       let noteGesture = null;
       let suppressNoteClick = false;
@@ -10746,6 +10831,19 @@
       const noteListRenderer = GnotesNoteList.create(notesList);
       let tagsNoteID = null;
       let noteEditorDrag;
+
+      window.addEventListener("wheel", event => {
+        if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !event.cancelable) return;
+        if (!notesList.getClientRects().length || document.querySelector("dialog[open]")) return;
+        const mode = event.deltaMode;
+        const delta = event.deltaY || event.deltaX;
+        if (!delta) return;
+        let unit = 1;
+        if (mode === WheelEvent.DOM_DELTA_LINE) unit = parseFloat(getComputedStyle(notesList).lineHeight) || 16;
+        if (mode === WheelEvent.DOM_DELTA_PAGE) unit = window.innerHeight;
+        event.preventDefault();
+        window.scrollBy({ top: delta * unit, behavior: "instant" });
+      }, { capture: true, passive: false });
 
       notesList.addEventListener("pointerdown", event => {
         if (event.pointerType !== "mouse" || event.button !== 0 || !event.isPrimary) return;
@@ -11696,7 +11794,6 @@
         if (!button) return;
         const next = quickActions.filter((key) => key !== button.dataset.tool);
         if (next.length === quickActions.length) {
-          if (next.length >= 4) next.shift();
           next.push(button.dataset.tool);
         }
         applyQuickActions(next);

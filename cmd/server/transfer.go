@@ -159,8 +159,18 @@ func transferListHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Use GET", http.StatusMethodNotAllowed)
 		return
 	}
-	rows, err := db.DB.Query(`SELECT id, CASE WHEN privacy_locked=1 AND privacy_hide_title=1 THEN '' ELSE title END, created_at, deleted_at, archived_at FROM notes
-		WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`, userIDFromRequest(r), maxTransferNotes+1)
+	activeOnly := r.URL.Query().Get("state") == "active"
+	query := `SELECT id, CASE WHEN privacy_locked=1 AND privacy_hide_title=1 THEN '' ELSE title END, created_at, deleted_at, archived_at FROM notes WHERE user_id = ?`
+	args := []any{userIDFromRequest(r)}
+	if activeOnly {
+		query += " AND deleted_at IS NULL AND archived_at IS NULL"
+	}
+	query += " ORDER BY created_at DESC, id DESC"
+	if !activeOnly {
+		query += " LIMIT ?"
+		args = append(args, maxTransferNotes+1)
+	}
+	rows, err := db.DB.QueryContext(r.Context(), query, args...)
 	if err != nil {
 		http.Error(w, "Could not list notes", 500)
 		return
@@ -193,7 +203,7 @@ func transferListHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Could not list notes", 500)
 		return
 	}
-	if len(items) > maxTransferNotes {
+	if !activeOnly && len(items) > maxTransferNotes {
 		http.Error(w, "Too many notes to list", http.StatusRequestEntityTooLarge)
 		return
 	}

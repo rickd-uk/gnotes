@@ -32,6 +32,27 @@ func noteArchiveHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Invalid CSRF token", http.StatusForbidden)
 			return
 		}
+		if r.URL.Query().Get("id") == "selected" {
+			var input struct {
+				IDs []int `json:"ids"`
+			}
+			if decodeJSONBody(w, r, &input) != nil || len(input.IDs) == 0 {
+				http.Error(w, "Select notes to archive", http.StatusBadRequest)
+				return
+			}
+			ids, _ := json.Marshal(input.IDs)
+			result, err := db.DB.ExecContext(r.Context(), `UPDATE notes SET archived_at = ?
+				WHERE user_id = ? AND deleted_at IS NULL AND archived_at IS NULL
+				AND id IN (SELECT value FROM json_each(?))`, time.Now(), userIDFromRequest(r), string(ids))
+			if err != nil {
+				http.Error(w, "Could not archive selected notes", http.StatusInternalServerError)
+				return
+			}
+			count, _ := result.RowsAffected()
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]int64{"archived": count})
+			return
+		}
 		archiveOneOrAllNotes(w, r, true)
 		return
 	}

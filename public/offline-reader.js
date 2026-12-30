@@ -157,7 +157,7 @@
       [record, session] = await Promise.all([store.get(), account()]);
       updateControls();
       status(record ? `An encrypted copy is saved on this device. ${record.version === 2 ? 'Automatic updates are on. ' : ''}Enter your offline passphrase to read it.`
-        : session ? 'Offline reading is off. Choose a passphrase to save a copy on this device.' : 'No offline copy is saved. Sign in online first, then choose Offline reading from your account menu.');
+        : session ? 'Offline reading is off. Choose a passphrase to save a copy on this device.' : 'No offline copy is saved. Sign in online first, then choose Offline reading from the main menu.');
     } catch { status('Device storage is unavailable. Check your browser’s storage settings.', true); }
   })();
 })();
