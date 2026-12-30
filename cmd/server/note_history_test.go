@@ -138,6 +138,7 @@ func TestNoteHistoryBrowser(t *testing.T) {
 		updateNote(10);
 	`)
 	browser.wait(`editingNoteId === null && !notesLoading`)
+	browser.script(`applyQuickActions([])`)
 	for _, viewportWidth := range []int{1280, 320} {
 		browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride",
 			"params": map[string]any{"width": viewportWidth, "height": 900, "deviceScaleFactor": 1, "mobile": false}})
@@ -147,9 +148,13 @@ func TestNoteHistoryBrowser(t *testing.T) {
 			const menu = document.querySelector('#note-10 .note-tools');
 			const rect = menu.getBoundingClientRect();
 			if (rect.left < 7 || rect.right > innerWidth - 7) throw new Error('Note menu overflows viewport');
-			for (const button of menu.querySelectorAll('.note-action')) {
-				if (!button.getClientRects().length) continue;
-				if (button.offsetWidth < 48 || button.offsetHeight < 48 ||
+			const icons = [...menu.querySelectorAll('.note-action')].filter(button => button.getClientRects().length);
+			if (icons.length !== 9 || rect.width > 290) throw new Error('Note menu: ' + icons.length + ' icons in ' + rect.width + 'px at viewport ' + innerWidth);
+			const rowTop = icons[0].getBoundingClientRect().top;
+			for (const button of icons) {
+				const bounds = button.getBoundingClientRect();
+				if (bounds.top !== rowTop || bounds.left < rect.left || bounds.right > rect.right) throw new Error('Note menu icons do not fit on one row');
+				if (bounds.width < 24 || bounds.height < 48 ||
 					button.querySelector('.icon').getBoundingClientRect().width < 24) throw new Error('Note menu icon or button is too small');
 			}
 			const history = menu.querySelector('.note-history-action');
