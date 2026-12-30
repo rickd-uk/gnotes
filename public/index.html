@@ -5129,7 +5129,7 @@
         <div class="form-actions">
           <button class="toolbar-button" id="draft-new-checklist" type="button">New checklist</button>
           <button class="toolbar-button" id="draft-templates" type="button" aria-haspopup="dialog">Templates</button>
-          <span class="shortcut" id="draft-status" role="status" aria-live="polite">Drafts save automatically</span>
+          <span class="shortcut" id="draft-status" role="status" aria-live="polite"></span>
           <button class="rich-format-toggle" id="draft-rich-format-toggle" type="button" aria-controls="new-rich-editor-toolbar" aria-expanded="false" aria-label="Show formatting toolbar" title="Show formatting" hidden>Aa</button>
           <button class="note-save" id="note-save" type="submit" aria-label="Save note" title="Save note" hidden>✓</button>
         </div>
@@ -8715,7 +8715,7 @@
       function setDraftStatus(message, isError = false) {
         clearTimeout(draftStatusResetTimer);
         const status = document.getElementById("draft-status");
-        status.textContent = message || "Drafts save automatically";
+        status.textContent = message || "";
         status.classList.toggle("is-error", isError);
         document.getElementById("note-save").hidden = !draftHasText();
       }
