@@ -103,6 +103,21 @@ func TestEditorPreviewAndSizeBrowser(t *testing.T) {
 	}
 	browser.script(`window.testNoteID=[...loadedNotes.keys()][0];const link=document.querySelector('.note-view a');document.addEventListener('click',function preventNavigation(e){if(e.target===link){window.normalLinkPrevented=e.defaultPrevented;e.preventDefault();document.removeEventListener('click',preventNavigation);}});link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));if(normalLinkPrevented||editingNoteId!==null)throw new Error('Normal saved link click no longer navigates');link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,shiftKey:true}));`)
 	browser.wait(`editingNoteId===testNoteID && Boolean(richEdit)`)
+	browser.script(`
+		const paragraph = richEdit.editor.view.dom.querySelector('p');
+		const control = document.getElementById('note-line-spacing');
+		function checkSpacing(expected) {
+			const style = getComputedStyle(paragraph);
+			const ratio = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+			if (Math.abs(ratio - expected) > 0.01 || parseFloat(style.marginBottom) !== 0)
+				throw new Error('Unexpected editor paragraph spacing: ' + ratio + ', ' + style.marginBottom);
+		}
+		if (control.value !== '140') throw new Error('Unexpected default spacing');
+		checkSpacing(1.4);
+		control.value = '185';
+		control.dispatchEvent(new Event('input', { bubbles: true }));
+		checkSpacing(1.85);
+	`)
 	for _, width := range []int{320, 1024, 1920} {
 		browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride", "params": map[string]any{"width": width, "height": 1080, "deviceScaleFactor": 1, "mobile": false}})
 		browser.script(`syncFocusedEditViewport();const rect=document.querySelector('.note-card.is-editing').getBoundingClientRect();if(Math.abs(rect.width-(innerWidth<=560?innerWidth:Math.min(noteEditorFullWidth?innerWidth:noteEditorWidth,innerWidth-32)))>1||rect.left<0||rect.right>innerWidth||rect.bottom>innerHeight||rect.height>innerHeight/2||Math.abs((rect.top+rect.bottom)/2-(innerHeight-(innerWidth<=560?80:0))/2)>2)throw new Error('Short editor ignores chosen width or is not compact and centered: '+JSON.stringify(rect));if(getComputedStyle(richEdit.editor.view.dom).scrollbarWidth!=='thin')throw new Error('Scrollbar not subtle');const previewButton=document.getElementById('edit-preview-toggle-'+testNoteID).getBoundingClientRect(),formatButton=document.getElementById('edit-rich-format-toggle-'+testNoteID).getBoundingClientRect(),saveButton=document.querySelector('.note-card.is-editing .edit-done').getBoundingClientRect();if(formatButton.width<48||formatButton.height<44||formatButton.left-previewButton.right<15||saveButton.left-formatButton.right<15)throw new Error('Editor buttons crowded or formatting button too small');`)
@@ -132,6 +147,9 @@ func TestEditorPreviewAndSizeBrowser(t *testing.T) {
 	browser.wait(`Boolean(document.activeElement.closest('#note-form'))`)
 	browser.navigate(server.URL)
 	browser.wait(`!notesLoading && loadedNotes.size===1 && currentUser`)
+	browser.script(`if (document.getElementById('note-line-spacing').value !== '185' ||
+		document.getElementById('note-line-spacing-value').value !== '185%')
+		throw new Error('Line spacing preference lost after reload');`)
 	browser.script(`window.testNoteID=[...loadedNotes.keys()][0];if(GnotesShortcuts.bindings.new!=='Ctrl+Shift+J')throw new Error('Shortcut lost on reload');GnotesShortcuts.open();document.getElementById('shortcuts-search').value='preview';document.getElementById('shortcuts-search').dispatchEvent(new Event('input'));if(document.querySelectorAll('.shortcut-row').length!==1)throw new Error('Shortcut filtering failed');document.getElementById('shortcuts-search').value='';document.getElementById('shortcuts-search').dispatchEvent(new Event('input'));document.querySelector('[data-action="new"] button[aria-label^="Clear"]').click();if(GnotesShortcuts.bindings.new)throw new Error('Clear shortcut failed');document.getElementById('shortcuts-reset').click();if(GnotesShortcuts.bindings.preview!=='Ctrl+Shift+P')throw new Error('Reset failed');document.getElementById('shortcuts-dialog').close();openNoteEditor(testNoteID,false);applyEditorMode(false);richEdit.editor.view.dom.focus({preventScroll:true});richEdit.format('codeBlock');GnotesShortcuts.actions.get('language:python').run();if(richEdit.editor.getAttributes('codeBlock').language!=='python')throw new Error('Code shortcut failed');richEdit.format('normalText');richEdit.editor.view.dom.dispatchEvent(new KeyboardEvent('keydown',{key:'P',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true}));`)
 	browser.wait(`!document.getElementById('edit-preview-'+testNoteID).hidden`)
 

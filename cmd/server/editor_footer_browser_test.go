@@ -81,14 +81,16 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 			browser.script(`
 				const card = document.querySelector('.note-card.is-editing');
 				const row = card.querySelector('.note-top-row');
-				const source = row.querySelector('.source-toggle')?.getBoundingClientRect();
-				const vim = row.querySelector('.vim-toggle')?.getBoundingClientRect();
+				const tools = card.querySelector('.note-editing-tools');
+				const link = tools.querySelector('.note-link-button').getBoundingClientRect();
+				const source = tools.querySelector('.source-toggle')?.getBoundingClientRect();
+				const vim = tools.querySelector('.vim-toggle')?.getBoundingClientRect();
 				const full = row.querySelector('.editor-expand-toggle')?.getBoundingClientRect();
 				const title = card.querySelector('.edit-title').getBoundingClientRect();
-				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || vim.right > full.left ||
-					Math.abs(source.top - vim.top) > 1 || Math.abs(vim.top - full.top) > 1 ||
+				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || link.right > source.left || link.top < title.bottom ||
+					Math.abs(source.top - vim.top) > 1 || Math.abs(vim.top - link.top) > 1 ||
 					Math.abs(full.right - row.getBoundingClientRect().right) > 1 || full.bottom > title.top)
-					throw new Error('Editor buttons did not fit at the right of the top row above the title');
+					throw new Error('Editor controls misplaced in header or editing toolbar');
 			`)
 			for _, motion := range []string{"reduce", "no-preference"} {
 				browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setEmulatedMedia", "params": map[string]any{"features": []any{map[string]any{"name": "prefers-reduced-motion", "value": motion}}}})

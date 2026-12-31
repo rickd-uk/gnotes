@@ -30,6 +30,7 @@
         --note-body-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --note-title-scale: 1;
         --note-body-scale: 1;
+        --note-line-height: 1.4;
       }
 
       body[data-note-font="writer"] {
@@ -322,7 +323,7 @@
       .note-text-preview span {
         font-family: var(--note-body-font);
         font-size: calc(0.95rem * var(--note-body-scale));
-        line-height: 1.4;
+        line-height: var(--note-line-height);
       }
 
       .menu-opacity-control {
@@ -430,7 +431,7 @@
         font: inherit;
         font-family: var(--note-body-font);
         font-size: calc(1.05rem * var(--note-body-scale));
-        line-height: 1.7;
+        line-height: var(--note-line-height);
       }
 
       .form-actions {
@@ -525,7 +526,7 @@
       .vim-editor { min-width: 0; margin-top: 10px; }
       .vim-editor .cm-editor { min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: transparent; }
       .vim-editor .cm-editor.cm-focused { outline: 1px solid var(--accent); }
-      .vim-editor .cm-scroller { min-height: 96px; max-height: 320px; overflow: auto; overscroll-behavior: contain; font: 0.94rem/1.55 ui-monospace, monospace; scrollbar-width: thin; }
+      .vim-editor .cm-scroller { min-height: 96px; max-height: 320px; overflow: auto; overscroll-behavior: contain; font: 0.94rem/var(--note-line-height) ui-monospace, monospace; scrollbar-width: thin; }
       .vim-editor .cm-gutters, .vim-editor .cm-panels { background: #f1ece2; color: var(--muted); }
       .vim-editor .cm-vim-panel { min-height: 26px; align-items: center; font-size: 0.8rem; flex-wrap: wrap; }
       .vim-editor .cm-vim-panel input { min-width: 0; width: auto; flex: 1; padding: 4px; font: inherit; }
@@ -597,14 +598,14 @@
         color: var(--ink);
         font-family: var(--note-body-font);
         font-size: calc(1.05rem * var(--note-body-scale));
-        line-height: 1.7;
+        line-height: var(--note-line-height);
       }
       .note-editor .rich-editor-container .tiptap {
         min-height: 96px;
         margin-top: 10px;
         padding: 0 2px 10px;
         font-size: calc(0.94rem * var(--note-body-scale));
-        line-height: 1.55;
+        line-height: var(--note-line-height);
       }
       .rich-editor-container .tiptap[data-empty="true"]::before {
         position: absolute;
@@ -613,6 +614,7 @@
         pointer-events: none;
       }
       .note-editor .rich-editor-container .tiptap[data-empty="true"]::before { content: "Write here…  / for options"; }
+      :where(.tiptap, .note-content) p { margin-block: 0; }
       .rich-editor-container .tiptap > :first-child { margin-top: 0; }
       .rich-editor-container .tiptap > :last-child { margin-bottom: 0; }
       .rich-editor-container .tiptap ul[data-type="taskList"] { padding-left: 0; list-style: none; }
@@ -2611,7 +2613,7 @@
         font: inherit;
         font-family: var(--note-body-font);
         font-size: calc(0.94rem * var(--note-body-scale));
-        line-height: 1.55;
+        line-height: var(--note-line-height);
       }
 
       .editor-actions {
@@ -2790,6 +2792,15 @@
       .date-group.is-collapsed .note-card.is-editing { display: flex; }
 
       .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: wrap; }
+      .note-editing-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-block-start: 6px;
+      }
+      .note-editing-tools .note-link-button { margin-inline-end: auto; }
+      .note-editor-header-controls .editor-expand-toggle { width: 44px; }
       .note-editor-header-controls {
         display: flex;
         flex-wrap: wrap;
@@ -2839,7 +2850,7 @@
         overscroll-behavior: contain;
         mask-image: none;
         font-size: calc(0.94rem * var(--note-body-scale));
-        line-height: 1.55;
+        line-height: var(--note-line-height);
       }
       #notes-list .note-card.is-editing .note-editor-preview:not([hidden]) { display: block; }
       body .note-card.is-editing .note-editor.is-preview .edit-content,
@@ -2859,7 +2870,7 @@
       }
       .linked-preview-header button:hover { background: var(--accent-soft); }
       .note-card.is-linked-preview .note-top-row .date-row { visibility: hidden; }
-      .note-card.is-linked-preview .note-editor-header-controls button:not(.editor-expand-toggle),
+      .note-card.is-linked-preview .note-editing-tools,
       .note-card.is-linked-preview .note-editor > .edit-title,
       .note-card.is-linked-preview .editor-footer { display: none; }
       .edit-preview-toggle[aria-pressed="true"] { background: #e1ebe5; color: #167344; }
@@ -2930,7 +2941,7 @@
         margin: 0 auto;
         font-family: var(--note-body-font);
         font-size: calc(0.95rem * var(--note-body-scale));
-        line-height: 1.65;
+        line-height: var(--note-line-height);
         text-align: left;
       }
 
@@ -5220,10 +5231,14 @@
                 <label for="note-body-size">Text size <output id="note-body-size-value" for="note-body-size">100%</output></label>
                 <input type="range" id="note-body-size" min="65" max="175" step="5" value="100" />
               </div>
+              <div class="note-size-control">
+                <label for="note-line-spacing">Line spacing <output id="note-line-spacing-value" for="note-line-spacing">140%</output></label>
+                <input type="range" id="note-line-spacing" min="100" max="220" step="5" value="140" />
+              </div>
             </div>
             <div class="note-text-preview" aria-label="Note text preview">
               <strong>A note title</strong>
-              <span>A quiet place to write.</span>
+              <span>A quiet place to write.<br>A second line.</span>
             </div>
             </div>
             </details>
@@ -5879,6 +5894,7 @@
       let fontMode = "balanced";
       let titleSize = 100;
       let bodySize = 100;
+      let lineSpacing = 140;
       let maxNoteHeight = 360;
       let noteAreaWidth = 880;
       let noteAreaFullWidth = false;
@@ -6664,6 +6680,7 @@
           fontMode,
           titleSize,
           bodySize,
+          lineSpacing,
           maxNoteHeight,
           noteAreaWidth,
           noteAreaFullWidth,
@@ -7121,19 +7138,22 @@
 
       window.addEventListener('resize', syncNoteAreaWidthControl);
 
+      function applyTextPercentage(id, property, value) {
+        const control = document.getElementById(id);
+        control.value = Number.isFinite(value) ? String(value) : control.defaultValue;
+        const percent = control.valueAsNumber;
+        document.getElementById(id + "-value").value = `${percent}%`;
+        document.body.style.setProperty(property, String(percent / 100));
+        return percent;
+      }
+
+      function applyLineSpacing(value) {
+        lineSpacing = applyTextPercentage("note-line-spacing", "--note-line-height", value);
+      }
+
       function applyNoteSizes(title, body) {
-        const clampSize = (value) => {
-          const number = Number(value);
-          return Number.isFinite(number) ? Math.max(65, Math.min(175, Math.round(number / 5) * 5)) : 100;
-        };
-        titleSize = clampSize(title);
-        bodySize = clampSize(body);
-        document.body.style.setProperty("--note-title-scale", String(titleSize / 100));
-        document.body.style.setProperty("--note-body-scale", String(bodySize / 100));
-        document.getElementById("note-title-size").value = String(titleSize);
-        document.getElementById("note-body-size").value = String(bodySize);
-        document.getElementById("note-title-size-value").value = `${titleSize}%`;
-        document.getElementById("note-body-size-value").value = `${bodySize}%`;
+        titleSize = applyTextPercentage("note-title-size", "--note-title-scale", Number(title));
+        bodySize = applyTextPercentage("note-body-size", "--note-body-scale", Number(body));
       }
 
       function selectedSearchScope() {
@@ -7193,6 +7213,7 @@
         applyMenuOpacity(state.menuOpacity);
         applyDensityMode(Number(state.densityIndex));
         applyFontMode(state.fontMode);
+        applyLineSpacing(state.lineSpacing);
         applyNoteSizes(state.titleSize, state.bodySize);
         applyMaxNoteHeight(state.maxNoteHeight);
         applyNoteAreaWidth(state.noteAreaWidth, state.noteAreaFullWidth);
@@ -10388,14 +10409,9 @@
       window.addEventListener("resize", syncFocusedEditViewport);
 
       // Create controls only for an opened note; closed cards carry no editor DOM.
-      function noteEditorHeaderHTML(id) {
+      function noteEditorHeaderHTML() {
         return `
             <div class="note-editor-header-controls">
-              <button class="note-link-button" type="button" onclick="openNoteLinkPicker(${id})" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
-              </button>
-              <button class="source-toggle" type="button" onclick="toggleNoteSource()" aria-label="Markdown source" aria-pressed="false" title="Switch to Markdown source">MD</button>
-              <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
               <button class="editor-expand-toggle" type="button" onclick="toggleNoteEditorSize(this)" aria-label="Expand to full screen" title="Expand to full screen">
                 <svg class="icon expand-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
                 <svg class="icon restore-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
@@ -10412,6 +10428,13 @@
               <button type="button" onclick="updateNote(${id})">Close</button>
             </div>
             <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
+            <div class="note-editing-tools" role="group" aria-label="Editing tools">
+              <button class="note-link-button" type="button" onclick="openNoteLinkPicker(${id})" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+              </button>
+              <button class="source-toggle" type="button" onclick="toggleNoteSource()" aria-label="Markdown source" aria-pressed="false" title="Switch to Markdown source">MD</button>
+              <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
+            </div>
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
             <div class="vim-editor" id="vim-editor-${id}" hidden></div>
@@ -10449,7 +10472,7 @@
         }
         let editor = document.getElementById(`note-editor-${id}`);
         if (!editor) {
-          card.querySelector(".note-top-row").insertAdjacentHTML("beforeend", noteEditorHeaderHTML(id));
+          card.querySelector(".note-top-row").insertAdjacentHTML("beforeend", noteEditorHeaderHTML());
           card.insertAdjacentHTML("beforeend", noteEditorHTML(id));
           editor = document.getElementById(`note-editor-${id}`);
           enableNoteEditorResize(card, editor.querySelector(".editor-resize-handle"));
@@ -11844,6 +11867,11 @@
       document.getElementById('reset-note-widths').addEventListener('click', () => {
         applyNoteAreaWidth(880);
         applyNoteEditorWidth(1040);
+        saveUIState();
+      });
+
+      document.getElementById("note-line-spacing").addEventListener("input", (event) => {
+        applyLineSpacing(event.target.valueAsNumber);
         saveUIState();
       });
 
