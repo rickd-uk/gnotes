@@ -46,7 +46,7 @@ func TestEditorResizeBrowser(t *testing.T) {
 		JSON.parse(localStorage.getItem(uiStateStorageKey())).noteEditorHeight === noteEditorHeight`)
 	position = browser.script(`
 		window.resized = document.getElementById('note-1').getBoundingClientRect().toJSON();
-		if (Math.abs(resized.height - sizeBeforeDrag.height - 200) > 1 || Math.abs(resized.left + resized.width / 2 - innerWidth / 2) > 1)
+		if (Math.abs(resized.height - Math.max(480, sizeBeforeDrag.height + 200)) > 1 || Math.abs(resized.left + resized.width / 2 - innerWidth / 2) > 1)
 			throw new Error('Corner drag did not resize around the center');
 		if (richEdit !== liveEditor || currentEdit(1).content !== 'Text edited before resizing') throw new Error('Resizing disturbed the current edit');
 		const header = document.querySelector('#note-1 .note-top-row').getBoundingClientRect();
@@ -89,6 +89,18 @@ func TestEditorResizeBrowser(t *testing.T) {
 		if (card.width !== 864 || card.height !== noteEditorHeight || card.left + card.width / 2 !== innerWidth / 2 + 125 ||
 			card.top + card.height / 2 !== innerHeight / 2 - 80) throw new Error('Custom size and position did not survive reload');
 	`)
+	browser.script(`
+		const handle = document.querySelector('.editor-resize-handle');
+		for (let i = 0; i < 50; i++) {
+			for (const key of ['ArrowLeft', 'ArrowUp'])
+				handle.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true}));
+		}
+		const modal = document.getElementById('note-1').getBoundingClientRect();
+		const body = richEdit.editor.view.dom.getBoundingClientRect();
+		if (modal.width !== 640 || modal.height !== 480 || body.height < 80 ||
+			document.getElementById('note-editor-width').min !== '640')
+			throw new Error('Minimum editor size did not preserve writing space');
+	`)
 	browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Emulation.setDeviceMetricsOverride",
 		"params": map[string]any{"width": 390, "height": 400, "deviceScaleFactor": 1, "mobile": false}})
 	browser.wait(`document.getElementById('note-1').getBoundingClientRect().width === 390`)
@@ -102,7 +114,6 @@ func TestEditorResizeBrowser(t *testing.T) {
 	vimBrowserKeys(browser, ".editor-resize-handle", "\uE011")
 	browser.wait(`noteEditorHeight === null && noteEditorWidth === 1040`)
 	position = browser.script(`
-		window.phoneHeight = document.getElementById('note-1').getBoundingClientRect().height;
 		const grip = document.querySelector('.editor-resize-handle').getBoundingClientRect();
 		return {x: grip.x + grip.width / 2, y: grip.y + grip.height / 2};
 	`).(map[string]any)
@@ -117,6 +128,6 @@ func TestEditorResizeBrowser(t *testing.T) {
 		browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": "Input.dispatchTouchEvent",
 			"params": map[string]any{"type": step.event, "touchPoints": step.points}})
 	}
-	browser.wait(`noteEditorWidth === 1040 && noteEditorHeight <= 320 && noteEditorHeight > phoneHeight &&
+	browser.wait(`noteEditorWidth === 1040 && noteEditorHeight === 480 && document.getElementById('note-1').getBoundingClientRect().height === 320 &&
 		JSON.parse(localStorage.getItem(uiStateStorageKey())).noteEditorHeight === noteEditorHeight`)
 }

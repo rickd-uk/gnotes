@@ -73,6 +73,20 @@ body[data-feature-appearance="off"] .date-section-toggle:disabled { color: inher
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.rich-format-toolbar,.rich-context-menu,.welcome-card,.info-panel,.archive-panel,.note-tools,.account-control > summary) { background: var(--dark-panel); color: var(--ink); border-color: var(--line); }
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.note-save,.format-toggle,.note-action-dialog button) { background: var(--dark-active); color: var(--ink); }
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.display-options button[aria-pressed="true"],.font-choices button[aria-pressed="true"]) { background: var(--dark-active); color: var(--ink); border-color: var(--dark-active-border); }
+:root[data-theme="dark"] :is(.rich-format-toggle, .note-link-button, .source-toggle, .vim-toggle, .editor-expand-toggle, .rich-format-toolbar button) {
+  background: var(--dark-subtle);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] :is(.rich-format-toggle[aria-expanded="true"], .source-toggle[aria-pressed="true"], .vim-toggle[aria-pressed="true"]) {
+  background: var(--dark-active);
+  border-color: var(--dark-active-border);
+}
+:root[data-theme="dark"] :is(.rich-format-toggle, .note-link-button, .source-toggle, .vim-toggle, .editor-expand-toggle, .rich-format-toolbar button):is(:hover, :focus-visible) {
+  background: var(--dark-active-hover);
+  color: var(--ink);
+  border-color: var(--accent);
+}
 :root:is([data-theme="dark"],[data-theme="forest"]) .tool-choice:hover { background: var(--dark-active); }
 :root:is([data-theme="dark"],[data-theme="forest"]) .note-actions { opacity: 1; transition: none; }
 :root:is([data-theme="dark"],[data-theme="forest"]) .note-actions-toggle { background: var(--dark-active); color: var(--ink); border-color: var(--dark-active-border); }

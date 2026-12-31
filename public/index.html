@@ -4939,7 +4939,7 @@
               </div>
               <div class="note-size-control">
                 <label for="note-editor-width">Editing width <output id="note-editor-width-value" for="note-editor-width">1040 px</output></label>
-                <input type="range" id="note-editor-width" min="480" max="1040" step="1" value="1040" />
+                <input type="range" id="note-editor-width" min="640" max="1040" step="1" value="1040" />
                 <div class="width-presets" role="group" aria-label="Editing width presets">
                   <button type="button" data-width-target="editing" data-width-preset="compact" aria-pressed="false" aria-label="Compact editing width" title="Compact editing width"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16"/><rect x="9" y="5" width="6" height="14" rx="1"/></svg></button>
                   <button type="button" data-width-target="editing" data-width-preset="comfortable" aria-pressed="true" aria-label="Comfortable editing width" title="Comfortable editing width"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16"/><rect x="6" y="5" width="12" height="14" rx="1"/></svg></button>
@@ -5898,6 +5898,8 @@
       let maxNoteHeight = 360;
       let noteAreaWidth = 880;
       let noteAreaFullWidth = false;
+      const minNoteEditorWidth = 640;
+      const minNoteEditorHeight = 480;
       let noteEditorWidth = 1040;
       let noteEditorFullWidth = false;
       let noteEditorHeight = null;
@@ -7096,14 +7098,14 @@
 
       function applyNoteEditorWidth(value, fullWidth = false) {
         const number = Number(value);
-        noteEditorWidth = Number.isFinite(number) && number >= 480 ? Math.min(16384, Math.round(number)) : 1040;
+        noteEditorWidth = Number.isFinite(number) && number > 0 ? Math.max(minNoteEditorWidth, Math.min(16384, Math.round(number))) : 1040;
         noteEditorFullWidth = fullWidth === true;
         document.body.style.setProperty('--note-editor-width', noteEditorFullWidth ? '100vw' : `${noteEditorWidth}px`);
         syncNoteAreaWidthControl();
       }
 
       function applyNoteEditorHeight(value) {
-        noteEditorHeight = Number.isFinite(value) && value >= 280 ? Math.min(16384, Math.round(value)) : null;
+        noteEditorHeight = Number.isFinite(value) && value > 0 ? Math.max(minNoteEditorHeight, Math.min(16384, Math.round(value))) : null;
         document.body.classList.toggle("custom-note-editor-height", noteEditorHeight !== null);
         if (noteEditorHeight === null) document.body.style.removeProperty("--note-editor-height");
         else document.body.style.setProperty("--note-editor-height", `${noteEditorHeight}px`);
@@ -7125,10 +7127,11 @@
           const margin = target === 'reading' ? (innerWidth > 560 ? 48 : 32) : (innerWidth > 560 ? 32 : 0);
           const available = Math.max(1, document.documentElement.clientWidth - margin);
           const control = document.getElementById(id);
-          control.min = String(Math.min(480, available));
+          const minimum = target === "editing" ? minNoteEditorWidth : 480;
+          control.min = String(Math.min(minimum, available));
           control.max = String(available);
           control.value = String(full ? available : Math.min(value, available));
-          control.disabled = available <= 480;
+          control.disabled = available <= minimum;
           document.getElementById(`${id}-value`).value = full ? `Full · ${available} px` : `${control.value} px`;
           document.querySelectorAll(`[data-width-target="${target}"]`).forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.widthPreset === 'full' ? full : !full && value === (button.dataset.widthPreset === 'compact' ? 640 : comfortable)));
@@ -10202,12 +10205,13 @@
             const viewportWidth = window.visualViewport?.width || innerWidth;
             const gutter = innerWidth <= 560 ? 0 : 32;
             const maxWidth = Math.floor(viewportWidth - gutter);
-            if (maxWidth >= 480) applyNoteEditorWidth(Math.max(480, Math.min(maxWidth, width)));
+            if (maxWidth > minNoteEditorWidth) applyNoteEditorWidth(Math.min(maxWidth, width));
           }
           if (height !== undefined) {
             const maxHeight = Math.floor(parseFloat(getComputedStyle(card).maxHeight));
-            if (maxHeight >= 280 && (height >= 280 || card.getBoundingClientRect().height >= 280)) {
-              applyNoteEditorHeight(Math.max(280, Math.min(maxHeight, height)));
+            const currentHeight = card.getBoundingClientRect().height;
+            if (height > currentHeight || currentHeight >= Math.min(minNoteEditorHeight, maxHeight)) {
+              applyNoteEditorHeight(Math.max(minNoteEditorHeight, Math.min(maxHeight, height)));
             }
           }
         }

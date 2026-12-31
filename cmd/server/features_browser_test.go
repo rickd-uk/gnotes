@@ -141,6 +141,25 @@ func TestAppearanceContrastBrowser(t *testing.T) {
 			`)
 			browser.navigate(server.URL)
 			browser.wait(`loadedNotes.size===1 && document.documentElement.dataset.theme==='forest' && document.getElementById('feature-brightness').value==='23'`)
+			browser.script(`document.documentElement.dataset.theme = 'dark'; openNoteEditor([...loadedNotes.keys()][0], false);`)
+			browser.wait(`Boolean(richEdit)`)
+			cdp := func(command string, params map[string]any) map[string]any {
+				return browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": command, "params": params}).(map[string]any)
+			}
+			cdp("DOM.enable", map[string]any{})
+			cdp("CSS.enable", map[string]any{})
+			root := cdp("DOM.getDocument", map[string]any{})["root"].(map[string]any)["nodeId"]
+			for _, selector := range []string{".rich-format-toggle", ".note-link-button", ".source-toggle", ".vim-toggle", ".editor-expand-toggle", ".rich-format-toolbar button"} {
+				target := ".note-card.is-editing " + selector
+				node := cdp("DOM.querySelector", map[string]any{"nodeId": root, "selector": target})["nodeId"]
+				for _, state := range []string{"hover", "focus-visible"} {
+					cdp("CSS.forcePseudoState", map[string]any{"nodeId": node, "forcedPseudoClasses": []string{state}})
+					browser.script(fmt.Sprintf(`const style = getComputedStyle(document.querySelector(%q));
+						if (style.backgroundColor !== 'rgb(64, 86, 108)' || style.color !== 'rgb(232, 235, 238)')
+							throw Error(%q + ' has ' + style.color + ' on ' + style.backgroundColor);`, target, target+" "+state))
+				}
+				cdp("CSS.forcePseudoState", map[string]any{"nodeId": node, "forcedPseudoClasses": []string{}})
+			}
 		})
 	}
 }
