@@ -84,5 +84,5 @@ func TestNoteLinkModesBrowser(t *testing.T) {
 	browser.wait(`editingNoteId === null && loadedNotes.get(2).content.endsWith('[Link target](/?note=3)')`)
 	browser.script(`document.querySelector('#note-form .note-link-button').click();`)
 	pickTarget()
-	browser.wait(`vimDraft.getMarkdown() === '[Link target](/?note=3)' && document.getElementById('draft-status').textContent === 'Draft saved'`)
+	browser.wait(`draftSavedVersion===draftVersion && vimDraft.getMarkdown() === '[Link target](/?note=3)' && document.getElementById('draft-status').textContent === ''`)
 }

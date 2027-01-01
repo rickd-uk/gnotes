@@ -70,7 +70,7 @@ func TestSaveConflictBrowser(t *testing.T) {
 			browser.script(`window.unheldFetch=fetch.bind(window);window.holdOneDraft=true;window.releaseDraftAck=null;window.fetch=(url,options={})=>url==='/api/draft/update'&&holdOneDraft?(holdOneDraft=false,unheldFetch(url,options).then(response=>new Promise(resolve=>{window.releaseDraftAck=()=>resolve(response);} ))):unheldFetch(url,options);document.getElementById('title').value='Typing before response';scheduleDraftSave();queueDraftSave();`)
 			browser.wait(`typeof releaseDraftAck==='function'`)
 			browser.script(`document.getElementById('title').value='Newest typing';scheduleDraftSave();queueDraftSave();releaseDraftAck();`)
-			browser.wait(`!draftConflict && document.getElementById('draft-status').textContent==='Draft saved' && draftSavedVersion===draftVersion`)
+			browser.wait(`!draftConflict && document.getElementById('draft-status').textContent==='' && draftSavedVersion===draftVersion`)
 			if err := db.DB.QueryRow("SELECT title FROM drafts WHERE user_id=1").Scan(&content); err != nil || content != "Newest typing" {
 				t.Fatalf("typing during acknowledgement lost: %q %v", content, err)
 			}

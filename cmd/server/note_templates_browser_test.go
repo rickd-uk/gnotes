@@ -30,7 +30,7 @@ func TestNoteTemplatesBrowser(t *testing.T) {
 	`)
 	browser.wait(`!document.getElementById('note-templates-dialog').open && draftVersion === 0`)
 	browser.script(`openTemplates(); chooseTemplate('meeting');`)
-	browser.wait(`document.querySelector('#new-rich-editor h2')?.textContent === 'Attendees' && document.querySelector('#new-rich-editor input[type=checkbox]') && document.getElementById('draft-status').textContent === 'Draft saved'`)
+	browser.wait(`draftSavedVersion===draftVersion && document.querySelector('#new-rich-editor h2')?.textContent === 'Attendees' && document.querySelector('#new-rich-editor input[type=checkbox]') && document.getElementById('draft-status').textContent === ''`)
 
 	browser.navigate(server.URL)
 	browser.wait(`!document.getElementById('app-shell').hidden && currentDraft().content.includes('## Decisions')`)

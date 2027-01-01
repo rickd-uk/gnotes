@@ -31,6 +31,9 @@
         --note-title-scale: 1;
         --note-body-scale: 1;
         --note-line-height: 1.4;
+        --dialog-padding: clamp(16px, 3vw, 24px);
+        --dialog-backdrop: rgba(36, 35, 31, .42);
+        --dialog-heading: 500 1.45rem/1.25 var(--note-title-font);
       }
 
       body[data-note-font="writer"] {
@@ -458,6 +461,15 @@
       }
 
       .form-actions .shortcut.is-error { color: var(--danger); }
+      .form-actions .draft-icon-button {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 auto;
+        padding: 0;
+        justify-content: center;
+        border-radius: 7px;
+      }
+      .draft-icon-button .icon { width: 22px; height: 22px; }
       .form-actions .rich-format-toggle { flex: 0 0 auto; }
       .form-actions .note-save:not([hidden]) { margin-left: 4px; }
 
@@ -607,22 +619,25 @@
         font-size: calc(0.94rem * var(--note-body-scale));
         line-height: var(--note-line-height);
       }
-      .rich-editor-container .tiptap[data-empty="true"]::before {
-        position: absolute;
-        color: #9c978d;
-        content: "Start writing…  / for options";
-        pointer-events: none;
-      }
-      .note-editor .rich-editor-container .tiptap[data-empty="true"]::before { content: "Write here…  / for options"; }
       :where(.tiptap, .note-content) p { margin-block: 0; }
       .rich-editor-container .tiptap > :first-child { margin-top: 0; }
       .rich-editor-container .tiptap > :last-child { margin-bottom: 0; }
       .rich-editor-container .tiptap ul[data-type="taskList"] { padding-left: 0; list-style: none; }
       .rich-editor-container .tiptap ul[data-type="taskList"] li { display: flex; gap: 8px; }
-      .rich-editor-container .tiptap ul[data-type="taskList"] li > div { flex: 1; }
+      .rich-editor-container .tiptap ul[data-type="taskList"] > li > label {
+        display: grid;
+        place-items: center;
+        height: max(24px, 1lh);
+      }
+      .rich-editor-container .tiptap ul[data-type="taskList"] > li > div {
+        flex: 1;
+        min-width: 0;
+        padding-block-start: max(0px, calc((24px - 1lh) / 2));
+      }
       .rich-editor-container .tiptap input[type="checkbox"] {
         width: 24px;
         height: 24px;
+        margin: 0;
         accent-color: var(--accent);
         cursor: pointer;
       }
@@ -2342,10 +2357,10 @@
       .note-action-dialog {
         width: min(420px, calc(100% - 32px));
         max-height: calc(100dvh - 32px);
-        padding: 24px;
+        padding: var(--dialog-padding);
         border: 1px solid var(--line);
         border-radius: 12px;
-        background: #f8f6f0;
+        background: var(--paper);
         color: var(--ink);
         box-shadow: 0 24px 65px rgba(36, 35, 31, 0.24);
       }
@@ -2375,8 +2390,8 @@
       }
       .pending-save-notice[hidden] { display: none; }
 
-      .note-action-dialog::backdrop { background: rgba(36, 35, 31, 0.42); }
-      .note-action-dialog h2 { margin: 0 0 10px; font: 500 1.45rem Georgia, "Times New Roman", serif; }
+      .note-action-dialog::backdrop { background: var(--dialog-backdrop); }
+      .note-action-dialog h2 { margin: 0 0 10px; font: var(--dialog-heading); }
       .note-action-dialog p { margin: 0 0 22px; line-height: 1.5; font-size: 0.9rem; }
       .note-action-dialog button {
         display: block;
@@ -2461,6 +2476,41 @@
       .todos-header, .todo-date-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .todos-header h2 { margin: 0 auto 0 0; }
       .todos-header button, .todo-date-actions button { margin: 0; }
+      #todos-dialog .todos-header {
+        padding-bottom: 12px;
+        border-bottom: 2px solid color-mix(in srgb, #579c98 60%, var(--paper));
+      }
+      #todos-dialog .todos-header button {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        line-height: 1;
+      }
+      #todos-new { background: #326c69; color: white; font-size: 1.65rem; }
+      #todos-close { background: transparent; color: var(--ink); font-size: 1.2rem; }
+      #todos-dialog .todos-group {
+        --group-color: #8398aa;
+        padding: 10px 14px;
+        border: 0;
+        border-inline-start: 4px solid var(--group-color);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--group-color) 12%, var(--paper));
+      }
+      #todos-dialog [data-group="Overdue"] { --group-color: #d77870; }
+      #todos-dialog [data-group="Today"] { --group-color: #cb9441; }
+      #todos-dialog [data-group="Upcoming"] { --group-color: #638fca; }
+      #todos-dialog [data-group="Completed"] { --group-color: #609e88; }
+      #todos-dialog .todo-row input { accent-color: #39847a; }
+      #todos-dialog .todo-properties:has(svg) {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        padding: 0;
+        color: var(--edit-ink);
+      }
       .todos-dialog #todo-status { margin: 4px 0; }
       .todos-dialog #todo-status:empty { margin: 0; }
       .todos-group { border-top: 1px solid var(--line); margin: 12px 0; padding-top: 6px; }
@@ -2499,7 +2549,20 @@
       #todo-detail-form { display: grid; gap: 10px; }
       #todo-detail-form label { display: grid; gap: 4px; }
 
-      #archive-picker label { display: flex; align-items: center; gap: 8px; padding: 6px; overflow-wrap: anywhere; cursor: pointer; }
+      #archive-remove-dialog[data-mode="archive-active"] { width: min(540px, calc(100% - 32px)); }
+      #archive-remove-message:empty { display: none; }
+      #archive-picker label {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 6px 8px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      #archive-picker input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
       #archive-choices { max-height: 45dvh; overflow-y: auto; margin: 6px 0 14px; border-block: 1px solid var(--line); }
       .archive-remove-dialog button:disabled { opacity: .5; cursor: default; }
       .archive-remove-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
@@ -2793,14 +2856,14 @@
       .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: wrap; }
       .note-editing-tools {
         display: flex;
-        flex-wrap: wrap;
+        flex: 0 0 auto;
         align-items: center;
         gap: 6px;
       }
       .note-editor-header-controls .editor-expand-toggle { width: 44px; }
       .note-editor-header-controls {
         display: flex;
-        flex-wrap: wrap;
+        flex: 0 0 auto;
         justify-content: flex-end;
         max-width: 100%;
         align-items: center;
@@ -3035,10 +3098,10 @@
       .display-options .link-style-toggle > span:first-child { min-width: 0; }
       .display-options .tool-state { flex: 0 0 auto; }
       .display-options button[aria-pressed="true"] { background: #e6eee9; }
-      #preferences-dialog { box-sizing: border-box; width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
-      #preferences-dialog::backdrop { background: rgba(36, 35, 31, 0.42); }
+      #preferences-dialog { box-sizing: border-box; width: min(440px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--dialog-padding); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
+      #preferences-dialog::backdrop { background: var(--dialog-backdrop); }
       #preferences-dialog header { display: flex; align-items: center; justify-content: space-between; }
-      #preferences-dialog h2 { margin: 0; }
+      #preferences-dialog h2 { margin: 0; font: var(--dialog-heading); }
       #preferences-dialog h3 { margin: 16px 0 4px; font-size: 1rem; }
       body[data-feature-appearance="off"] #preferences-dialog .preferences-region { display: none; }
 
@@ -5131,13 +5194,17 @@
           </button>
           <button class="vim-toggle" id="draft-vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="false" aria-label="Use Vim editing" title="Use Vim editing">N</button>
         </div>
-        <textarea id="content" rows="2" placeholder="Start writing…" aria-label="Note content"></textarea>
+        <textarea id="content" rows="2" aria-label="Note content"></textarea>
         <div class="rich-editor-container" id="new-rich-editor" hidden></div>
         <div class="vim-editor" id="new-vim-editor" hidden></div>
 
         <div class="form-actions">
-          <button class="toolbar-button" id="draft-new-checklist" type="button">New checklist</button>
-          <button class="toolbar-button" id="draft-templates" type="button" aria-haspopup="dialog">Templates</button>
+          <button class="toolbar-button draft-icon-button" id="draft-new-checklist" type="button" aria-label="New checklist" title="New checklist">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5m3 4h9M3 16l2 2 4-5m3 4h9"/></svg>
+          </button>
+          <button class="toolbar-button draft-icon-button" id="draft-templates" type="button" aria-haspopup="dialog" aria-label="Templates" title="Templates">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="14" height="15" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h11M11 8h6m-6 4h4"/></svg>
+          </button>
           <span class="shortcut" id="draft-status" role="status" aria-live="polite"></span>
           <button class="rich-format-toggle" id="draft-rich-format-toggle" type="button" aria-controls="new-rich-editor-toolbar" aria-expanded="false" aria-label="Show formatting toolbar" title="Show formatting" hidden>Aa</button>
           <button class="note-save" id="note-save" type="submit" aria-label="Save note" title="Save note" hidden>✓</button>
@@ -5295,14 +5362,15 @@
     <dialog class="note-action-dialog todos-dialog" id="todos-dialog" aria-labelledby="todos-title">
       <div class="todos-header">
         <h2 id="todos-title">To-dos</h2>
-        <button type="button" id="todos-new">New checklist</button>
-        <button type="button" id="todos-close">Close</button>
+        <button type="button" id="todos-new" aria-label="New checklist" title="New checklist">+</button>
+        <button type="button" id="todos-close" aria-label="Close To-dos" title="Close">×</button>
       </div>
       <div class="todo-date-actions">
         <p id="todo-status" role="status"></p>
         <button type="button" id="todo-undo" hidden>Undo</button>
       </div>
       <div id="todo-list"></div>
+      <template id="todo-schedule-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg></template>
     </dialog>
     <dialog class="note-action-dialog markdown-style-dialog" id="markdown-style-dialog" aria-labelledby="markdown-style-title">
       <h2 id="markdown-style-title">Markdown styles</h2>
@@ -8842,7 +8910,7 @@
             draftSavedVersion = draft.version;
             draftRetryPending = false;
             draftRetryAttempt = 0;
-            setDraftStatus(draftHasText() ? "Draft saved" : "");
+            setDraftStatus("");
             return true;
           } catch {
             retryDraftSave(draft, token);
@@ -9234,7 +9302,7 @@
         archiveSelectAll.indeterminate = count > 0 && count < total;
         const confirm = document.getElementById('archive-remove-confirm');
         confirm.disabled = !count;
-        confirm.textContent = count ? `Archive selected (${count})` : 'Archive selected';
+        confirm.textContent = 'Archive';
       }
       archiveSelectAll.addEventListener('change', () => {
         for (const box of archiveChoices.querySelectorAll('input')) box.checked = archiveSelectAll.checked;
@@ -9269,11 +9337,13 @@
             const box = document.createElement('input');
             box.type = 'checkbox';
             box.value = note.id;
-            label.append(box, note.title || `Untitled note #${note.id}`, ' · ' + formatDateSection(note.created_at));
+            const caption = document.createElement('span');
+            caption.textContent = `${note.title || `Untitled note #${note.id}`} · ${formatDateSection(note.created_at)}`;
+            label.append(box, caption);
             rows.append(label);
           }
           archiveChoices.replaceChildren(rows);
-          message.textContent = notes.length ? 'Choose the active notes to move to Archive.' : 'No active notes.';
+          message.textContent = notes.length ? '' : 'No active notes.';
           updateArchiveSelection();
         } catch {
           if (dialog.open && version === archivePickerVersion && currentUser === owner) message.textContent = 'Could not load active notes. Close and reopen to try again.';

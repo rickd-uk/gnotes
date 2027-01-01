@@ -37,7 +37,7 @@ func TestDraftRetryAndKeyboardBrowser(t *testing.T) {
 	// A failed write must retain the text and retry the real endpoint automatically.
 	browser.script(`window.realFetch=fetch.bind(window);window.draftCalls=0;window.fetch=(url,options={})=>url==='/api/draft/update'&&++draftCalls===1?Promise.reject(new TypeError('Network unavailable')):realFetch(url,options);document.getElementById('title').value='Recover this draft';scheduleDraftSave();`)
 	browser.wait(`document.getElementById('draft-status').textContent.includes('Retrying')`)
-	browser.wait(`draftCalls===2 && document.getElementById('draft-status').textContent==='Draft saved'`)
+	browser.wait(`draftSavedVersion===draftVersion && draftCalls===2 && document.getElementById('draft-status').textContent===''`)
 	browser.script(`realFetch('/api/draft').then(r=>r.json()).then(d=>window.persistedDraft=d);`)
 	browser.wait(`window.persistedDraft?.title==='Recover this draft'`)
 	browser.script(`document.getElementById('new-note-collapse').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));document.getElementById('new-note-collapse').click();if(!document.getElementById('note-form').hidden||draftFinalizing||document.getElementById('title').value!=='Recover this draft')throw new Error('Collapsing lost or finalized draft');document.getElementById('new-note-collapse').click();if(document.getElementById('note-form').hidden||document.getElementById('title').value!=='Recover this draft')throw new Error('Expanding lost text');`)
@@ -53,7 +53,7 @@ func TestDraftRetryAndKeyboardBrowser(t *testing.T) {
 	browser.script(`window.fetch=(url,options={})=>url==='/api/draft/update'?Promise.resolve(new Response('',{status:503})):realFetch(url,options);scheduleDraftSave();`)
 	browser.wait(`document.getElementById('draft-status').textContent.includes('Retrying')`)
 	browser.script(`window.fetch=realFetch;window.dispatchEvent(new Event('online'));`)
-	browser.wait(`document.getElementById('draft-status').textContent==='Draft saved'`)
+	browser.wait(`draftSavedVersion===draftVersion && document.getElementById('draft-status').textContent===''`)
 	browser.script(`finalizeDraft();`)
 	browser.wait(`!draftFinalizing && draftVersion===0 && loadedNotes.size===1`)
 	browser.script(`realFetch('/api/draft').then(r=>r.json()).then(d=>window.finishedDraft=d);`)

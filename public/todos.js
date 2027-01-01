@@ -116,6 +116,7 @@
         const completed = title === 'Completed';
         const section = document.createElement(completed ? 'details' : 'section');
         section.className = 'todos-group';
+        section.dataset.group = title;
         const heading = document.createElement(completed ? 'summary' : 'h3');
         heading.textContent = completed ? `Completed (${entries.length})` : title;
         section.append(heading);
@@ -151,7 +152,11 @@
             text.textContent = task.label;
             row.append(checkbox, text);
             const taskDetail = [describe(task), task.priority !== 'none' ? labels[task.priority] : ''].filter(Boolean).join(' · ');
-            const properties = button(taskDetail || 'Set due date or priority', () => openDetails(note, task), 'todo-properties');
+            const properties = button(taskDetail, () => openDetails(note, task), 'todo-properties');
+            if (!taskDetail) {
+              properties.append(document.getElementById('todo-schedule-icon').content.cloneNode(true));
+              properties.title = 'Set due date or priority';
+            }
             properties.dataset.priority = task.priority;
             properties.dataset.todoFocus = `details:${note.id}:${task.lineIndex}`;
             properties.disabled = busy || note.locked;

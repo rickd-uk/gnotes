@@ -149,8 +149,7 @@ func TestAppearanceContrastBrowser(t *testing.T) {
 			cdp("DOM.enable", map[string]any{})
 			cdp("CSS.enable", map[string]any{})
 			root := cdp("DOM.getDocument", map[string]any{})["root"].(map[string]any)["nodeId"]
-			for _, selector := range []string{".rich-format-toggle", ".note-link-button", ".source-toggle", ".vim-toggle", ".editor-expand-toggle", ".rich-format-toolbar button"} {
-				target := ".note-card.is-editing " + selector
+			for _, target := range []string{".note-card.is-editing .rich-format-toggle", ".note-link-button", ".note-card.is-editing .source-toggle", ".note-card.is-editing .vim-toggle", ".editor-expand-toggle", ".note-card.is-editing .rich-format-toolbar button", ".edit-preview-toggle", ".edit-done", ".account-menu .menu-entry", ".account-menu .offline-reading-link", "#tags-cancel", ".tool-choice", ".toolbar-button"} {
 				node := cdp("DOM.querySelector", map[string]any{"nodeId": root, "selector": target})["nodeId"]
 				for _, state := range []string{"hover", "focus-visible"} {
 					cdp("CSS.forcePseudoState", map[string]any{"nodeId": node, "forcedPseudoClasses": []string{state}})

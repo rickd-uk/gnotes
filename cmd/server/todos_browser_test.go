@@ -59,6 +59,17 @@ func TestTodosBrowser(t *testing.T) {
 	browser.wait(`document.activeElement?.closest('#new-rich-editor') && document.querySelector('#new-rich-editor input[type=checkbox]')`)
 	vimBrowserKeys(browser, "#new-rich-editor .tiptap", "Buy green tea\uE007Get bread")
 	browser.wait(`currentDraft().content.includes('- [ ] Buy green tea') && currentDraft().content.includes('- [ ] Get bread')`)
+	browser.script(`
+		const item = document.querySelector('#new-rich-editor ul[data-type="taskList"] > li');
+		const box = item.querySelector('input').getBoundingClientRect();
+		const paragraph = item.querySelector('p');
+		const range = document.createRange();
+		range.setStart(paragraph.firstChild, 0);
+		range.setEnd(paragraph.firstChild, 1);
+		const first = range.getBoundingClientRect();
+		if (Math.abs((box.top + box.bottom - first.top - first.bottom) / 2) > 2)
+			throw Error('Checkbox and first line are misaligned');
+	`)
 	browser.script(`document.getElementById('title').value='Shopping'; document.getElementById('note-form').requestSubmit();`)
 	browser.wait(`[...loadedNotes.values()].some(note => note.title === 'Shopping' && note.content.includes('- [ ] Buy green tea'))`)
 	browser.script(`richDraft.focus();`)

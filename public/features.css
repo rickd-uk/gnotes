@@ -82,9 +82,10 @@ body[data-feature-appearance="off"] .date-section-toggle:disabled { color: inher
   background: var(--dark-active);
   border-color: var(--dark-active-border);
 }
-:root[data-theme="dark"] :is(.rich-format-toggle, .note-link-button, .source-toggle, .vim-toggle, .editor-expand-toggle, .rich-format-toolbar button):is(:hover, :focus-visible) {
-  background: var(--dark-active-hover);
-  color: var(--ink);
+/* Keep foreground and surface paired across component-specific hover styles. */
+:root[data-theme="dark"] :is(button:not(:disabled, .note-color-swatch), summary, .offline-reading-link):is(:hover, :focus-visible) {
+  background-color: var(--dark-active-hover) !important;
+  color: var(--ink) !important;
   border-color: var(--accent);
 }
 :root:is([data-theme="dark"],[data-theme="forest"]) .tool-choice:hover { background: var(--dark-active); }
