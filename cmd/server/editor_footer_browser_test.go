@@ -87,7 +87,8 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 				const vim = tools.querySelector('.vim-toggle')?.getBoundingClientRect();
 				const full = row.querySelector('.editor-expand-toggle')?.getBoundingClientRect();
 				const title = card.querySelector('.edit-title').getBoundingClientRect();
-				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || link.right > source.left || link.top < title.bottom ||
+				if (card.querySelectorAll('button[aria-label="Copy note text"]').length !== 1) throw Error('Expected one Copy action');
+				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || link.right > source.left || !row.contains(tools) || full.left - vim.right < 16 || Math.abs(full.top + full.height/2 - vim.top - vim.height/2) > 1 ||
 					Math.abs(source.top - vim.top) > 1 || Math.abs(vim.top - link.top) > 1 ||
 					Math.abs(full.right - row.getBoundingClientRect().right) > 1 || full.bottom > title.top)
 					throw new Error('Editor controls misplaced in header or editing toolbar');
@@ -136,7 +137,7 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 					if (!tools.getClientRects().length) throw new Error('Wide editor tools are hidden');
 					for (const button of tools.querySelectorAll('button')) {
 						if (button.closest('[hidden]')) continue;
-						if (button.matches('.note-history-action')) {
+						if (button.matches('.note-history-action, .customize-note-buttons')) {
 							if (button.getClientRects().length) throw new Error('Reading-only action appeared in the editor');
 							continue;
 						}
@@ -169,7 +170,7 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 			}
 			browser.script(`closeViewMenu();openNoteEditor(testID,false);`)
 			browser.wait(`Boolean(richEdit)`)
-			browser.script(`if(innerWidth>480){applyNoteEditorWidth(480);const r=document.querySelector('.is-editing').getBoundingClientRect();if(Math.abs(r.width-480)>1||r.left<0||r.right>innerWidth)throw new Error('Editing width ignored');applyNoteEditorWidth(1040);saveUIState();}applyQuickActions(['pin','color','archive']);richEdit.editor.commands.setContent('<p>Latest unsaved editor text</p>');const card=document.querySelector('.is-editing'),actions=card.querySelector('.note-actions'),footer=card.querySelector('.editor-footer'),a=actions.getBoundingClientRect(),controls=card.querySelector('.editor-actions').getBoundingClientRect(),r=card.getBoundingClientRect();if(!footer.contains(actions)||!a.width||r.left<0||r.right>innerWidth||r.bottom>innerHeight)throw new Error('Editor tools unavailable or outside viewport');if(controls.top<a.bottom-1?controls.left-a.right<24:controls.top-a.bottom<14)throw new Error('Missing gap between note and editor controls');checkBounds();card.querySelector('.pin-btn').click();`)
+			browser.script(`if(innerWidth>=672){applyNoteEditorWidth(640);const r=document.querySelector('.is-editing').getBoundingClientRect();if(Math.abs(r.width-640)>1||r.left<0||r.right>innerWidth)throw new Error('Editing width ignored');applyNoteEditorWidth(1040);saveUIState();}applyQuickActions(['pin','color','archive']);richEdit.editor.commands.setContent('<p>Latest unsaved editor text</p>');const card=document.querySelector('.is-editing'),actions=card.querySelector('.note-actions'),footer=card.querySelector('.editor-footer'),a=actions.getBoundingClientRect(),controls=card.querySelector('.editor-actions').getBoundingClientRect(),r=card.getBoundingClientRect();if(!footer.contains(actions)||!a.width||r.left<0||r.right>innerWidth||r.bottom>innerHeight)throw new Error('Editor tools unavailable or outside viewport');if(controls.top<a.bottom-1?controls.left-a.right<24:controls.top-a.bottom<14)throw new Error('Missing gap between note and editor controls');checkBounds();card.querySelector('.pin-btn').click();`)
 			browser.wait(`!pendingNoteActions.size && loadedNotes.get(testID).pinned && document.querySelector('.is-editing .pin-btn.is-pinned')`)
 			browser.script(`if(editingNoteId!==testID||!richEdit.getMarkdown().includes('Latest unsaved'))throw new Error('Pin lost editor text');document.querySelector('.is-editing .color-btn').click();const menu=document.querySelector('.is-editing .note-color-menu');if(menu.hidden)throw new Error('Color menu unavailable');const r=menu.getBoundingClientRect();if(r.left<0||r.right>innerWidth||r.top<0)throw new Error('Color menu overflows');menu.querySelector('[data-color="sage"]').click();`)
 			browser.wait(`!pendingNoteActions.size && loadedNotes.get(testID).background_color==='sage'`)
@@ -186,7 +187,9 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 			browser.script(`if(editingNoteId!==testID||richEdit!==sameEditor||!richEdit.getMarkdown().includes('Unsaved text while tagging'))throw new Error('Tagging lost live edits');richEdit.editor.commands.setContent('<p>Latest unsaved editor text</p>');`)
 			browser.script(`document.querySelector('.is-editing .note-actions-toggle').click();const tools=document.querySelector('.is-editing .note-tools').getBoundingClientRect();if(!tools.width||tools.left<0||tools.right>innerWidth||tools.top<0)throw new Error('More menu unavailable or overflows');document.querySelector('.is-editing .note-actions-toggle').click();document.querySelector('.edit-preview-toggle').click();`)
 			browser.wait(`document.querySelector('.note-editor-preview:not([hidden])')?.textContent.includes('Latest unsaved')`)
-			browser.script(`document.querySelector('.edit-preview-toggle').click();`)
+			button := browser.call("POST", "/element", map[string]string{"using": "css selector", "value": ".edit-preview-toggle[aria-label='Return to editing']"}).(map[string]any)
+			browser.call("POST", "/element/"+button["element-6066-11e4-a52e-4f735466cecf"].(string)+"/click", nil)
+			browser.wait(`document.querySelector('.note-editor-preview').hidden && richEdit.getMarkdown().includes('Latest unsaved')`)
 			if width == 320 || width == 1920 {
 				encoded := browser.call("GET", "/screenshot", nil).(string)
 				data, err := base64.StdEncoding.DecodeString(encoded)
@@ -210,11 +213,8 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 			browser.script(`window.fetch=(url,options={})=>String(url).startsWith('/api/notes/update')?Promise.reject(new Error('Offline test')):realStatusFetch(url,options);richEdit.editor.commands.setContent('<p>Retry retains this text</p>');clearTimeout(editSaveTimer);queueEditAutosave(testID);`)
 			browser.wait(`document.querySelector('.is-editing .edit-hint').dataset.state==='error' && !document.querySelector('.is-editing .edit-retry').hidden`)
 			browser.script(`if(!richEdit.getMarkdown().includes('Retry retains this text'))throw new Error('Failed autosave lost text');window.fetch=realStatusFetch;document.querySelector('.is-editing .edit-retry').click();`)
-			browser.wait(`document.querySelector('.is-editing .edit-hint').dataset.state==='saved' && document.querySelector('.is-editing .edit-retry').hidden`)
-			browser.script(`toggleNoteActions(testID);document.querySelector('.is-editing .customize-note-buttons').click();`)
-			browser.wait(`editingNoteId===null && !pendingNoteEdits.size && document.getElementById('view-control').classList.contains('is-open') && document.activeElement.matches('#tool-visibility .tool-choice')`)
-			browser.script(`if(!document.activeElement.matches('#tool-visibility .tool-choice'))throw new Error('Customize did not focus quick actions: '+document.activeElement.tagName+'#'+document.activeElement.id+' '+document.activeElement.className+' visibility='+getComputedStyle(document.querySelector('#tool-visibility .tool-choice')).visibility);closeViewMenu();openNoteEditor(testID,false);`)
-			browser.wait(`Boolean(richEdit)`)
+			browser.wait(`document.querySelector('.is-editing .edit-hint').dataset.state==='saved' && document.querySelector('.is-editing .edit-save-message').textContent==='' && document.querySelector('.is-editing .edit-retry').hidden`)
+			browser.script(`if(document.querySelector('.is-editing .customize-note-buttons').getClientRects().length) throw Error('Customize visible in editor');`)
 			// A failed save must prevent an archive action and retain the editor text.
 			browser.script(`window.realFetch=fetch.bind(window);window.archiveWrites=0;window.fetch=(url,options={})=>{if(String(url).startsWith('/api/notes/update'))return Promise.resolve(new Response('',{status:503}));if(String(url).startsWith('/api/notes/archive'))archiveWrites++;return realFetch(url,options);};richEdit.editor.commands.setContent('<p>Keep text after failed save</p>');document.querySelector('.is-editing .archive-btn').click();`)
 			browser.wait(`!document.getElementById('pending-save-notice').hidden && editingNoteId===null`)

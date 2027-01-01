@@ -72,7 +72,7 @@
       else if (richDraft) richDraft.editor.commands.focus(); else document.getElementById('content').focus();
     }, () => editingNoteId === null);
     add('save', 'Save and close note', 'Editor', () => updateNote(editingNoteId), () => editingNoteId !== null);
-    add('copy-edit', 'Copy edited note text', 'Editor', () => copyEditedNoteText(editingNoteId, document.querySelector('.is-editing .edit-copy')), () => editingNoteId !== null);
+    add('copy-edit', 'Copy edited note text', 'Editor', () => copyEditedNoteText(editingNoteId, document.querySelector('.is-editing .copy-note-btn')), () => editingNoteId !== null);
     add('preview', 'Toggle rendered preview', 'Editor', () => toggleNotePreview(editingNoteId), () => editingNoteId !== null);
     add('vim-mode', 'Toggle Vim editing', 'Editor', toggleVimMode);
     add('edit', 'Edit focused note', 'Notes', () => openNoteEditor(noteID(), true), () => editingNoteId === null && noteID() !== null && !loadedNotes.get(noteID())?.locked);

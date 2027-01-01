@@ -179,7 +179,7 @@ func TestVimEditorBrowser(t *testing.T) {
 			browser.script(`if(editingNoteId!==vimNoteID||!document.getElementById('note-action-toast').textContent.includes('Write a title'))throw new Error('Empty Vim note closed or hid validation');document.getElementById('edit-title-'+vimNoteID).value='Vim note';vimEdit.setMarkdown('Original text');`)
 			vimBrowserKeys(browser, ".note-editor .cm-content", "gg0iFresh \ue00c")
 			browser.script(`if(vimEdit.getMarkdown()!=='Fresh Original text'||editingNoteId!==vimNoteID)throw new Error('Vim note insert or Escape failed');window.savedVim=vimEdit;window.savedVimDOM=vimEdit.view.dom;vimEdit.selectRange(0,5);renderLoadedNotes();if(vimEdit!==savedVim||vimEdit.view.dom!==savedVimDOM||vimEdit.view.state.selection.main.to!==5||document.activeElement!==vimEdit.view.contentDOM)throw new Error('Refresh disturbed Vim text/selection/focus');vimEdit.selectRange(0);`)
-			browser.script(`window.clipboardBeforeVim=navigator.clipboard.writeText.bind(navigator.clipboard);window.vimCopied='';navigator.clipboard.writeText=async text=>{vimCopied=text;};vimEdit.selectRange(0,5);document.querySelector('.note-editor .edit-copy').click();`)
+			browser.script(`window.clipboardBeforeVim=navigator.clipboard.writeText.bind(navigator.clipboard);window.vimCopied='';navigator.clipboard.writeText=async text=>{vimCopied=text;};vimEdit.selectRange(0,5);document.querySelector('.note-editor .copy-note-btn').click();`)
 			browser.wait(`vimCopied==='Fresh'`)
 			browser.script(`navigator.clipboard.writeText=clipboardBeforeVim;vimEdit.selectRange(0);`)
 

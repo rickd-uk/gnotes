@@ -133,8 +133,7 @@ func TestNoteHistoryBrowser(t *testing.T) {
 		const quick = footer.querySelector('.note-quick-actions button').getBoundingClientRect();
 		const tool = [...footer.querySelectorAll('.note-safe-actions button')].find(button => button.getClientRects().length).getBoundingClientRect();
 		if (Math.abs(quick.top + quick.height / 2 - tool.top - tool.height / 2) > 1) throw new Error('Editor toolbar icons are misaligned');
-		const customize = footer.querySelector('.customize-note-buttons').getBoundingClientRect();
-		if (Math.abs(quick.top + quick.height / 2 - customize.top - customize.height / 2) > 1) throw new Error('Editor toolbar text is misaligned');
+		if (footer.querySelector('.customize-note-buttons').getClientRects().length) throw new Error('Customize visible in editor footer');
 		updateNote(10);
 	`)
 	browser.wait(`editingNoteId === null && !notesLoading`)
@@ -150,10 +149,14 @@ func TestNoteHistoryBrowser(t *testing.T) {
 			if (rect.left < 7 || rect.right > innerWidth - 7) throw new Error('Note menu overflows viewport');
 			const icons = [...menu.querySelectorAll('.note-action')].filter(button => button.getClientRects().length);
 			if (icons.length !== 9 || rect.width > 290) throw new Error('Note menu: ' + icons.length + ' icons in ' + rect.width + 'px at viewport ' + innerWidth);
-			const rowTop = icons[0].getBoundingClientRect().top;
+			const seen = [];
 			for (const button of icons) {
 				const bounds = button.getBoundingClientRect();
-				if (bounds.top !== rowTop || bounds.left < rect.left || bounds.right > rect.right) throw new Error('Note menu icons do not fit on one row');
+				if (bounds.width !== bounds.height || bounds.left < rect.left || bounds.right > rect.right || getComputedStyle(button).borderRadius !== '50%') throw new Error('Note tool must be circular and inside the menu');
+				for (const other of seen) {
+					if (Math.max(bounds.left-other.right, other.left-bounds.right, bounds.top-other.bottom, other.top-bounds.bottom) < 9) throw new Error('Note tools too close together');
+				}
+				seen.push(bounds);
 				if (bounds.width < 24 || bounds.height < 48 ||
 					button.querySelector('.icon').getBoundingClientRect().width < 24) throw new Error('Note menu icon or button is too small');
 			}

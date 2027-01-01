@@ -1041,7 +1041,7 @@
 
       .note-action:focus-visible,
       .note-save:focus-visible,
-      .edit-copy:focus-visible,
+      .edit-preview-toggle:focus-visible,
       .edit-done:focus-visible,
       .archived-quick-open:focus-visible,
       .archive-remove-all:focus-visible,
@@ -2153,13 +2153,15 @@
 
       .note-actions.is-open .note-tools {
         max-width: min(288px, calc(100vw - 32px));
-        gap: 8px 2px;
-        padding: 5px;
+        gap: 10px;
+        padding: 10px;
       }
-      .note-actions.is-open .note-safe-actions { flex-shrink: 0; flex-wrap: nowrap; gap: 2px; }
+      .note-actions.is-open .note-safe-actions { display: contents; }
+      .note-actions.is-open .note-action-divider { display: none; }
       .note-actions.is-open .note-tools .note-action {
         flex-shrink: 0;
-        width: clamp(24px, calc((100vw - 64px) / 9), 28px);
+        width: 48px;
+        border-radius: 50%;
         height: 48px;
       }
       .note-actions.is-open .note-tools .note-action .icon { width: 24px; height: 24px; }
@@ -2661,11 +2663,8 @@
           background: transparent;
           box-shadow: none;
         }
-        .note-card.is-editing .editor-footer .customize-note-buttons {
-          flex: 0 1 auto;
-          border-top: 0;
-        }
       }
+      .note-card.is-editing .editor-footer .customize-note-buttons { display: none; }
 
       .edit-hint {
         min-width: 0;
@@ -2679,7 +2678,7 @@
       .edit-retry .icon { width: 16px; height: 16px; }
       .edit-hint[data-state="error"] .edit-save-message { display: block; }
 
-      .edit-copy {
+      .edit-preview-toggle {
         display: grid;
         width: 40px;
         height: 40px;
@@ -2693,8 +2692,8 @@
         cursor: pointer;
       }
 
-      .edit-copy:hover { background: #e9e4da; }
-      .edit-copy .icon { width: 20px; height: 20px; }
+      .edit-preview-toggle:hover { background: #e9e4da; }
+      .edit-preview-toggle .icon { width: 20px; height: 20px; }
 
       .edit-done {
         min-height: 38px;
@@ -2711,9 +2710,9 @@
       }
 
       .edit-done:hover { background: #d6e5dc; }
-      .editor-actions .edit-copy { width: 44px; height: 44px; }
+      .note-editing-tools .edit-preview-toggle { width: 44px; height: 44px; }
       .editor-actions .edit-done { min-width: 44px; min-height: 44px; margin-left: 0; }
-      .editor-actions .edit-preview-toggle { color: #426a83; background: #eaf0f4; }
+      .note-editing-tools .edit-preview-toggle { color: #426a83; background: #eaf0f4; }
       .editor-actions .rich-format-toggle { color: #76603e; background: #f1ece2; flex: 0 0 auto; }
 
       html.note-edit-focus,
@@ -2797,16 +2796,15 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 6px;
-        margin-block-start: 6px;
       }
-      .note-editing-tools .note-link-button { margin-inline-end: auto; }
       .note-editor-header-controls .editor-expand-toggle { width: 44px; }
       .note-editor-header-controls {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
         max-width: 100%;
-        gap: 8px;
+        align-items: center;
+        gap: 18px;
         margin-inline-start: auto;
       }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row { cursor: grab; }
@@ -2870,7 +2868,7 @@
       }
       .linked-preview-header button:hover { background: var(--accent-soft); }
       .note-card.is-linked-preview .note-top-row .date-row { visibility: hidden; }
-      .note-card.is-linked-preview .note-editing-tools,
+      .note-card.is-linked-preview .note-editing-tools > :not(.edit-preview-toggle),
       .note-card.is-linked-preview .note-editor > .edit-title,
       .note-card.is-linked-preview .editor-footer { display: none; }
       .edit-preview-toggle[aria-pressed="true"] { background: #e1ebe5; color: #167344; }
@@ -10413,9 +10411,19 @@
       window.addEventListener("resize", syncFocusedEditViewport);
 
       // Create controls only for an opened note; closed cards carry no editor DOM.
-      function noteEditorHeaderHTML() {
+      function noteEditorHeaderHTML(id) {
         return `
             <div class="note-editor-header-controls">
+              <div class="note-editing-tools" role="group" aria-label="Editing tools">
+                <button class="edit-preview-toggle" id="edit-preview-toggle-${id}" type="button" onclick="toggleNotePreview(${id})" aria-label="Show rendered preview" title="Show rendered preview" aria-pressed="false" aria-controls="edit-preview-${id}">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="note-link-button" type="button" onclick="openNoteLinkPicker(${id})" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
+                </button>
+                <button class="source-toggle" type="button" onclick="toggleNoteSource()" aria-label="Markdown source" aria-pressed="false" title="Switch to Markdown source">MD</button>
+                <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
+              </div>
               <button class="editor-expand-toggle" type="button" onclick="toggleNoteEditorSize(this)" aria-label="Expand to full screen" title="Expand to full screen">
                 <svg class="icon expand-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
                 <svg class="icon restore-size-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
@@ -10432,13 +10440,6 @@
               <button type="button" onclick="updateNote(${id})">Close</button>
             </div>
             <input class="edit-title" id="edit-title-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note title" oninput="scheduleEditAutosave(${id})" onkeydown="handleEditKeydown(event, ${id})" />
-            <div class="note-editing-tools" role="group" aria-label="Editing tools">
-              <button class="note-link-button" type="button" onclick="openNoteLinkPicker(${id})" aria-label="Link to a note" title="Link to a note" aria-haspopup="dialog">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m10 13 4-4m-6 7-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/></svg>
-              </button>
-              <button class="source-toggle" type="button" onclick="toggleNoteSource()" aria-label="Markdown source" aria-pressed="false" title="Switch to Markdown source">MD</button>
-              <button class="vim-toggle" type="button" onclick="toggleVimMode()" aria-pressed="${String(vimModeRequested)}" aria-label="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}" title="${vimModeRequested ? 'Use normal editing' : 'Use Vim editing'}">N</button>
-            </div>
             <textarea class="edit-content" id="edit-content-${id}" spellcheck="${spellcheckEnabled}" aria-label="Edit note content" oninput="handleEditInput(event, ${id})" onkeydown="handleEditKeydown(event, ${id})" title="Enter adds a new line; Ctrl or Command + Enter closes"></textarea>
             <div class="rich-editor-container" id="rich-editor-${id}" hidden></div>
             <div class="vim-editor" id="vim-editor-${id}" hidden></div>
@@ -10446,14 +10447,7 @@
             <div class="editor-footer">
             <div class="editor-note-actions"></div>
             <div class="editor-actions">
-              <button class="edit-copy" type="button" onclick="copyEditedNoteText(${id}, this)" aria-label="Copy note text" title="Copy note text">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="13" height="15" rx="2" /><path d="M16 6V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h1" /></svg>
-                <span class="visually-hidden copy-note-label" role="status" aria-live="polite">Copy note text</span>
-              </button>
-              <span class="edit-hint" role="status" aria-live="polite" data-state="saved"><span class="edit-save-message">Saved</span><button class="edit-retry" type="button" onclick="queueEditAutosave(${id})" aria-label="Retry saving note" title="Retry saving note" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></svg></button></span>
-              <button class="edit-copy edit-preview-toggle" id="edit-preview-toggle-${id}" type="button" onclick="toggleNotePreview(${id})" aria-label="Show rendered preview" title="Show rendered preview" aria-pressed="false" aria-controls="edit-preview-${id}">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
+              <span class="edit-hint" role="status" aria-live="polite" data-state="saved"><span class="edit-save-message"></span><button class="edit-retry" type="button" onclick="queueEditAutosave(${id})" aria-label="Retry saving note" title="Retry saving note" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></svg></button></span>
               <button class="rich-format-toggle" id="edit-rich-format-toggle-${id}" type="button" aria-controls="rich-editor-${id}-toolbar" aria-expanded="${String(richToolbarVisible)}" aria-label="${richToolbarVisible ? "Hide" : "Show"} formatting toolbar" title="${richToolbarVisible ? "Hide" : "Show"} formatting" onclick="setRichToolbarVisible(!richToolbarVisible)" hidden>Aa</button>
               <button class="edit-done" type="button" onclick="updateNote(${id})" aria-label="Save and close note editor" title="Save and close note editor">✓</button>
             </div>
@@ -10476,7 +10470,7 @@
         }
         let editor = document.getElementById(`note-editor-${id}`);
         if (!editor) {
-          card.querySelector(".note-top-row").insertAdjacentHTML("beforeend", noteEditorHeaderHTML());
+          card.querySelector(".note-top-row").insertAdjacentHTML("beforeend", noteEditorHeaderHTML(id));
           card.insertAdjacentHTML("beforeend", noteEditorHTML(id));
           editor = document.getElementById(`note-editor-${id}`);
           enableNoteEditorResize(card, editor.querySelector(".editor-resize-handle"));
@@ -11565,7 +11559,7 @@
         const hint = document.querySelector(`#note-editor-${id} .edit-hint`);
         if (!hint) return;
         hint.dataset.state = state;
-        hint.querySelector('.edit-save-message').textContent = state === 'error' ? 'Couldn’t save' : state === 'saving' ? 'Saving…' : 'Saved';
+        hint.querySelector('.edit-save-message').textContent = state === 'error' ? 'Couldn’t save' : state === 'saving' ? 'Saving…' : '';
         hint.querySelector('.edit-retry').hidden = state !== 'error';
         hint.title = detail || (state === 'error' ? 'Your text is still here. Retry saving when connected.' : '');
       }
