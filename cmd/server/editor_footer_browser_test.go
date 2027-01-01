@@ -88,7 +88,7 @@ func TestEditorFooterAndWidthBrowser(t *testing.T) {
 				const full = row.querySelector('.editor-expand-toggle')?.getBoundingClientRect();
 				const title = card.querySelector('.edit-title').getBoundingClientRect();
 				if (card.querySelectorAll('button[aria-label="Copy note text"]').length !== 1) throw Error('Expected one Copy action');
-				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || link.right > source.left || !row.contains(tools) || full.left - vim.right < 16 || Math.abs(full.top + full.height/2 - vim.top - vim.height/2) > 1 ||
+				if (!source?.width || !vim?.width || !full?.width || source.right > vim.left || link.right > source.left || !row.contains(tools) || full.left - vim.right < 28 || Math.abs(full.top + full.height/2 - vim.top - vim.height/2) > 1 ||
 					Math.abs(source.top - vim.top) > 1 || Math.abs(vim.top - link.top) > 1 ||
 					Math.abs(full.right - row.getBoundingClientRect().right) > 1 || full.bottom > title.top)
 					throw new Error('Editor controls misplaced in header or editing toolbar');

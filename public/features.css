@@ -70,6 +70,16 @@ body[data-feature-note_controls="off"] #notes-list.tool-all-hidden .note-actions
 body[data-feature-appearance="off"] .date-section-toggle:disabled { color: inherit; opacity: 1; cursor: default; }
 :root:is([data-theme="dark"],[data-theme="forest"]) #primary-navigation { background: var(--dark-panel); border-color: var(--line); }
 :root:is([data-theme="dark"],[data-theme="forest"]) .note-card[class*="note-color-"] { background: color-mix(in srgb, var(--note-surface) 15%, var(--paper)); --note-surface-ink: var(--ink); }
+/* Keep rendered Markdown on the surrounding Slate surface. */
+:root[data-theme="dark"] #notes-list .note-card:not(.is-editing) .note-view > :is(h2, .note-content),
+:root[data-theme="dark"] #notes-list .note-editor-preview,
+:root[data-theme="dark"] #notes-list .note-content :is(p, li, blockquote) {
+  background: transparent;
+  color: var(--ink);
+}
+:root[data-theme="dark"] #notes-list .newest-note:not(.is-editing, [class*="note-color-"]) {
+  background: var(--dark-panel);
+}
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.rich-format-toolbar,.rich-context-menu,.welcome-card,.info-panel,.archive-panel,.note-tools,.account-control > summary) { background: var(--dark-panel); color: var(--ink); border-color: var(--line); }
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.note-save,.format-toggle,.note-action-dialog button) { background: var(--dark-active); color: var(--ink); }
 :root:is([data-theme="dark"],[data-theme="forest"]) :is(.display-options button[aria-pressed="true"],.font-choices button[aria-pressed="true"]) { background: var(--dark-active); color: var(--ink); border-color: var(--dark-active-border); }

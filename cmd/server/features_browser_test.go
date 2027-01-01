@@ -87,6 +87,7 @@ func TestAppearanceContrastBrowser(t *testing.T) {
 			mux.HandleFunc("/api/auth/me", protect(meHandler, false))
 			mux.HandleFunc("/api/features", protect(featurePreferencesHandler, false))
 			mux.HandleFunc("/api/draft", protect(getDraftHandler, false))
+			mux.HandleFunc("/api/notes/preview", protect(previewNoteHandler, true))
 			mux.HandleFunc("/api/notes/page", protect(pagedListNotesHandler, false))
 			mux.HandleFunc("/api/notes/trash-page", protect(pagedTrashNotesHandler, false))
 			mux.HandleFunc("/api/tags", protect(tagsHandler, false))
@@ -141,8 +142,28 @@ func TestAppearanceContrastBrowser(t *testing.T) {
 			`)
 			browser.navigate(server.URL)
 			browser.wait(`loadedNotes.size===1 && document.documentElement.dataset.theme==='forest' && document.getElementById('feature-brightness').value==='23'`)
-			browser.script(`document.documentElement.dataset.theme = 'dark'; openNoteEditor([...loadedNotes.keys()][0], false);`)
+			browser.script(`document.documentElement.dataset.theme = 'dark';
+				const listBody = document.querySelector('#notes-list .note-content.markdown-body');
+				const sampleStyle = document.createElement('style');
+				sampleStyle.textContent = '.note-content.markdown-body[data-markdown-tags], .note-content.markdown-body[data-markdown-tags] p { background: ivory; color: darkolivegreen; }';
+				document.head.append(sampleStyle);
+				for (const node of [listBody, ...listBody.querySelectorAll('p')]) {
+					const style = getComputedStyle(node);
+					if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.color !== 'rgb(232, 235, 238)') throw Error('List preview colors override Dark Slate');
+				}
+				openNoteEditor([...loadedNotes.keys()][0], false);`)
 			browser.wait(`Boolean(richEdit)`)
+			browser.script(`document.querySelector('.edit-preview-toggle').click()`)
+			browser.wait(`document.querySelector('.note-editor-preview:not([hidden]) p')?.textContent === 'Visible note controls'`)
+			browser.script(`
+				const preview = document.querySelector('.note-editor-preview');
+				for (const node of [preview, preview.querySelector('p')]) {
+					const style = getComputedStyle(node);
+					if (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.color !== 'rgb(232, 235, 238)') throw Error('Rendered modal preview lost Dark Slate colors');
+				}
+				document.querySelector('.edit-preview-toggle').click();
+			`)
+			browser.wait(`document.querySelector('.note-editor-preview').hidden && richEdit.getMarkdown().includes('Visible note controls')`)
 			cdp := func(command string, params map[string]any) map[string]any {
 				return browser.call("POST", "/goog/cdp/execute", map[string]any{"cmd": command, "params": params}).(map[string]any)
 			}

@@ -2855,19 +2855,19 @@
 
       .note-card.is-editing .note-top-row { flex: 0 0 auto; flex-wrap: wrap; }
       .note-editing-tools {
-        display: flex;
-        flex: 0 0 auto;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: max-content;
         align-items: center;
         gap: 6px;
       }
+      .note-editing-tools .note-link-button,
       .note-editor-header-controls .editor-expand-toggle { width: 44px; }
       .note-editor-header-controls {
-        display: flex;
-        flex: 0 0 auto;
-        justify-content: flex-end;
-        max-width: 100%;
+        display: grid;
+        grid-template-columns: max-content 44px;
         align-items: center;
-        gap: 18px;
+        column-gap: 28px;
         margin-inline-start: auto;
       }
       .note-card.is-editing:not(.is-editor-expanded) .note-top-row { cursor: grab; }
